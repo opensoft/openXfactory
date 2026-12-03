@@ -44,6 +44,8 @@ EXPECTED_ROWS = {
         "contracts/clearing/dispatch-record.schema.yaml",
     "clearing-single-door-attestation":
         "contracts/clearing/single-door-attestation.schema.yaml",
+    "clearing-station-preflight-receipt":
+        "contracts/clearing/station-preflight-receipt.schema.yaml",
 }
 
 
@@ -68,6 +70,7 @@ REGISTRATION = {
     "clearing-dispatch-record": "contract-v3.3",
     "clearing-single-door-attestation": "contract-v3.3",
     "clearing-deliberation-return": "admit-deliberation-clearing-operation",
+    "clearing-station-preflight-receipt": "contract-v4.5",
 }
 
 
@@ -102,14 +105,8 @@ def rows() -> dict[str, dict]:
             if row["path"].startswith("contracts/clearing/")}
 
 
-def test_the_family_registers_exactly_the_seven_members(rows) -> None:
-    """SIX until 2026-09-04, SEVEN since.
-
-    `clearing-deliberation-return` is register entry number two's declared output
-    shape, registered at realization by `admit-deliberation-clearing-operation`
-    (ratified by Brett Heap, PR #645, merged `3cf917b7`). An eighth arriving
-    without a change to this constant is still a bundle member nobody declared.
-    """
+def test_the_family_registers_exactly_the_eight_members(rows) -> None:
+    """The two operation-specific outputs accompany the six original members."""
     assert set(rows) == set(EXPECTED_ROWS), (
         "the manifest's clearing rows are not the expected set. A row added "
         "without a change to this constant is a bundle member nobody declared; a "
@@ -124,11 +121,11 @@ def test_every_registered_artifact_on_disk_carries_a_row(rows) -> None:
     `glob`, so a schema added in a future subdirectory is caught too.
     """
     on_disk = {
-        str(p.relative_to(REPO_ROOT))
+        p.relative_to(REPO_ROOT).as_posix()
         for p in FAMILY_DIR.rglob("*.schema.yaml")
         if "examples" not in p.parts
     } | {
-        str(p.relative_to(REPO_ROOT))
+        p.relative_to(REPO_ROOT).as_posix()
         for p in FAMILY_DIR.rglob("*.registry.yaml")
         if "examples" not in p.parts
     }
@@ -225,23 +222,17 @@ def test_the_declared_bundle_has_an_inventory_and_is_not_behind_the_rows(rows) -
         for matched in [_REGISTERING_RELEASE.search(row["consumption_rule"])]
         if matched
     }
-    assert len(registering) == 1, (
-        "the clearing rows name more than one registering release "
-        f"({sorted(registering)}); a consumer reading one row would not know "
-        "which bundle to pin"
-    )
-    registered_at = registering.pop()
+    assert registering == {"contract-v3.3", "contract-v4.5"}
 
     doc = yaml.safe_load(MANIFEST.read_text(encoding="utf-8"))
     declared = doc["contract_bundle_version"]
 
-    for tag in (registered_at, declared):
+    for tag in registering | {declared}:
         inventory = REPO_ROOT / "contracts" / "releases" / f"{tag}.digests.yaml"
         assert inventory.is_file(), (
             f"{tag} has no release inventory beside it at contracts/releases/"
         )
 
-    assert _bundle_order(declared) >= _bundle_order(registered_at), (
-        f"the manifest declares {declared}, which is BEHIND the {registered_at} "
-        "these rows advertise as their registering release"
+    assert _bundle_order(declared) >= max(map(_bundle_order, registering)), (
+        f"the manifest declares {declared}, behind a row's registering release"
     )

@@ -9,6 +9,16 @@ predate mandatory annotated tags and carry none. Tag enforcement begins at
 `contract-v1.7` — the first realized release published with an annotated tag —
 without fabricating historical tags.
 
+## contract-v4.5 — read-only station preflight
+
+Adds register entry three, `station-preflight`, and its bounded receipt schema.
+The entry admits one exact QA lane, no credentials, and no operational writes.
+The readiness and deliberation entries are unchanged. The contract does not
+register a worker, enable a route, or authorize a job or release.
+
+Consumers must verify the annotated bundle and pin the registry and receipt
+schema together before implementing a separately authorized route.
+
 ## contract-v4.4 — private-connectivity documentation correction
 
 The published contract-v4.3 README still called the supported schema-v1 package

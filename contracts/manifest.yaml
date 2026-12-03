@@ -1,6 +1,6 @@
 schema_version: 1
 # Aggregate contract bundle release; must stay in sync with contracts/CHANGELOG.md.
-contract_bundle_version: contract-v4.4
+contract_bundle_version: contract-v4.5
 # source_compatibility_ref.local_source_path (a host-absolute developer path)
 # was removed at contract-v1.10 after the recorded supported-consumer audit
 # proved no supported consumer requires it; canonical repository and source
@@ -3007,11 +3007,12 @@ contracts:
     source_path: openxFactory/contracts/clearing/permitted-operations.registry.yaml
     type: registry
     schema_version: 1
-    sha256: 406d79bc360093b50903b000c7b42916f6f625c060a88d46f3c93239aeb5e76b
+    sha256: 4b2374576b2b51e4c03b8ecd8e5c85d5ef67da29b2923e464b36773bd4d84b00
     compatibility: canonical_openxfactory_contract
     adapter_owner: openxFactory
     consumption_rule: >-
-      The CLOSED permitted-operations register itself, holding EXACTLY ONE member: `readiness-diagnostic`, the ratified entry number one.
+      The CLOSED permitted-operations register: `readiness-diagnostic`,
+      `deliberation`, and `station-preflight`.
       ADDING AN OPERATION IS A GOVERNED CONTRACT CHANGE with a spec delta and
       a reviewer, never a workflow edit and never an edit to this file alone
       — an operation set any lane author may extend is a self-service
@@ -3078,6 +3079,19 @@ contracts:
       number is the cutting session's and is not reserved here. Consumed through
       the pinned openxFactory checkout with per-file sha256 verified before any
       copy is treated as current.
+  - id: clearing-station-preflight-receipt
+    path: contracts/clearing/station-preflight-receipt.schema.yaml
+    source_path: openxFactory/contracts/clearing/station-preflight-receipt.schema.yaml
+    type: schema
+    schema_version: 1
+    sha256: 9a28d62e2beaeb103d24171db50740fd5e342cf7b0100abe39e4f30e3faabb31
+    compatibility: canonical_openxfactory_contract
+    adapter_owner: openxFactory
+    consumption_rule: >-
+      Bounded, non-verdict evidence for admit-read-only-station-preflight.
+      The hosted consumer validates the producing run and enrollment separately
+      from receipt shape. Registered at contract-v4.5; pin the contract and
+      verify the per-file digest before using a copy.
   - id: clearing-dispatch-record
     path: contracts/clearing/dispatch-record.schema.yaml
     source_path: openxFactory/contracts/clearing/dispatch-record.schema.yaml

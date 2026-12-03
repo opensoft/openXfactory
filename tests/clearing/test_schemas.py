@@ -1,4 +1,4 @@
-"""The six family schemas, and the packaged positive corpus they admit.
+"""The seven family schemas, and the packaged positive corpus they admit.
 
 Layer one of the family's proof: every schema is meta-valid and self-identifying,
 and every positive example validates against the schema its own `kind` names. A
@@ -20,7 +20,7 @@ SCHEMAS = sorted(FAMILY_DIR.glob("*.schema.yaml"))
 POSITIVES = sorted(EXAMPLES.glob("*.example.yaml"))
 
 
-def test_the_family_ships_six_schemas() -> None:
+def test_the_family_ships_seven_schemas() -> None:
     """Pinned as a NUMBER, not as a glob's length.
 
     `add-clearing-dispatch-boundary`'s `code_surface` named five neutral record
@@ -32,8 +32,8 @@ def test_the_family_ships_six_schemas() -> None:
     register entry number two declares, ruled a NEW NEUTRAL SCHEMA by OQ1 rather
     than borrowed from a producing repository.
 
-    A SEVENTH arriving without a change to this line is still a shape nobody
-    ratified, and a sixth disappearing is still a shape somebody deleted.
+    The seventh is the neutral receipt admitted by
+    `admit-read-only-station-preflight`.
     """
     assert [p.name for p in SCHEMAS] == [
         "deliberation-return.schema.yaml",
@@ -42,6 +42,7 @@ def test_the_family_ships_six_schemas() -> None:
         "permitted-operations.schema.yaml",
         "sealed-bundle-manifest.schema.yaml",
         "single-door-attestation.schema.yaml",
+        "station-preflight-receipt.schema.yaml",
     ]
 
 
@@ -102,6 +103,7 @@ def test_the_corpus_covers_every_shipped_kind() -> None:
         "xfactory_clearing_deliberation_return",
         "xfactory_clearing_dispatch_record",
         "xfactory_clearing_single_door_attestation",
+        "xfactory_clearing_station_preflight_receipt",
     }
 
 

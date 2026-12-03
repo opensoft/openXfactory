@@ -21,7 +21,7 @@
 # left the version at 1 would make two different registers indistinguishable by
 # their own declaration.
 #
-# TWO MEMBERS TODAY, AND EACH ARRIVED WITH A SPEC DELTA AND A RATIFIER. That is
+# THREE MEMBERS TODAY, AND EACH ARRIVED WITH A SPEC DELTA AND A RATIFIER. That is
 # not a placeholder state waiting to be filled in by whoever needs a lane next,
 # and the count is written as a reading TAKEN AT A MOMENT rather than as a
 # standing fact.
@@ -74,7 +74,7 @@
 schema_version: 1
 kind: xfactory_clearing_permitted_operations_registry
 registry_id: clearing-permitted-operations
-registry_version: 2
+registry_version: 3
 
 composes_with:
   - registry_id: worker-enrollment-broker
@@ -344,3 +344,38 @@ operations:
       and shrink the grandfather enumeration by that member — this entry
       existing beside a live direct route is the dormant second door the boundary
       refuses.
+
+  - operation_id: station-preflight
+    title: Read-only preflight of one enrolled QA station
+    permitted_semantics:
+      may:
+        - Check the enrolled station identity, controller and station pins,
+          platform prerequisites and the local fixture.
+        - Return one receipt containing bounded, request-correlated local facts.
+      may_not:
+        - Run tests, start WSL, accept arbitrary commands, check out code,
+          change the host, or affect any repository.
+        - Hold repository credentials, reference secrets, or read live
+          release state. The hosted admission check owns that read.
+        - Fall back to another lane or report a test, release, or runner-group
+          attestation verdict.
+    class_constraints:
+      checks_out_code: false
+      writes: false
+      may_reference_secrets: false
+      token_scopes: []
+      timeout_minutes: 5
+    worker_profile: openbenches-shadow-qa
+    lanes:
+      - lane_key: qa-preflight
+        runner_group: openbenches-shadow-qa
+        dispatch_label: host-qa-station-pilot
+        expected_runner: xfactory-station-preflight-cpc
+    output_schema_ref: contracts/clearing/station-preflight-receipt.schema.yaml
+    data_handling: internal-governance
+    repository_affecting_output: false
+    notes: >-
+      Ratified by admit-read-only-station-preflight. This entry authorizes no
+      host job by itself. The consumer must verify a fresh single-use sanction,
+      the live hold and the exact enrollment before selecting a runner, then
+      bind the receipt to that dispatch and its independently enrolled pins.
