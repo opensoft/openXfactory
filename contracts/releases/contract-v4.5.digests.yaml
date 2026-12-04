@@ -1674,7 +1674,7 @@ entries:
 - artifact_id: scripts-validate-clearing-dispatch.py
   path: scripts/validate-clearing-dispatch.py
   type: validator
-  git_mode: '100644'
+  git_mode: '100755'
   digest: sha256:dc30bd9b94bd4bf1dfec30a5b474ec80a25076bddbf36d4b5c1d7b343a9c46e5
 - artifact_id: scripts-validate-contract-release.py
   path: scripts/validate-contract-release.py
@@ -1684,12 +1684,12 @@ entries:
 - artifact_id: scripts-validate-hermes-runtime-contracts.py
   path: scripts/validate-hermes-runtime-contracts.py
   type: validator
-  git_mode: '100644'
+  git_mode: '100755'
   digest: sha256:eead8f0d78b0494ca379b25c1c6d4944be6dd0b3685da4a1a7eea37fa4657572
 - artifact_id: scripts-validate-ideation-dashboard-contracts.py
   path: scripts/validate-ideation-dashboard-contracts.py
   type: validator
-  git_mode: '100644'
+  git_mode: '100755'
   digest: sha256:adcd64af2db0cf902ba158d87afc4eacaa5b215e7ee7f0466b742e1e1bfe8d74
 - artifact_id: scripts-validate-intent-compliance.py
   path: scripts/validate-intent-compliance.py
