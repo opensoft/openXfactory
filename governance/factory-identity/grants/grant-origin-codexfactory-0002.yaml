@@ -1,0 +1,21 @@
+# Reissuance for the same holder and act after the initial grant expired.
+schema_version: 1
+kind: xfactory_wallet_grant
+grant_id: grant-origin-codexfactory-0002
+audience:
+  wallet_ref: wal-origin-codexfactory-0002
+  holder_ref: codeXfactory/codexFactory
+scope:
+  acts:
+    - originate
+  objects:
+    - codeXfactory/codexFactory
+  authority_tier: act
+  approval_posture:
+    hermes_approval_required_before_apply: true
+    authority_agents_may_approve: false
+    human_escalation_required_for: []
+expires_at: "2027-03-04T00:00:00Z"
+issued_at: "2026-12-04T00:00:00Z"
+issued_by: Brett.Heap@opensoft.one
+state: active
