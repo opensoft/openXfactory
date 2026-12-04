@@ -44,6 +44,8 @@ EXPECTED_ROWS = {
         "contracts/clearing/dispatch-record.schema.yaml",
     "clearing-single-door-attestation":
         "contracts/clearing/single-door-attestation.schema.yaml",
+    "clearing-qa-workload-preflight-receipt":
+        "contracts/clearing/qa-workload-preflight-receipt.schema.yaml",
     "clearing-station-preflight-receipt":
         "contracts/clearing/station-preflight-receipt.schema.yaml",
 }
@@ -71,6 +73,7 @@ REGISTRATION = {
     "clearing-single-door-attestation": "contract-v3.3",
     "clearing-deliberation-return": "admit-deliberation-clearing-operation",
     "clearing-station-preflight-receipt": "contract-v4.5",
+    "clearing-qa-workload-preflight-receipt": "contract-v4.5",
 }
 
 

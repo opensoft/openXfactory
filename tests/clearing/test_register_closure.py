@@ -35,7 +35,9 @@ INSTANCE = yaml.safe_load(REGISTRY_INSTANCE.read_text(encoding="utf-8"))
 #: `deliberation` joined on 2026-09-04 by `admit-deliberation-clearing-operation`
 #: (ratified by Brett Heap, PR #645, merged `3cf917b7`) — register entry number
 #: two.
-RATIFIED = frozenset({"readiness-diagnostic", "deliberation", "station-preflight"})
+RATIFIED = frozenset({
+    "readiness-diagnostic", "deliberation", "station-preflight", "qa-workload-preflight",
+})
 
 
 def test_the_shipped_instance_holds_exactly_the_ratified_set() -> None:

@@ -3007,12 +3007,12 @@ contracts:
     source_path: openxFactory/contracts/clearing/permitted-operations.registry.yaml
     type: registry
     schema_version: 1
-    sha256: 4b2374576b2b51e4c03b8ecd8e5c85d5ef67da29b2923e464b36773bd4d84b00
+    sha256: 10f46f25b4a27ad117bdb987d4836b4ab52d44643498526827102f90507f4c7d
     compatibility: canonical_openxfactory_contract
     adapter_owner: openxFactory
     consumption_rule: >-
       The CLOSED permitted-operations register: `readiness-diagnostic`,
-      `deliberation`, and `station-preflight`.
+      `deliberation`, `station-preflight`, and `qa-workload-preflight`.
       ADDING AN OPERATION IS A GOVERNED CONTRACT CHANGE with a spec delta and
       a reviewer, never a workflow edit and never an edit to this file alone
       — an operation set any lane author may extend is a self-service
@@ -3092,6 +3092,19 @@ contracts:
       The hosted consumer validates the producing run and enrollment separately
       from receipt shape. Registered at contract-v4.5; pin the contract and
       verify the per-file digest before using a copy.
+  - id: clearing-qa-workload-preflight-receipt
+    path: contracts/clearing/qa-workload-preflight-receipt.schema.yaml
+    source_path: openxFactory/contracts/clearing/qa-workload-preflight-receipt.schema.yaml
+    type: schema
+    schema_version: 1
+    sha256: 11054fbf29217950461ee808bdd63397f6dc2edf3083ab352e04b142aef14273
+    compatibility: canonical_openxfactory_contract
+    adapter_owner: openxFactory
+    consumption_rule: >-
+      Bounded, non-verdict evidence for admit-qa-workload-preflight.
+      The consumer validates the job, dispatch, and worker independently of
+      receipt shape. Registered at contract-v4.5; pin the contract and verify
+      the per-file digest before using a copy.
   - id: clearing-dispatch-record
     path: contracts/clearing/dispatch-record.schema.yaml
     source_path: openxFactory/contracts/clearing/dispatch-record.schema.yaml

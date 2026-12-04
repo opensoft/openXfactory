@@ -154,7 +154,7 @@ def test_the_assertion_pins_the_registers_literal_member_count(runs) -> None:
     is what moving it costs.
     """
     assertion = next(r for r in runs if "clearing-gate.log" in r and "grep" in r)
-    assert "3 registered operations" in assertion
+    assert "4 registered operations" in assertion
 
 
 def test_the_refusal_coverage_assertion_demands_all_of_them(runs) -> None:

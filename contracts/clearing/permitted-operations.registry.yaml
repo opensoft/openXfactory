@@ -379,3 +379,32 @@ operations:
       host job by itself. The consumer must verify a fresh single-use sanction,
       the live hold and the exact enrollment before selecting a runner, then
       bind the receipt to that dispatch and its independently enrolled pins.
+
+  - operation_id: qa-workload-preflight
+    title: Read-only preflight for an approved QA workload
+    permitted_semantics:
+      may:
+        - Resolve the admitted private QA hostname, read its approved metadata over trusted HTTPS and report browser-session readiness.
+        - Return a bounded receipt tied to the approved job, the dispatched workload digest and the enrolled worker.
+      may_not:
+        - Carry arbitrary commands, credentials or a fixture, automate operator sign-in, perform application or repository mutations, or take a release decision.
+        - Run against a different origin, workload, destination or worker from the bound approval.
+    class_constraints:
+      checks_out_code: false
+      writes: false
+      may_reference_secrets: false
+      token_scopes: []
+      timeout_minutes: 5
+    worker_profile: qa-workload-preflight
+    lanes:
+      - lane_key: artifact
+        runner_group: xfactory-artifact-workers
+        dispatch_label: host-rider-cpc-brett01
+        expected_runner: xfactory-artifact-cpc-brett01
+    output_schema_ref: contracts/clearing/qa-workload-preflight-receipt.schema.yaml
+    data_handling: internal-governance
+    repository_affecting_output: false
+    notes: >-
+      The hosted clearing service independently validates the caller, approved
+      job and single-use private enrollment. The consumer resolves the pinned
+      workload and the approved origin from that enrollment.

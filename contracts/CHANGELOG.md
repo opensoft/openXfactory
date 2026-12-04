@@ -9,10 +9,12 @@ predate mandatory annotated tags and carry none. Tag enforcement begins at
 `contract-v1.7` — the first realized release published with an annotated tag —
 without fabricating historical tags.
 
-## contract-v4.5 — read-only station preflight
+## contract-v4.5 — read-only station and QA workload preflights
 
 Adds register entry three, `station-preflight`, and its bounded receipt schema.
-The entry admits one exact QA lane, no credentials, and no operational writes.
+Adds register entry four, `qa-workload-preflight`, and its bounded receipt
+schema. The two entries identify separate lanes and permit no credentials
+or operational writes.
 The readiness and deliberation entries are unchanged. The contract does not
 register a worker, enable a route, or authorize a job or release.
 

@@ -8,7 +8,7 @@ The openxFactory-owned canonical validator for the seven kinds
 `xfactory_clearing_deliberation_return`,
 `xfactory_clearing_dispatch_record`,
 `xfactory_clearing_single_door_attestation` and
-`xfactory_clearing_station_preflight_receipt`
+`xfactory_clearing_station_preflight_receipt` and `xfactory_clearing_qa_workload_preflight_receipt`
 (`contracts/clearing/*.schema.yaml`). Run from the pinned openxFactory checkout,
 never copied into a domain repo:
 
@@ -128,6 +128,7 @@ SCHEMA_FILENAMES = (
     "dispatch-record.schema.yaml",
     "single-door-attestation.schema.yaml",
     "station-preflight-receipt.schema.yaml",
+    "qa-workload-preflight-receipt.schema.yaml",
 )
 
 #: A RECORD IS ROUTED TO ITS SCHEMA BY ITS `kind`, AND AN UNROUTED KIND IS NOT
@@ -142,6 +143,7 @@ KIND_TO_SCHEMA = {
     "xfactory_clearing_dispatch_record": "dispatch-record.schema.yaml",
     "xfactory_clearing_single_door_attestation": "single-door-attestation.schema.yaml",
     "xfactory_clearing_station_preflight_receipt": "station-preflight-receipt.schema.yaml",
+    "xfactory_clearing_qa_workload_preflight_receipt": "qa-workload-preflight-receipt.schema.yaml",
 }
 
 #: THE TEN DECLARED FIELDS, in the ratified order. The completeness rule names a
@@ -180,7 +182,9 @@ DECLARED_FIELDS = (
 #: `.github/workflows/clearing-dispatch-gate.yml`'s literal member-count grep,
 #: and the test that pins that grep from a second file. Do not import one from
 #: another: the independence is the control.
-RATIFIED_OPERATIONS = frozenset({"readiness-diagnostic", "deliberation", "station-preflight"})
+RATIFIED_OPERATIONS = frozenset({
+    "readiness-diagnostic", "deliberation", "station-preflight", "qa-workload-preflight",
+})
 
 #: The digest subject this family's manifest is admitted under, in
 #: `signed-execution-chain`'s closed enumeration.

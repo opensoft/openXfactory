@@ -20,26 +20,14 @@ SCHEMAS = sorted(FAMILY_DIR.glob("*.schema.yaml"))
 POSITIVES = sorted(EXAMPLES.glob("*.example.yaml"))
 
 
-def test_the_family_ships_seven_schemas() -> None:
-    """Pinned as a NUMBER, not as a glob's length.
-
-    `add-clearing-dispatch-boundary`'s `code_surface` named five neutral record
-    shapes and this line said so. Its own docstring said what a sixth would mean:
-    "a sixth arriving without a change to this line is a shape nobody ratified".
-    `admit-deliberation-clearing-operation` (ratified 2026-09-04 by Brett Heap,
-    PR #645, merged `3cf917b7`) IS that ratification, and
-    `deliberation-return.schema.yaml` is the sixth — the neutral return shape
-    register entry number two declares, ruled a NEW NEUTRAL SCHEMA by OQ1 rather
-    than borrowed from a producing repository.
-
-    The seventh is the neutral receipt admitted by
-    `admit-read-only-station-preflight`.
-    """
+def test_the_family_ships_eight_schemas() -> None:
+    """Pin the eight reviewed schema names, including both preflight receipts."""
     assert [p.name for p in SCHEMAS] == [
         "deliberation-return.schema.yaml",
         "dispatch-record.schema.yaml",
         "operation-report.schema.yaml",
         "permitted-operations.schema.yaml",
+        "qa-workload-preflight-receipt.schema.yaml",
         "sealed-bundle-manifest.schema.yaml",
         "single-door-attestation.schema.yaml",
         "station-preflight-receipt.schema.yaml",
@@ -101,6 +89,7 @@ def test_the_corpus_covers_every_shipped_kind() -> None:
         "xfactory_sealed_bundle_manifest",
         "xfactory_clearing_operation_report",
         "xfactory_clearing_deliberation_return",
+        "xfactory_clearing_qa_workload_preflight_receipt",
         "xfactory_clearing_dispatch_record",
         "xfactory_clearing_single_door_attestation",
         "xfactory_clearing_station_preflight_receipt",

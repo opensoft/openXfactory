@@ -10,7 +10,7 @@ entries:
   path: contracts/CHANGELOG.md
   type: changelog
   git_mode: '100644'
-  digest: sha256:a5ebc33365e967e8de9b2ae60633b6cceb23e827a96669c1b7145c2b51f4a349
+  digest: sha256:c6067b42ec89b4fe5e33e060651c6f4fc8754770bd8ba893de9296533d6bb24c
 - artifact_id: contracts-readme.md
   path: contracts/README.md
   type: documentation
@@ -20,7 +20,7 @@ entries:
   path: contracts/clearing/README.md
   type: documentation
   git_mode: '100644'
-  digest: sha256:d11094308feeac96dfb70c103b48f66f0f56d73a2afc2c89151aed773f611fd1
+  digest: sha256:57c201ae5d3cbf42ccf26ecac329f63c9c0f6574dfb207be65c64aa319ea866c
 - artifact_id: contracts-clearing-deliberation-return.schema.yaml
   path: contracts/clearing/deliberation-return.schema.yaml
   type: schema
@@ -206,6 +206,11 @@ entries:
   type: documentation
   git_mode: '100644'
   digest: sha256:f4cf575da76e6f6d8038df53769c97548a14f039be832910abb7f954e05b551a
+- artifact_id: contracts-clearing-examples-qa-workload-preflight-receipt.example.yaml
+  path: contracts/clearing/examples/qa-workload-preflight-receipt.example.yaml
+  type: documentation
+  git_mode: '100644'
+  digest: sha256:050f7dc7b5666e7ee0ec4e1d65131f2dd113c647ffdbe85f5fd659bf610484e0
 - artifact_id: contracts-clearing-examples-sealed-bundle-manifest-registered-producer.example.yaml
   path: contracts/clearing/examples/sealed-bundle-manifest-registered-producer.example.yaml
   type: documentation
@@ -235,12 +240,17 @@ entries:
   path: contracts/clearing/permitted-operations.registry.yaml
   type: documentation
   git_mode: '100644'
-  digest: sha256:4b2374576b2b51e4c03b8ecd8e5c85d5ef67da29b2923e464b36773bd4d84b00
+  digest: sha256:10f46f25b4a27ad117bdb987d4836b4ab52d44643498526827102f90507f4c7d
 - artifact_id: contracts-clearing-permitted-operations.schema.yaml
   path: contracts/clearing/permitted-operations.schema.yaml
   type: schema
   git_mode: '100644'
   digest: sha256:51d3f23eb701483f1b441a02e38a54ffb840d561c65f79401eb0defd45755906
+- artifact_id: contracts-clearing-qa-workload-preflight-receipt.schema.yaml
+  path: contracts/clearing/qa-workload-preflight-receipt.schema.yaml
+  type: schema
+  git_mode: '100644'
+  digest: sha256:11054fbf29217950461ee808bdd63397f6dc2edf3083ab352e04b142aef14273
 - artifact_id: contracts-clearing-sealed-bundle-manifest.schema.yaml
   path: contracts/clearing/sealed-bundle-manifest.schema.yaml
   type: schema
@@ -1214,7 +1224,7 @@ entries:
   path: contracts/manifest.yaml
   type: manifest
   git_mode: '100644'
-  digest: sha256:db05b71cc6a34e1c5f37a200ec5ffd05820801be54378c58fbe1d9c75bb20a06
+  digest: sha256:5a34c86419c6f578697bc25f38190219773052fc25c35fe52e8170fa600823f9
 - artifact_id: private-connectivity-contract
   path: contracts/private-connectivity/README.md
   type: documentation
@@ -1664,8 +1674,8 @@ entries:
 - artifact_id: scripts-validate-clearing-dispatch.py
   path: scripts/validate-clearing-dispatch.py
   type: validator
-  git_mode: '100755'
-  digest: sha256:43b2c59b74a30345f2ab6862f25c26e0ca756a770c3c490eef8727e0572b2484
+  git_mode: '100644'
+  digest: sha256:dc30bd9b94bd4bf1dfec30a5b474ec80a25076bddbf36d4b5c1d7b343a9c46e5
 - artifact_id: scripts-validate-contract-release.py
   path: scripts/validate-contract-release.py
   type: validator
@@ -1674,12 +1684,12 @@ entries:
 - artifact_id: scripts-validate-hermes-runtime-contracts.py
   path: scripts/validate-hermes-runtime-contracts.py
   type: validator
-  git_mode: '100755'
+  git_mode: '100644'
   digest: sha256:eead8f0d78b0494ca379b25c1c6d4944be6dd0b3685da4a1a7eea37fa4657572
 - artifact_id: scripts-validate-ideation-dashboard-contracts.py
   path: scripts/validate-ideation-dashboard-contracts.py
   type: validator
-  git_mode: '100755'
+  git_mode: '100644'
   digest: sha256:adcd64af2db0cf902ba158d87afc4eacaa5b215e7ee7f0466b742e1e1bfe8d74
 - artifact_id: scripts-validate-intent-compliance.py
   path: scripts/validate-intent-compliance.py
@@ -1705,12 +1715,12 @@ entries:
   path: tests/clearing/test_clearing_gate_wiring.py
   type: documentation
   git_mode: '100644'
-  digest: sha256:c41083fcf3b5cfefab43f75bb1292ca927e1fee69c2be28a0b42893e963c0b6e
+  digest: sha256:cef6dccf524019eb4436ac758e320611f887b5ea7702819ffebf7a4539cbda66
 - artifact_id: tests-clearing-test_clearing_manifest_rows.py
   path: tests/clearing/test_clearing_manifest_rows.py
   type: documentation
   git_mode: '100644'
-  digest: sha256:e205abe364884b6664eff3599c7bbb003b0bb6ace3b65ad3e29a8e34ba509773
+  digest: sha256:415b87a72fecfdaacae51f5c25ac37a96cb5302d8ee3c7da8a6ee82e519514ec
 - artifact_id: tests-clearing-test_deliberation_return.py
   path: tests/clearing/test_deliberation_return.py
   type: documentation
@@ -1736,16 +1746,21 @@ entries:
   type: documentation
   git_mode: '100644'
   digest: sha256:70ab793046fb8df25f874e1f1323e9844a394fa071d21df0923676efb005e6de
+- artifact_id: tests-clearing-test_qa_workload_preflight.py
+  path: tests/clearing/test_qa_workload_preflight.py
+  type: documentation
+  git_mode: '100644'
+  digest: sha256:69a9e9c04e405c00bf2cc41980f5a606d20fa3201f1ac3e98c651b9adf900da3
 - artifact_id: tests-clearing-test_register_closure.py
   path: tests/clearing/test_register_closure.py
   type: documentation
   git_mode: '100644'
-  digest: sha256:b02459298c8594039a8493045aa444b5fdce55461e3add0a016689c0151d86ca
+  digest: sha256:1c391228ff8389e03d7514582f04fcc386cf30544520d757d04c4242f51f455e
 - artifact_id: tests-clearing-test_schemas.py
   path: tests/clearing/test_schemas.py
   type: documentation
   git_mode: '100644'
-  digest: sha256:d95910f43d0f810f3d05ceff3bc5889c3c0e981aa6ec57e37f1c1de79afd44d6
+  digest: sha256:0f6584a1ecc8ee18762204291457f34f245f4adc0d7cc7bb1fae8bb4795cc39c
 - artifact_id: tests-clearing-test_station_preflight_receipt.py
   path: tests/clearing/test_station_preflight_receipt.py
   type: documentation
@@ -1840,7 +1855,7 @@ entries:
   path: tests/intent-compliance/test_release_boundary.py
   type: documentation
   git_mode: '100644'
-  digest: sha256:1a346517766f47ebbdbb2b109d237625323d43fd179c4e5165748eab42bc4787
+  digest: sha256:baec24ad07e14b8a2dce6b1f52114aff51959a0399c82873b0d0e452448ff589
 - artifact_id: tests-intent-compliance-test_temporal.py
   path: tests/intent-compliance/test_temporal.py
   type: documentation
