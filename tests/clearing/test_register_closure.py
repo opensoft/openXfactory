@@ -35,7 +35,9 @@ INSTANCE = yaml.safe_load(REGISTRY_INSTANCE.read_text(encoding="utf-8"))
 #: `deliberation` joined on 2026-09-04 by `admit-deliberation-clearing-operation`
 #: (ratified by Brett Heap, PR #645, merged `3cf917b7`) — register entry number
 #: two.
-RATIFIED = frozenset({"readiness-diagnostic", "deliberation"})
+RATIFIED = frozenset({
+    "readiness-diagnostic", "deliberation", "station-preflight", "qa-workload-preflight",
+})
 
 
 def test_the_shipped_instance_holds_exactly_the_ratified_set() -> None:
@@ -63,8 +65,8 @@ def test_the_registry_version_advanced_with_the_governed_addition() -> None:
     Entry number two took it to 2 (`admit-deliberation-clearing-operation`, PR
     #645, merged `3cf917b7`), and the next governed addition takes it to 3.
     """
-    assert INSTANCE["registry_version"] == 2, (
-        "the shipped instance holds two ratified members; a governed change that "
+    assert INSTANCE["registry_version"] == 3, (
+        "the shipped instance holds three ratified members; a governed change that "
         "moved the set and not the version publishes two different registers "
         "under one version number"
     )

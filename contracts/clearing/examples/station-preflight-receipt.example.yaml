@@ -1,0 +1,13 @@
+schema_version: 1
+kind: xfactory_clearing_station_preflight_receipt
+operation: station-preflight
+lane: qa-preflight
+dispatch_id: dispatch-fixture-1
+correlation_id: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
+station_id: station-fixture-1
+source_commit: 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb'
+controller_revision: 'cccccccccccccccccccccccccccccccccccccccc'
+controller_tree_sha256: 'dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd'
+station_profile_sha256: 'eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee'
+wsl_started: false
+changes_applied: false

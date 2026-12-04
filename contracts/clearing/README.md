@@ -28,10 +28,10 @@ authoritative provider-side answer is RESOLVED FROM THE PROVIDER and never
 believed because the bundle asserts it; that the set of operations a host may be
 asked to perform is a CLOSED REGISTER; and that every dispatch and every refusal
 is RECORDED, with the single-door claim ATTESTED rather than assumed. This family
-is the machine-readable half of that: six record shapes, one closed register
+is the machine-readable half of that: seven record shapes, one closed register
 instance, and a canonical validator that refuses.
 
-## The six shapes
+## The eight shapes
 
 | file | kind | what it is |
 |---|---|---|
@@ -41,21 +41,23 @@ instance, and a canonical validator that refuses.
 | [`deliberation-return.schema.yaml`](deliberation-return.schema.yaml) | `xfactory_clearing_deliberation_return` | `deliberation`'s declared return — the per-seat outputs as evidence, bound to the convening job id, the VERIFIED subject pin and the INBOUND bundle digest. No signature, no outcome, no verdict. |
 | [`dispatch-record.schema.yaml`](dispatch-record.schema.yaml) | `xfactory_clearing_dispatch_record` | The ledger entry, written for a cleared dispatch AND for a refusal. |
 | [`single-door-attestation.schema.yaml`](single-door-attestation.schema.yaml) | `xfactory_clearing_single_door_attestation` | The periodic per-group comparison that keeps the ledger's completeness claim honest. |
+| [`station-preflight-receipt.schema.yaml`](station-preflight-receipt.schema.yaml) | `xfactory_clearing_station_preflight_receipt` | Bounded station facts only; the hosted consumer verifies run origin, authorization and pinned enrollment independently. |
+| [`qa-workload-preflight-receipt.schema.yaml`](qa-workload-preflight-receipt.schema.yaml) | `xfactory_clearing_qa_workload_preflight_receipt` | Read-only QA workload evidence tied to the approved job, dispatched workload and enrolled worker. |
 
 Canonical validator:
 [`scripts/validate-clearing-dispatch.py`](../../scripts/validate-clearing-dispatch.py).
-Packaged corpus: [`examples/`](examples/) — 7 positives at the top level and 28
+Packaged corpus: [`examples/`](examples/) — 9 positives at the top level and 28
 intended-invalid fixtures under [`examples/negative/`](examples/negative/), at
 least one per closed refusal code. Tests: `tests/clearing/`.
 
 ## THE REGISTER IS CLOSED, and what that costs
 
-`permitted-operations.registry.yaml` holds **exactly two members**:
-`readiness-diagnostic` — the ratified entry #1, a strictly read-only probe that
-asserts only what the host can state about itself — and `deliberation`, the
-ratified entry #2, a bundle-carrying operation on the ARTIFACT LANE ONLY whose
-entire return is evidence. Each arrived with a spec delta and a ratifier, and the
-count is a reading taken at a moment rather than a standing fact.
+`permitted-operations.registry.yaml` holds **exactly four members**.
+`readiness-diagnostic` reports read-only host facts. `deliberation` carries a
+bundle on the artifact lane. `station-preflight` checks an enrolled QA station.
+`qa-workload-preflight` checks the approved private route and browser-session
+readiness on an enrolled artifact worker. Hosted approval and enrollment are
+required before either preflight can reach its worker.
 
 **Adding an operation is a GOVERNED CONTRACT CHANGE with a spec delta and a
 reviewer. It is not a workflow edit, and it is not an edit to this file alone.**

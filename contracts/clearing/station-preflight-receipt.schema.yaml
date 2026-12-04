@@ -1,0 +1,51 @@
+schema_version: 1
+kind: openxfactory-clearing-contract-schema
+name: xfactory_clearing_station_preflight_receipt
+$schema: "https://json-schema.org/draft/2020-12/schema"
+$id: "https://xforge.us/schemas/openxfactory/clearing/v1/station-preflight-receipt.schema.yaml"
+contract_id: clearing-station-preflight-receipt
+contract_schema_version: 1
+title: Station preflight receipt
+description: >-
+  Bounded evidence for one read-only station preflight. Shape alone does not
+  prove receipt origin or admission; the hosted consumer verifies both and
+  compares the receipt with the exact dispatch and enrolled pins.
+type: object
+additionalProperties: false
+required:
+  - schema_version
+  - kind
+  - operation
+  - lane
+  - dispatch_id
+  - correlation_id
+  - station_id
+  - source_commit
+  - controller_revision
+  - controller_tree_sha256
+  - station_profile_sha256
+  - wsl_started
+  - changes_applied
+properties:
+  schema_version: {type: integer, const: 1}
+  kind: {const: xfactory_clearing_station_preflight_receipt}
+  operation: {const: station-preflight}
+  lane: {const: qa-preflight}
+  dispatch_id: {$ref: '#/$defs/opaque_id'}
+  correlation_id: {type: string, minLength: 32, maxLength: 32, pattern: '^[a-f0-9]{32}$'}
+  station_id: {$ref: '#/$defs/opaque_id'}
+  source_commit: {$ref: '#/$defs/git_oid'}
+  controller_revision: {$ref: '#/$defs/git_oid'}
+  controller_tree_sha256: {$ref: '#/$defs/sha256'}
+  station_profile_sha256: {$ref: '#/$defs/sha256'}
+  wsl_started: {type: boolean, const: false}
+  changes_applied: {type: boolean, const: false}
+$defs:
+  opaque_id:
+    type: string
+    minLength: 1
+    maxLength: 100
+    pattern: '^[a-z0-9][a-z0-9-]*$'
+    not: {pattern: '[^a-z0-9-]'}
+  git_oid: {type: string, minLength: 40, maxLength: 40, pattern: '^[a-f0-9]{40}$'}
+  sha256: {type: string, minLength: 64, maxLength: 64, pattern: '^[a-f0-9]{64}$'}

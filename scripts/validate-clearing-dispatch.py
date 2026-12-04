@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
 """Validate the `clearing` contract family — the neutral clearing-dispatch boundary.
 
-The openxFactory-owned canonical validator for the six kinds
+The openxFactory-owned canonical validator for the seven kinds
 `xfactory_sealed_bundle_manifest`,
 `xfactory_clearing_permitted_operations_registry`,
 `xfactory_clearing_operation_report`,
 `xfactory_clearing_deliberation_return`,
-`xfactory_clearing_dispatch_record` and
-`xfactory_clearing_single_door_attestation`
+`xfactory_clearing_dispatch_record`,
+`xfactory_clearing_single_door_attestation` and
+`xfactory_clearing_station_preflight_receipt` and `xfactory_clearing_qa_workload_preflight_receipt`
 (`contracts/clearing/*.schema.yaml`). Run from the pinned openxFactory checkout,
 never copied into a domain repo:
 
@@ -126,6 +127,8 @@ SCHEMA_FILENAMES = (
     "deliberation-return.schema.yaml",
     "dispatch-record.schema.yaml",
     "single-door-attestation.schema.yaml",
+    "station-preflight-receipt.schema.yaml",
+    "qa-workload-preflight-receipt.schema.yaml",
 )
 
 #: A RECORD IS ROUTED TO ITS SCHEMA BY ITS `kind`, AND AN UNROUTED KIND IS NOT
@@ -139,6 +142,8 @@ KIND_TO_SCHEMA = {
     "xfactory_clearing_deliberation_return": "deliberation-return.schema.yaml",
     "xfactory_clearing_dispatch_record": "dispatch-record.schema.yaml",
     "xfactory_clearing_single_door_attestation": "single-door-attestation.schema.yaml",
+    "xfactory_clearing_station_preflight_receipt": "station-preflight-receipt.schema.yaml",
+    "xfactory_clearing_qa_workload_preflight_receipt": "qa-workload-preflight-receipt.schema.yaml",
 }
 
 #: THE TEN DECLARED FIELDS, in the ratified order. The completeness rule names a
@@ -157,11 +162,12 @@ DECLARED_FIELDS = (
     "origin_attestation",
 )
 
-#: THE RATIFIED MEMBER SET of the closed permitted-operations register. TWO
+#: THE RATIFIED MEMBER SET of the closed permitted-operations register. THREE
 #: members: `readiness-diagnostic`, register entry number one
 #: (`add-clearing-dispatch-boundary`, ratified 2026-09-01), and `deliberation`,
 #: register entry number two (`admit-deliberation-clearing-operation`, ratified
-#: 2026-09-04, merged `3cf917b7`).
+#: 2026-09-04, merged `3cf917b7`), and `station-preflight`, register entry
+#: number three (`admit-read-only-station-preflight`, ratified 2026-12-03).
 #:
 #: `coding` is the next real LATER GOVERNED CHANGE and is deliberately absent —
 #: `add-clearing-dispatch-boundary` design D11 names it, the estate already holds
@@ -176,7 +182,9 @@ DECLARED_FIELDS = (
 #: `.github/workflows/clearing-dispatch-gate.yml`'s literal member-count grep,
 #: and the test that pins that grep from a second file. Do not import one from
 #: another: the independence is the control.
-RATIFIED_OPERATIONS = frozenset({"readiness-diagnostic", "deliberation"})
+RATIFIED_OPERATIONS = frozenset({
+    "readiness-diagnostic", "deliberation", "station-preflight", "qa-workload-preflight",
+})
 
 #: The digest subject this family's manifest is admitted under, in
 #: `signed-execution-chain`'s closed enumeration.

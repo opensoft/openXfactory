@@ -564,6 +564,11 @@ Every DomainxFactory must validate against the canonical contract:
 
 ## OpenSpec Records
 
+- [admit-read-only-station-preflight](openspec/changes/admit-read-only-station-preflight/proposal.md)
+  — [ratified 2026-12-03](openspec/changes/admit-read-only-station-preflight/review/ratification-2026-12-03.md)
+  for scoped realization. Contract review and landing are separate; this
+  ratification does not authorize a host job or prove enrollment.
+
 - `retain-original-registration-manifest`: proposed original descriptor/retention handoff for existing P08 after its caller-capability eligibility failure; unratified source only.
 
 
