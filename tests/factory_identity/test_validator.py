@@ -41,8 +41,10 @@ a private half and that no value here could be mistaken for a real minted key.
 from __future__ import annotations
 
 import hashlib
+import re
 import subprocess
 import sys
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
@@ -57,6 +59,9 @@ REGISTER = FAMILY / "register.yaml"
 REVIEW_REGISTER = REPO_ROOT / "governance" / "review-authority" / "register.yaml"
 
 SENTINEL = "FILL-IN-AT-MINT"
+FIXTURE_DAY = datetime.now(timezone.utc).date()
+FIXTURE_ISSUED_AT = f"{FIXTURE_DAY}T00:00:00Z"
+FIXTURE_EXPIRES_AT = f"{FIXTURE_DAY + timedelta(days=90)}T00:00:00Z"
 
 #: The shipped tree's sentinel count, pinned LITERALLY. Five values are replaced
 #: by the mint (three in the wallet, two in the attestation); a sixth appearing,
@@ -144,8 +149,8 @@ def build_tree(tmp_path: Path, *, holder: str = "codeXfactory/codexFactory",
                      "holder_ref": holder},
         "scope": {"acts": ["originate"], "objects": [holder],
                   "authority_tier": "act"},
-        "expires_at": "2026-12-01T00:00:00Z",
-        "issued_at": "2026-09-02T00:00:00Z",
+        "expires_at": FIXTURE_EXPIRES_AT,
+        "issued_at": FIXTURE_ISSUED_AT,
         "issued_by": "Brett.Heap@opensoft.one",
         "state": "active",
     }
@@ -161,7 +166,7 @@ def build_tree(tmp_path: Path, *, holder: str = "codeXfactory/codexFactory",
         "attested_key_fingerprint":
             fingerprint if attestation_complete else SENTINEL,
         "verified_at":
-            "2026-09-02T00:00:00Z" if attestation_complete else SENTINEL,
+            FIXTURE_ISSUED_AT if attestation_complete else SENTINEL,
     }
     (fam / "attestations"
      / "custody-attest-wal-origin-test-0001.yaml").write_text(
@@ -175,7 +180,7 @@ def build_tree(tmp_path: Path, *, holder: str = "codeXfactory/codexFactory",
             "row_id": "row-origin-test-0001", "holder_ref": holder,
             "wallet_ref": "wal-origin-test-0001", "act": "originate",
             "grant_ref": "grant-origin-test-0001",
-            "expires_at": "2026-12-01T00:00:00Z", "state": "active"}],
+            "expires_at": FIXTURE_EXPIRES_AT, "state": "active"}],
     }
     register.update(register_extra or {})
     (fam / "register.yaml").write_text(yaml.safe_dump(register),
@@ -247,50 +252,33 @@ def test_the_shipped_tree_is_adjudicated_as_it_stands() -> None:
 
 
 def test_no_plausible_key_literal_was_invented() -> None:
-    """A value that LOOKS like a key is worse than no value, because it merges.
-
-    BEFORE THE MINT, every value the mint produces is the sentinel and nothing
-    else: no 43-character base64url literal, no `did:key:z…` and no `sha256:`
-    hex digest sits anywhere under the family.
-
-    AFTER THE MINT the assertion INVERTS rather than lapsing, because "no key
-    literal" is trivially true of a tree that also lost its register. The
-    family then carries EXACTLY ONE distinct `did:key` literal and EXACTLY ONE
-    distinct fingerprint, the fingerprint appearing twice — once in the
-    wallet's `key_fingerprint` and once as the attestation's
-    `attested_key_fingerprint`, which is the join that makes the attestation
-    attest A KEY rather than a wallet id. That the values RECOMPUTE from the
-    public half beside them is the reader's own check, not this one's.
-    """
-    import re
-    did_re = re.compile(r"did:key:z[1-9A-HJ-NP-Za-km-z]{40,}")
-    fingerprint_re = re.compile(r"sha256:[0-9a-f]{64}")
-    if shipped_sentinel_lines():
-        for path in sorted(FAMILY.rglob("*.yaml")):
-            text = path.read_text(encoding="utf-8")
-            assert not did_re.search(text), (
-                f"{path} carries a did:key literal before the mint")
-            assert not fingerprint_re.search(text), (
-                f"{path} carries a fingerprint literal before the mint")
-        return
-    dids: list[str] = []
-    fingerprints: list[str] = []
-    for path in sorted(FAMILY.rglob("*.yaml")):
-        text = path.read_text(encoding="utf-8")
-        dids += did_re.findall(text)
-        fingerprints += fingerprint_re.findall(text)
-    assert len(set(dids)) == 1, (
-        f"the minted family carries {len(set(dids))} distinct did:key "
-        f"literals; ONE origin identity per originating repository is ratified")
-    assert len(set(fingerprints)) == 1, (
-        f"the minted family carries {len(set(fingerprints))} distinct "
-        f"fingerprints: {sorted(set(fingerprints))}")
-    assert len(fingerprints) == 2, (
-        f"the minted family records the fingerprint {len(fingerprints)} "
-        f"time(s), not twice. The wallet declares it and the custody "
-        f"attestation joins against it; a missing join is an attestation that "
-        f"attests a wallet id rather than a key, and a rotation would inherit "
-        f"its cap lift")
+    """Check each wallet and custody attestation, including superseded keys."""
+    register = yaml.safe_load(REGISTER.read_text(encoding="utf-8"))
+    dids = set()
+    fingerprints = set()
+    for row in register["rows"]:
+        wallet_ref = row["wallet_ref"]
+        wallet = yaml.safe_load(
+            (FAMILY / "wallets" / f"{wallet_ref}.yaml").read_text(encoding="utf-8"))
+        attestation = yaml.safe_load(
+            (FAMILY / "attestations" / f"custody-attest-{wallet_ref}.yaml")
+            .read_text(encoding="utf-8"))
+        key = wallet["key_reference"]
+        did, fingerprint, multibase = (
+            key["did"], key["key_fingerprint"], key["public_key_multibase"])
+        attested = attestation["attested_key_fingerprint"]
+        verified = attestation["verified_at"]
+        if SENTINEL in (did, fingerprint, multibase, attested, verified):
+            assert (did, fingerprint, multibase, attested, verified) == (SENTINEL,) * 5
+            assert row["state"] == "active"
+            continue
+        assert re.fullmatch(r"did:key:z[1-9A-HJ-NP-Za-km-z]{40,}", did)
+        assert did == f"did:key:{multibase}"
+        assert re.fullmatch(r"sha256:[0-9a-f]{64}", fingerprint)
+        assert fingerprint == attested
+        assert did not in dids and fingerprint not in fingerprints
+        dids.add(did)
+        fingerprints.add(fingerprint)
 
 
 def test_the_shipped_tree_is_disjoint_from_review_authority() -> None:
@@ -418,7 +406,7 @@ def test_a_second_active_row_for_one_repository_is_refused(
     base = {"holder_ref": "codeXfactory/codexFactory",
             "wallet_ref": "wal-origin-test-0001", "act": "originate",
             "grant_ref": "grant-origin-test-0001",
-            "expires_at": "2026-12-01T00:00:00Z", "state": "active"}
+            "expires_at": FIXTURE_EXPIRES_AT, "state": "active"}
     root = build_tree(tmp_path, rows=[dict(base, row_id="row-a"),
                                       dict(base, row_id="row-b")])
     result = run(str(root))
@@ -432,7 +420,7 @@ def test_a_superseded_row_beside_an_active_one_is_allowed(
     base = {"holder_ref": "codeXfactory/codexFactory",
             "wallet_ref": "wal-origin-test-0001", "act": "originate",
             "grant_ref": "grant-origin-test-0001",
-            "expires_at": "2026-12-01T00:00:00Z"}
+            "expires_at": FIXTURE_EXPIRES_AT}
     root = build_tree(tmp_path, rows=[
         dict(base, row_id="row-a", state="superseded"),
         dict(base, row_id="row-b", state="active", supersedes="row-a")])
@@ -479,7 +467,7 @@ def test_an_authority_tier_column_on_a_row_is_refused(tmp_path: Path) -> None:
         "row_id": "row-a", "holder_ref": "codeXfactory/codexFactory",
         "wallet_ref": "wal-origin-test-0001", "act": "originate",
         "grant_ref": "grant-origin-test-0001", "authority_tier": "act",
-        "expires_at": "2026-12-01T00:00:00Z", "state": "active"}])
+        "expires_at": FIXTURE_EXPIRES_AT, "state": "active"}])
     result = run(str(root))
     assert "factory-identity-row-malformed" in codes(result.stdout)
 
@@ -507,7 +495,7 @@ def test_a_did_that_is_not_derived_from_the_public_half_is_refused(
 def test_a_row_and_grant_expiry_that_disagree_are_refused(
         tmp_path: Path) -> None:
     root = build_tree(tmp_path, grant_mutate=lambda g: g.__setitem__(
-        "expires_at", "2027-06-30T00:00:00Z"))
+        "expires_at", f"{FIXTURE_DAY + timedelta(days=91)}T00:00:00Z"))
     result = run(str(root))
     assert "factory-identity-expiry-mismatch" in codes(result.stdout)
 
@@ -516,14 +504,14 @@ def test_a_grant_past_the_ninety_day_ceiling_is_refused(
         tmp_path: Path) -> None:
     """No projection path can revoke an origin row at clearing, so a short
     unconditional expiry is the only propagation mechanism that works today."""
+    expires_at = f"{FIXTURE_DAY + timedelta(days=365)}T00:00:00Z"
     root = build_tree(
         tmp_path,
         rows=[{"row_id": "row-a", "holder_ref": "codeXfactory/codexFactory",
                "wallet_ref": "wal-origin-test-0001", "act": "originate",
                "grant_ref": "grant-origin-test-0001",
-               "expires_at": "2027-09-02T00:00:00Z", "state": "active"}],
-        grant_mutate=lambda g: g.__setitem__("expires_at",
-                                             "2027-09-02T00:00:00Z"))
+               "expires_at": expires_at, "state": "active"}],
+        grant_mutate=lambda g: g.__setitem__("expires_at", expires_at))
     result = run(str(root))
     assert "factory-identity-expiry-window" in codes(result.stdout)
 
@@ -610,7 +598,7 @@ def test_an_unresolvable_wallet_ref_is_refused(tmp_path: Path) -> None:
         "row_id": "row-a", "holder_ref": "codeXfactory/codexFactory",
         "wallet_ref": "wal-nope", "act": "originate",
         "grant_ref": "grant-origin-test-0001",
-        "expires_at": "2026-12-01T00:00:00Z", "state": "active"}])
+        "expires_at": FIXTURE_EXPIRES_AT, "state": "active"}])
     result = run(str(root))
     assert "factory-identity-row-unresolved" in codes(result.stdout)
 

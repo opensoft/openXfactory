@@ -286,18 +286,31 @@ def unmint(root: Path) -> None:
 def build_openx(tmp_path: Path) -> Path:
     """An openxFactory-shaped tree carrying the REAL family, reader and pin.
 
-    The shipped register family is COPIED rather than synthesized, so the
-    sentinel accounting, the expiry pair and the wallet/grant/row joins these
-    tests exercise are the ones the operator's mint will actually meet — then
-    normalized back to the UNMINTED state by `unmint`, so this suite keeps
-    working on the day the operator mints. The `openXwallet` gitlink is
+    Copy the original wallet, grant and row because this tool tests the first
+    mint only. Later rotations coexist in the shipped register and must not
+    change the first-mint fixture. Restore the initial sentinels with
+    `unmint`. The `openXwallet` gitlink is
     symlinked: the reader must import the PINNED decoders or refuse, and a copy
     of them would be a second pin.
     """
     root = tmp_path / "openxFactory"
     (root / "scripts").mkdir(parents=True)
     shutil.copy2(VALIDATOR, root / "scripts" / VALIDATOR.name)
-    shutil.copytree(REPO_ROOT / FAMILY_REL, root / FAMILY_REL)
+    template = REPO_ROOT / FAMILY_REL
+    family = root / FAMILY_REL
+    for relative in (
+        "wallets/wal-origin-codexfactory-0001.yaml",
+        "grants/grant-origin-codexfactory-0001.yaml",
+        "attestations/custody-attest-wal-origin-codexfactory-0001.yaml",
+    ):
+        target = family / relative
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(template / relative, target)
+    register = yaml.safe_load((template / "register.yaml").read_text(encoding="utf-8"))
+    first = next(row for row in register["rows"]
+                 if row["row_id"] == "row-origin-codexfactory-0001")
+    register["rows"] = [dict(first, state="active")]
+    (family / "register.yaml").write_text(yaml.safe_dump(register), encoding="utf-8")
     unmint(root)
     (root / REVIEW_REL).mkdir(parents=True)
     (root / REVIEW_REL / "register.yaml").write_text(
