@@ -1,8 +1,5 @@
 ---
-code_surface: >-
-  OpenXfactory clearing operation register, preflight receipt schema and
-  associated conformance checks. A dependent xFactory change will consume
-  the released contract through the existing clearing workflow.
+code_surface: openxFactory (clearing operation register, preflight receipt schema and associated conformance checks). A dependent xFactory change will consume the released contract through the existing clearing workflow.
 ---
 
 # Admit the read-only QA workload preflight
