@@ -1,4 +1,4 @@
-# Draft rotation. The accountable operator supplies the public values at mint.
+# Replacement origin wallet provisioned by the operator-authorized rotation.
 schema_version: 1
 kind: xfactory_wallet_record
 wallet_id: wal-origin-codexfactory-0002
@@ -7,10 +7,10 @@ holder:
   holder_class: organisation
   display_label: codexFactory (originating repository)
 key_reference:
-  did: FILL-IN-AT-MINT
+  did: "did:key:z6MkfmAkxVPyM8am1A4FAyvgNTcsjR5uFSGbDbpeWKX5wroi"
   key_id: key-factory-codexfactory-0002
-  key_fingerprint: FILL-IN-AT-MINT
-  public_key_multibase: FILL-IN-AT-MINT
+  key_fingerprint: "sha256:0e288b00ca3991ce2565643b1dffe68e768d72de32af1b8ef4bac71484b7bf1e"
+  public_key_multibase: "z6MkfmAkxVPyM8am1A4FAyvgNTcsjR5uFSGbDbpeWKX5wroi"
   signature_algorithm: ed25519
 custody:
   model: holder_readable

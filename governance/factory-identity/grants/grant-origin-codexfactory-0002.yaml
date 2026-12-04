@@ -1,4 +1,4 @@
-# Record the actual issuance date with the custody attestation at mint.
+# Reissuance for the same holder and act after the initial grant expired.
 schema_version: 1
 kind: xfactory_wallet_grant
 grant_id: grant-origin-codexfactory-0002
