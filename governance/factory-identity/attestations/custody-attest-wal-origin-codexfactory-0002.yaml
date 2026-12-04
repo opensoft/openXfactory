@@ -1,0 +1,18 @@
+# The accountable operator completes this attestation after confirmed custody.
+attestation_id: attest-custody-wal-origin-codexfactory-0002
+subject_wallet_ref: wal-origin-codexfactory-0002
+custody_model_attested: holder_readable
+attested_key_fingerprint: FILL-IN-AT-MINT
+verified_by:
+  name: Brett Heap
+  role: responsible operator
+  standing: Human Escalation Contract (docs/roles-and-authority.md:103-140)
+verified_at: FILL-IN-AT-MINT
+verified_against:
+  method: operator-minted ed25519 keypair with provisioned hosted environment secret
+  basis: The operator provisions the private half in the originating repository's hosted packaging environment and publishes the public half.
+  isolation_claimed: none
+  posture: The holder's hosted job can read the key. Its signature evidences the hosted environment.
+compensating_control: Hermes approval before apply and independent provider provenance checks are required.
+cap_effect_if_absent: An unattested origin key is capped at the request authority tier.
+governing_task: add-cpc-clearing-boundary tasks 2.4
