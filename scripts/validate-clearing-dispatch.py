@@ -247,6 +247,8 @@ REFUSAL_CODES = frozenset({
     "clearing-attestation-overclaims-completeness",
     "clearing-artifact-unparseable",
     "clearing-browser-pdf-hash-mismatch",
+    "clearing-browser-draft-totals-mismatch",
+    "clearing-register-duplicate-operation",
 })
 
 
@@ -462,6 +464,10 @@ def check_register(f: Findings, doc: Any, where: str) -> dict[str, dict]:
         if not isinstance(entry, dict):
             continue
         op = entry.get("operation_id")
+        if op in entries:
+            f.error("clearing-register-duplicate-operation",
+                    f"{where}: {op!r} appears more than once in the operations register")
+            continue
         entries[op] = entry
         if op not in RATIFIED_OPERATIONS:
             f.error("clearing-register-member-unratified",
@@ -978,9 +984,14 @@ def validate_record(f: Findings, doc: Any, where: str, registry: Registry,
     elif kind == "xfactory_clearing_single_door_attestation":
         check_attestation(f, doc, where)
     elif kind == "xfactory_clearing_qa_browser_acceptance_receipt" and not schema_errors:
-        if doc["fixture"]["original_sha256"] != doc["pdf"]["downloaded_sha256"]:
+        fixture = doc["fixture"]
+        if fixture["original_sha256"] != doc["pdf"]["downloaded_sha256"]:
             f.error("clearing-browser-pdf-hash-mismatch",
                     f"{where}: the PDF downloaded from the draft differs from the issued fixture")
+        if any(fixture[key] != doc["draft"][key]
+               for key in ("currency", "total_minor_units", "tax_minor_units")):
+            f.error("clearing-browser-draft-totals-mismatch",
+                    f"{where}: draft currency, amount or tax differs from the issued fixture")
 
 
 def load_records(path: Path) -> list[Any]:

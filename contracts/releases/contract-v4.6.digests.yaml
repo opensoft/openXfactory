@@ -20,7 +20,7 @@ entries:
   path: contracts/clearing/README.md
   type: documentation
   git_mode: '100644'
-  digest: sha256:516e6ffc8740b86c32edad15fc4a1217810a2828cc062d7cc1f25febe5555779
+  digest: sha256:79f3160f0cbb4aab2168bb89e5dd9c899a3b95b72fd8d2f23b8de2f412becbd4
 - artifact_id: contracts-clearing-deliberation-return.schema.yaml
   path: contracts/clearing/deliberation-return.schema.yaml
   type: schema
@@ -76,11 +76,16 @@ entries:
   type: documentation
   git_mode: '100644'
   digest: sha256:82f3de1f69c127eeb8ec92e7b7a47e62bf631cfd393beb803ab3c601232fe916
+- artifact_id: contracts-clearing-examples-negative-browser-acceptance-with-different-draft-tax.yaml
+  path: contracts/clearing/examples/negative/browser-acceptance-with-different-draft-tax.yaml
+  type: documentation
+  git_mode: '100644'
+  digest: sha256:4ab40297403b0df05f906432cd22bb76027abf15988db79e4c97beb8e3ed73cb
 - artifact_id: contracts-clearing-examples-negative-browser-acceptance-with-different-pdf-bytes.yaml
   path: contracts/clearing/examples/negative/browser-acceptance-with-different-pdf-bytes.yaml
   type: documentation
   git_mode: '100644'
-  digest: sha256:bbe6862cea6315f0d2d37429e36504aea00e5b61c9fef3ec8871602e7cee1f8b
+  digest: sha256:c5f4409450966a945b5171d7db26a390ddfcba18990e4237e584fd565cc54a59
 - artifact_id: contracts-clearing-examples-negative-bundle-worker-profile-disagrees-with-register.yaml
   path: contracts/clearing/examples/negative/bundle-worker-profile-disagrees-with-register.yaml
   type: documentation
@@ -201,6 +206,11 @@ entries:
   type: documentation
   git_mode: '100644'
   digest: sha256:527f849f58787c53b06b9a759937aae5768b892d86172da525154d010720e7e7
+- artifact_id: contracts-clearing-examples-negative-register-with-two-browser-entries.yaml
+  path: contracts/clearing/examples/negative/register-with-two-browser-entries.yaml
+  type: documentation
+  git_mode: '100644'
+  digest: sha256:f743d2d55bc27ea7b0f5766e9ea81b5fcd2ff9d2517eab208b1f7ea54b87d7d6
 - artifact_id: contracts-clearing-examples-negative-registered-producer-offers-hosted-provenance.yaml
   path: contracts/clearing/examples/negative/registered-producer-offers-hosted-provenance.yaml
   type: documentation
@@ -215,7 +225,7 @@ entries:
   path: contracts/clearing/examples/qa-browser-acceptance-receipt.example.yaml
   type: documentation
   git_mode: '100644'
-  digest: sha256:a6290a5aa731e314885ba94b2343e080182d9ada7216cb946224c1710e93df82
+  digest: sha256:658d91317d6d5ac605d97c13c4f688f0843fc8cd1827c369259270c01b15a506
 - artifact_id: contracts-clearing-examples-qa-workload-preflight-receipt.example.yaml
   path: contracts/clearing/examples/qa-workload-preflight-receipt.example.yaml
   type: documentation
@@ -260,7 +270,7 @@ entries:
   path: contracts/clearing/qa-browser-acceptance-receipt.schema.yaml
   type: schema
   git_mode: '100644'
-  digest: sha256:0f321607051653d69c743a4cb8d014243efe690ef1ea9d0246a249c1cd640817
+  digest: sha256:14fc8d8f7aece289f71535fad0f8e9d40ff50bff14de1ed717a33eb1e194796f
 - artifact_id: contracts-clearing-qa-workload-preflight-receipt.schema.yaml
   path: contracts/clearing/qa-workload-preflight-receipt.schema.yaml
   type: schema
@@ -1239,7 +1249,7 @@ entries:
   path: contracts/manifest.yaml
   type: manifest
   git_mode: '100644'
-  digest: sha256:9f81bdedd9a9ef22a45dd6431a956405c79f19b2be2ece41359ef8519f2f2c17
+  digest: sha256:f5d4d143cc7ced88aafe440e6300993ceb0639828656a8233bc5aa3c88aa0b62
 - artifact_id: private-connectivity-contract
   path: contracts/private-connectivity/README.md
   type: documentation
@@ -1690,7 +1700,7 @@ entries:
   path: scripts/validate-clearing-dispatch.py
   type: validator
   git_mode: '100755'
-  digest: sha256:e7ed72d1dfd0b37dc317ac15d7dfad7ad1b43e7fc90446609e0caddf3f576a54
+  digest: sha256:ab3b868690fced3d5204ca80957caaa20fc34dd3749af42ab9c5d4bc006da7a0
 - artifact_id: scripts-validate-contract-release.py
   path: scripts/validate-contract-release.py
   type: validator
@@ -1740,7 +1750,7 @@ entries:
   path: tests/clearing/test_deliberation_return.py
   type: documentation
   git_mode: '100644'
-  digest: sha256:b3c42423f054dfa25aa8de6d0d53075342163ea1505df23c1ace287bb728b8d5
+  digest: sha256:d669484d396e81c28a39fd78917bfa3424c3b63660c6abfa06ce04121bf77fcb
 - artifact_id: tests-clearing-test_digest_by_reference.py
   path: tests/clearing/test_digest_by_reference.py
   type: documentation

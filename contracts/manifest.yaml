@@ -3110,7 +3110,7 @@ contracts:
     source_path: openxFactory/contracts/clearing/qa-browser-acceptance-receipt.schema.yaml
     type: schema
     schema_version: 1
-    sha256: 6d972af03909c52f3ceed40cf45f38fa720a6314a856495bade63fc7410ac25a
+    sha256: 14fc8d8f7aece289f71535fad0f8e9d40ff50bff14de1ed717a33eb1e194796f
     compatibility: canonical_openxfactory_contract
     adapter_owner: openxFactory
     consumption_rule: >-

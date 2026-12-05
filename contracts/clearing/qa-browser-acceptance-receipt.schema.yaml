@@ -9,7 +9,7 @@ title: Evidence of one QA invoice accepted in the browser
 description: The finalizer verifies this receipt against the approved job, dispatch, assigned worker and independently issued fixture.
 type: object
 additionalProperties: false
-required: [schema_version, kind, operation, dispatch_id, job_id, run_id, approval_request_id, worker_id, workload_digest, observed_at, sign_in, fixture, draft, pdf]
+required: [schema_version, kind, operation, dispatch_id, job_id, run_id, approval_request_id, worker_id, workload_digest, observed_at, sign_in, fixture, draft, draft_confirmation, pdf]
 $defs:
   identifier:
     type: string
@@ -34,11 +34,14 @@ properties:
   fixture:
     type: object
     additionalProperties: false
-    required: [reference, issued_count, original_sha256]
+    required: [reference, issued_count, original_sha256, currency, total_minor_units, tax_minor_units]
     properties:
       reference: {$ref: '#/$defs/identifier'}
       issued_count: {const: 1}
       original_sha256: {$ref: '#/$defs/sha256'}
+      currency: {type: string, pattern: '^[A-Z]{3}$'}
+      total_minor_units: {type: integer, minimum: 0}
+      tax_minor_units: {type: integer, minimum: 0}
   draft:
     type: object
     additionalProperties: false
@@ -53,6 +56,13 @@ properties:
       currency: {type: string, pattern: '^[A-Z]{3}$'}
       total_minor_units: {type: integer, minimum: 0}
       tax_minor_units: {type: integer, minimum: 0}
+  draft_confirmation:
+    type: object
+    additionalProperties: false
+    required: [checked_at, version_sha256]
+    properties:
+      checked_at: {type: string, format: date-time}
+      version_sha256: {$ref: '#/$defs/sha256'}
   pdf:
     type: object
     additionalProperties: false
