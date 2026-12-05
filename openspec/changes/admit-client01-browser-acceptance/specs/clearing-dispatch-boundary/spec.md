@@ -8,7 +8,9 @@ The closed register SHALL admit a separate `qa-browser-acceptance` operation.
 Hosted admission SHALL verify an authenticated Portfolio issuer, a current
 single-use approval, an immutable test implementation, the enrolled CPC
 OmniWorker, and an exact QA company, intake destination and browser origin
-binding before scheduling any work. The initial binding SHALL permit only
+binding before scheduling any work. Admission SHALL atomically and durably
+reserve the approval before assigning work. Retries SHALL resolve to the same
+reservation. The initial binding SHALL permit only
 LedgerLinc Client 01 in Opensoft's isolated QA environment.
 
 The approved run MAY stage exactly one synthetic invoice through the isolated
@@ -24,7 +26,9 @@ resulting draft and linked original in the browser. At each application
 navigation and immediately before each invoice or draft action, the worker
 SHALL verify the current destination against the approved origin, tenant and
 company binding applicable to that view. Unexpected redirects or loss of the
-approved context SHALL stop the test before further application interaction. The operation SHALL have no posting,
+approved context SHALL stop the test before further application interaction.
+Each action SHALL bind to the verified page and navigation state and abort if
+that state changes before execution. The operation SHALL have no posting,
 resend, arbitrary command, file upload, credential handling or repository
 write capability. The worker SHALL receive zero runner token scopes and hold
 no repository checkout under this operation.
@@ -38,7 +42,9 @@ bound fixture currency, amount and tax. Immediately before publishing a
 passing receipt, the hosted finalizer SHALL obtain a fresh, company-scoped
 read of draft uniqueness and open and unposted status for the same reference
 and draft identifier. An unavailable, conflicting or stale read SHALL
-withhold a pass. The receipt SHALL exclude PDF bytes, authentication data
+withhold a pass. The receipt SHALL report the draft's state as of that read
+and carry the exact draft version and read time used for the confirmation.
+The receipt SHALL exclude PDF bytes, authentication data
 and the transient download URL.
 
 #### Scenario: The Portfolio submits an approved browser test
