@@ -43,21 +43,24 @@ instance, and a canonical validator that refuses.
 | [`single-door-attestation.schema.yaml`](single-door-attestation.schema.yaml) | `xfactory_clearing_single_door_attestation` | The periodic per-group comparison that keeps the ledger's completeness claim honest. |
 | [`station-preflight-receipt.schema.yaml`](station-preflight-receipt.schema.yaml) | `xfactory_clearing_station_preflight_receipt` | Bounded station facts only; the hosted consumer verifies run origin, authorization and pinned enrollment independently. |
 | [`qa-workload-preflight-receipt.schema.yaml`](qa-workload-preflight-receipt.schema.yaml) | `xfactory_clearing_qa_workload_preflight_receipt` | Read-only QA workload evidence tied to the approved job, dispatched workload and enrolled worker. |
+| [`qa-browser-acceptance-receipt.schema.yaml`](qa-browser-acceptance-receipt.schema.yaml) | `xfactory_clearing_qa_browser_acceptance_receipt` | Evidence for one unposted draft and the SHA-256 of its linked original. |
 
 Canonical validator:
 [`scripts/validate-clearing-dispatch.py`](../../scripts/validate-clearing-dispatch.py).
-Packaged corpus: [`examples/`](examples/) — 9 positives at the top level and 28
+Packaged corpus: [`examples/`](examples/) includes positive examples and
 intended-invalid fixtures under [`examples/negative/`](examples/negative/), at
 least one per closed refusal code. Tests: `tests/clearing/`.
 
 ## THE REGISTER IS CLOSED, and what that costs
 
-`permitted-operations.registry.yaml` holds **exactly four members**.
+`permitted-operations.registry.yaml` holds **exactly five members**.
 `readiness-diagnostic` reports read-only host facts. `deliberation` carries a
 bundle on the artifact lane. `station-preflight` checks an enrolled QA station.
 `qa-workload-preflight` checks the approved private route and browser-session
 readiness on an enrolled artifact worker. Hosted approval and enrollment are
 required before either preflight can reach its worker.
+`qa-browser-acceptance` admits a one-time synthetic invoice in isolated QA
+with manual sign-in and an independently checked draft and PDF receipt.
 
 **Adding an operation is a GOVERNED CONTRACT CHANGE with a spec delta and a
 reviewer. It is not a workflow edit, and it is not an edit to this file alone.**

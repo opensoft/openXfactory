@@ -44,6 +44,8 @@ EXPECTED_ROWS = {
         "contracts/clearing/dispatch-record.schema.yaml",
     "clearing-single-door-attestation":
         "contracts/clearing/single-door-attestation.schema.yaml",
+    "clearing-qa-browser-acceptance-receipt":
+        "contracts/clearing/qa-browser-acceptance-receipt.schema.yaml",
     "clearing-qa-workload-preflight-receipt":
         "contracts/clearing/qa-workload-preflight-receipt.schema.yaml",
     "clearing-station-preflight-receipt":
@@ -74,6 +76,7 @@ REGISTRATION = {
     "clearing-deliberation-return": "admit-deliberation-clearing-operation",
     "clearing-station-preflight-receipt": "contract-v4.5",
     "clearing-qa-workload-preflight-receipt": "contract-v4.5",
+    "clearing-qa-browser-acceptance-receipt": "admit-client01-browser-acceptance",
 }
 
 
@@ -108,8 +111,8 @@ def rows() -> dict[str, dict]:
             if row["path"].startswith("contracts/clearing/")}
 
 
-def test_the_family_registers_exactly_the_eight_members(rows) -> None:
-    """The two operation-specific outputs accompany the six original members."""
+def test_the_family_registers_exactly_the_expected_members(rows) -> None:
+    """The manifest lists each canonical clearing contract artifact."""
     assert set(rows) == set(EXPECTED_ROWS), (
         "the manifest's clearing rows are not the expected set. A row added "
         "without a change to this constant is a bundle member nobody declared; a "

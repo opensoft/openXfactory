@@ -1,0 +1,62 @@
+schema_version: 1
+kind: openxfactory-clearing-contract-schema
+name: xfactory_clearing_qa_browser_acceptance_receipt
+$schema: "https://json-schema.org/draft/2020-12/schema"
+$id: "https://xforge.us/schemas/openxfactory/clearing/v1/qa-browser-acceptance-receipt.schema.yaml"
+contract_id: clearing-qa-browser-acceptance-receipt
+contract_schema_version: 1
+title: Evidence of one QA invoice accepted in the browser
+description: The finalizer verifies this receipt against the approved job, dispatch, assigned worker and independently issued fixture.
+type: object
+additionalProperties: false
+required: [schema_version, kind, operation, dispatch_id, job_id, run_id, approval_request_id, worker_id, workload_digest, observed_at, sign_in, fixture, draft, pdf]
+$defs:
+  identifier:
+    type: string
+    minLength: 1
+    maxLength: 128
+    pattern: '^[A-Za-z0-9][A-Za-z0-9._-]*$'
+  sha256:
+    type: string
+    pattern: '^[a-f0-9]{64}$'
+properties:
+  schema_version: {const: 1}
+  kind: {const: xfactory_clearing_qa_browser_acceptance_receipt}
+  operation: {const: qa-browser-acceptance}
+  dispatch_id: {$ref: '#/$defs/identifier'}
+  job_id: {$ref: '#/$defs/identifier'}
+  run_id: {$ref: '#/$defs/identifier'}
+  approval_request_id: {$ref: '#/$defs/identifier'}
+  worker_id: {$ref: '#/$defs/identifier'}
+  workload_digest: {type: string, pattern: '^sha256:[a-f0-9]{64}$'}
+  observed_at: {type: string, format: date-time}
+  sign_in: {const: manual}
+  fixture:
+    type: object
+    additionalProperties: false
+    required: [reference, issued_count, original_sha256]
+    properties:
+      reference: {$ref: '#/$defs/identifier'}
+      issued_count: {const: 1}
+      original_sha256: {$ref: '#/$defs/sha256'}
+  draft:
+    type: object
+    additionalProperties: false
+    required: [environment, company_id, number, matched_count, status, posted, currency, total_minor_units, tax_minor_units]
+    properties:
+      environment: {$ref: '#/$defs/identifier'}
+      company_id: {$ref: '#/$defs/identifier'}
+      number: {$ref: '#/$defs/identifier'}
+      matched_count: {const: 1}
+      status: {const: open}
+      posted: {const: false}
+      currency: {type: string, pattern: '^[A-Z]{3}$'}
+      total_minor_units: {type: integer, minimum: 0}
+      tax_minor_units: {type: integer, minimum: 0}
+  pdf:
+    type: object
+    additionalProperties: false
+    required: [source, downloaded_sha256]
+    properties:
+      source: {const: draft-linked-original}
+      downloaded_sha256: {$ref: '#/$defs/sha256'}

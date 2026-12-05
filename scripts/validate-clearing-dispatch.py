@@ -129,6 +129,7 @@ SCHEMA_FILENAMES = (
     "single-door-attestation.schema.yaml",
     "station-preflight-receipt.schema.yaml",
     "qa-workload-preflight-receipt.schema.yaml",
+    "qa-browser-acceptance-receipt.schema.yaml",
 )
 
 #: A RECORD IS ROUTED TO ITS SCHEMA BY ITS `kind`, AND AN UNROUTED KIND IS NOT
@@ -144,6 +145,7 @@ KIND_TO_SCHEMA = {
     "xfactory_clearing_single_door_attestation": "single-door-attestation.schema.yaml",
     "xfactory_clearing_station_preflight_receipt": "station-preflight-receipt.schema.yaml",
     "xfactory_clearing_qa_workload_preflight_receipt": "qa-workload-preflight-receipt.schema.yaml",
+    "xfactory_clearing_qa_browser_acceptance_receipt": "qa-browser-acceptance-receipt.schema.yaml",
 }
 
 #: THE TEN DECLARED FIELDS, in the ratified order. The completeness rule names a
@@ -184,6 +186,7 @@ DECLARED_FIELDS = (
 #: another: the independence is the control.
 RATIFIED_OPERATIONS = frozenset({
     "readiness-diagnostic", "deliberation", "station-preflight", "qa-workload-preflight",
+    "qa-browser-acceptance",
 })
 
 #: The digest subject this family's manifest is admitted under, in
@@ -243,6 +246,7 @@ REFUSAL_CODES = frozenset({
     "clearing-attestation-dark-lane-as-breach",
     "clearing-attestation-overclaims-completeness",
     "clearing-artifact-unparseable",
+    "clearing-browser-pdf-hash-mismatch",
 })
 
 
@@ -957,7 +961,8 @@ def validate_record(f: Findings, doc: Any, where: str, registry: Registry,
     schema = docs[schema_name]
     validator = Draft202012Validator(schema, registry=registry,
                                      format_checker=FormatChecker())
-    for error in sorted(validator.iter_errors(doc), key=lambda e: list(e.path)):
+    schema_errors = sorted(validator.iter_errors(doc), key=lambda e: list(e.path))
+    for error in schema_errors:
         location = "/".join(str(p) for p in error.path) or "<root>"
         f.error("schema", f"{where}: {location}: {error.message}")
     if kind == "xfactory_sealed_bundle_manifest":
@@ -972,6 +977,10 @@ def validate_record(f: Findings, doc: Any, where: str, registry: Registry,
         check_dispatch_record(f, doc, where, schema)
     elif kind == "xfactory_clearing_single_door_attestation":
         check_attestation(f, doc, where)
+    elif kind == "xfactory_clearing_qa_browser_acceptance_receipt" and not schema_errors:
+        if doc["fixture"]["original_sha256"] != doc["pdf"]["downloaded_sha256"]:
+            f.error("clearing-browser-pdf-hash-mismatch",
+                    f"{where}: the PDF downloaded from the draft differs from the issued fixture")
 
 
 def load_records(path: Path) -> list[Any]:

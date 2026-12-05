@@ -2986,7 +2986,7 @@ contracts:
     source_path: openxFactory/contracts/clearing/permitted-operations.schema.yaml
     type: schema
     schema_version: 1
-    sha256: 51d3f23eb701483f1b441a02e38a54ffb840d561c65f79401eb0defd45755906
+    sha256: db1411a54530e9339999e75fa5312e5c8690aed2ab727302abd3bcd270639772
     compatibility: canonical_openxfactory_contract
     adapter_owner: openxFactory
     consumption_rule: >-
@@ -3007,12 +3007,12 @@ contracts:
     source_path: openxFactory/contracts/clearing/permitted-operations.registry.yaml
     type: registry
     schema_version: 1
-    sha256: 10f46f25b4a27ad117bdb987d4836b4ab52d44643498526827102f90507f4c7d
+    sha256: 92c32e0927b32388272205c06bd063661691620b015f105e4a4bf24c9ffd24c1
     compatibility: canonical_openxfactory_contract
     adapter_owner: openxFactory
     consumption_rule: >-
       The CLOSED permitted-operations register: `readiness-diagnostic`,
-      `deliberation`, `station-preflight`, and `qa-workload-preflight`.
+      `deliberation`, `station-preflight`, `qa-workload-preflight`, and `qa-browser-acceptance`.
       ADDING AN OPERATION IS A GOVERNED CONTRACT CHANGE with a spec delta and
       a reviewer, never a workflow edit and never an edit to this file alone
       — an operation set any lane author may extend is a self-service
@@ -3105,6 +3105,19 @@ contracts:
       The consumer validates the job, dispatch, and worker independently of
       receipt shape. Registered at contract-v4.5; pin the contract and verify
       the per-file digest before using a copy.
+  - id: clearing-qa-browser-acceptance-receipt
+    path: contracts/clearing/qa-browser-acceptance-receipt.schema.yaml
+    source_path: openxFactory/contracts/clearing/qa-browser-acceptance-receipt.schema.yaml
+    type: schema
+    schema_version: 1
+    sha256: 6d972af03909c52f3ceed40cf45f38fa720a6314a856495bade63fc7410ac25a
+    compatibility: canonical_openxfactory_contract
+    adapter_owner: openxFactory
+    consumption_rule: >-
+      Registered by admit-client01-browser-acceptance. The consumer validates
+      the approved job, assigned worker, issued fixture and expected totals
+      before accepting the reported draft and downloaded hash. Pin the
+      released contract and verify its per-file digest before using a copy.
   - id: clearing-dispatch-record
     path: contracts/clearing/dispatch-record.schema.yaml
     source_path: openxFactory/contracts/clearing/dispatch-record.schema.yaml

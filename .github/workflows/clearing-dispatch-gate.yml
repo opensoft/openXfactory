@@ -143,7 +143,7 @@ jobs:
           # in `tests/clearing/test_register_closure.py`, the register instance,
           # this grep, and `tests/clearing/test_clearing_gate_wiring.py`, which
           # pins this grep's literal from a second file.
-          grep -qE '^note  permitted-operations register read: contracts/clearing/permitted-operations\.registry\.yaml \(4 registered operations\)' clearing-gate.log \
+          grep -qE '^note  permitted-operations register read: contracts/clearing/permitted-operations\.registry\.yaml \(5 registered operations\)' clearing-gate.log \
             || fail "the closed register was not opened, or it no longer holds exactly four registered operations. Adding an operation is a governed contract change; do not move this assertion to match the file."
 
           grep -qE '^note  self-test: [0-9]+ packaged record\(s\) validated, [0-9]+ negative fixture\(s\) refused' clearing-gate.log \
