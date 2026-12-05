@@ -9,6 +9,19 @@ predate mandatory annotated tags and carry none. Tag enforcement begins at
 `contract-v1.7` — the first realized release published with an annotated tag —
 without fabricating historical tags.
 
+## contract-v4.6 — fixture-bound QA browser acceptance
+
+Adds the `qa-browser-acceptance` clearing operation and evidence schema.
+The browser workflow accepts one approved synthetic invoice in isolated QA
+after manual sign-in. A passing receipt requires a unique open, unposted
+draft and matching SHA-256 digests for the issued and downloaded PDFs.
+
+The register keeps repository writes disabled for this operation and
+declares the isolated application action separately. Existing operations
+retain their earlier constraints. Consumers pin the released registry and
+receipt schema together. The release supplies the contract for a separately
+enrolled caller, workload and browser worker.
+
 ## contract-v4.5 — read-only station and QA workload preflights
 
 Adds register entry three, `station-preflight`, and its bounded receipt schema.
