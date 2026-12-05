@@ -74,7 +74,7 @@
 schema_version: 1
 kind: xfactory_clearing_permitted_operations_registry
 registry_id: clearing-permitted-operations
-registry_version: 3
+registry_version: 4
 
 composes_with:
   - registry_id: worker-enrollment-broker
@@ -408,3 +408,36 @@ operations:
       The hosted clearing service independently validates the caller, approved
       job and single-use private enrollment. The consumer resolves the pinned
       workload and the approved origin from that enrollment.
+
+  - operation_id: qa-browser-acceptance
+    title: Browser acceptance for one approved QA invoice
+    permitted_semantics:
+      may:
+        - After hosted admission and manual browser sign-in, stage one synthetic QA fixture through the approved isolated intake.
+        - Accept only that held invoice using the approved QA browser flow, observe one unposted draft and hash its linked original PDF.
+        - Return bounded evidence correlated to the approved job, fixture, workload and enrolled worker.
+      may_not:
+        - Accept caller-supplied files, commands, credentials, origins, company selections or destinations.
+        - Automate sign-in, resend a fixture, repeat an ambiguous acceptance, post an invoice, alter company setup or affect a repository.
+        - Export PDF bytes, authentication data, transient download URLs or a release verdict.
+    class_constraints:
+      checks_out_code: false
+      writes: false
+      qa_application_action: stage-and-accept-one-unposted-invoice
+      may_reference_secrets: false
+      token_scopes: []
+      timeout_minutes: 20
+    worker_profile: qa-browser-acceptance
+    lanes:
+      - lane_key: artifact
+        runner_group: xfactory-artifact-workers
+        dispatch_label: host-rider-cpc-brett01
+        expected_runner: xfactory-artifact-cpc-brett01
+    output_schema_ref: contracts/clearing/qa-browser-acceptance-receipt.schema.yaml
+    data_handling: internal-governance
+    repository_affecting_output: false
+    notes: >-
+      Writes are limited to staging and accepting the one admitted synthetic
+      invoice in isolated QA. Hosted approval, the selected Portfolio issuer,
+      receipt correlation and private enrollment are consumer responsibilities.
+      The local temporary download is removed after evidence capture.

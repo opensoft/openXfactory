@@ -1,0 +1,94 @@
+# expected_failure: clearing-register-duplicate-operation
+# VIOLATES the closed register's unique binding of an operation to its constraints.
+# The two entries are structurally different and each has a valid schema shape.
+# Their operation names are identical.
+# Clearing refuses to let the second entry replace the enrolled runner.
+schema_version: 1
+kind: xfactory_clearing_permitted_operations_registry
+registry_id: clearing-permitted-operations
+registry_version: 4
+composes_with:
+- registry_id: worker-enrollment-broker
+  registry_path: contracts/worker-enrollment/
+  statement: Runner group, dispatch label and trust tier are that capability's words.
+    This register names the lanes an operation may be dispatched TO; it does not define
+    what a runner group is, and its subject is what was CLEARED to a host rather than
+    which hosts may BE runners.
+- registry_id: document-cataloging
+  registry_path: contracts/schemas/
+  statement: '`data_handling` is a handling class from that capability''s vocabulary.
+    This register declares WHICH class an operation''s output carries, and defines
+    no classification of its own.'
+- registry_id: signed-execution-chain-digest-construction
+  registry_path: contracts/signed-execution-chain/digest-construction.schema.yaml
+  statement: Every digest a sealed request for one of these operations carries is
+    computed under `xfc-jcs-sha256-1`, over the `sealed_bundle_manifest` subject admitted
+    to that construction's enumeration at tranche three. No construction is declared
+    here.
+operations:
+- operation_id: qa-browser-acceptance
+  title: Browser acceptance for one approved QA invoice
+  permitted_semantics:
+    may:
+    - After hosted admission and manual browser sign-in, stage one synthetic QA fixture
+      through the approved isolated intake.
+    - Accept only that held invoice using the approved QA browser flow, observe one
+      unposted draft and hash its linked original PDF.
+    - Return bounded evidence correlated to the approved job, fixture, workload and
+      enrolled worker.
+    may_not:
+    - Accept caller-supplied files, commands, credentials, origins, company selections
+      or destinations.
+    - Automate sign-in, resend a fixture, repeat an ambiguous acceptance, post an
+      invoice, alter company setup or affect a repository.
+    - Export PDF bytes, authentication data, transient download URLs or a release
+      verdict.
+  class_constraints:
+    checks_out_code: false
+    writes: false
+    qa_application_action: stage-and-accept-one-unposted-invoice
+    may_reference_secrets: false
+    token_scopes: []
+    timeout_minutes: 20
+  worker_profile: qa-browser-acceptance
+  lanes:
+  - lane_key: artifact
+    runner_group: xfactory-artifact-workers
+    dispatch_label: host-rider-cpc-brett01
+    expected_runner: xfactory-artifact-cpc-brett01
+  output_schema_ref: contracts/clearing/qa-browser-acceptance-receipt.schema.yaml
+  data_handling: internal-governance
+  repository_affecting_output: false
+- operation_id: qa-browser-acceptance
+  title: Browser acceptance for one approved QA invoice
+  permitted_semantics:
+    may:
+    - After hosted admission and manual browser sign-in, stage one synthetic QA fixture
+      through the approved isolated intake.
+    - Accept only that held invoice using the approved QA browser flow, observe one
+      unposted draft and hash its linked original PDF.
+    - Return bounded evidence correlated to the approved job, fixture, workload and
+      enrolled worker.
+    may_not:
+    - Accept caller-supplied files, commands, credentials, origins, company selections
+      or destinations.
+    - Automate sign-in, resend a fixture, repeat an ambiguous acceptance, post an
+      invoice, alter company setup or affect a repository.
+    - Export PDF bytes, authentication data, transient download URLs or a release
+      verdict.
+  class_constraints:
+    checks_out_code: false
+    writes: false
+    qa_application_action: stage-and-accept-one-unposted-invoice
+    may_reference_secrets: false
+    token_scopes: []
+    timeout_minutes: 20
+  worker_profile: qa-browser-acceptance
+  lanes:
+  - lane_key: artifact
+    runner_group: xfactory-artifact-workers
+    dispatch_label: host-rider-cpc-brett01
+    expected_runner: unexpected-runner
+  output_schema_ref: contracts/clearing/qa-browser-acceptance-receipt.schema.yaml
+  data_handling: internal-governance
+  repository_affecting_output: false

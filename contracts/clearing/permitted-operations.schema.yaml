@@ -113,7 +113,12 @@ $defs:
       - timeout_minutes
     properties:
       checks_out_code: {type: boolean}
-      writes: {type: boolean}
+      writes:
+        description: Whether the operation's job can write repository content.
+        type: boolean
+      qa_application_action:
+        description: The approved and separately enforced isolated QA application mutation.
+        const: stage-and-accept-one-unposted-invoice
       may_reference_secrets: {type: boolean}
       token_scopes:
         description: >-
@@ -129,6 +134,24 @@ $defs:
   operation_entry:
     type: object
     additionalProperties: false
+    if:
+      properties:
+        operation_id: {const: qa-browser-acceptance}
+    then:
+      properties:
+        repository_affecting_output: {const: false}
+        class_constraints:
+          required: [qa_application_action]
+          properties:
+            checks_out_code: {const: false}
+            writes: {const: false}
+            may_reference_secrets: {const: false}
+            token_scopes: {maxItems: 0}
+    else:
+      properties:
+        class_constraints:
+          not:
+            required: [qa_application_action]
     required:
       - operation_id
       - title

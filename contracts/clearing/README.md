@@ -28,10 +28,10 @@ authoritative provider-side answer is RESOLVED FROM THE PROVIDER and never
 believed because the bundle asserts it; that the set of operations a host may be
 asked to perform is a CLOSED REGISTER; and that every dispatch and every refusal
 is RECORDED, with the single-door claim ATTESTED rather than assumed. This family
-is the machine-readable half of that: seven record shapes, one closed register
+is the machine-readable half of that: eight record shapes, one closed register
 instance, and a canonical validator that refuses.
 
-## The eight shapes
+## The nine schemas
 
 | file | kind | what it is |
 |---|---|---|
@@ -43,21 +43,38 @@ instance, and a canonical validator that refuses.
 | [`single-door-attestation.schema.yaml`](single-door-attestation.schema.yaml) | `xfactory_clearing_single_door_attestation` | The periodic per-group comparison that keeps the ledger's completeness claim honest. |
 | [`station-preflight-receipt.schema.yaml`](station-preflight-receipt.schema.yaml) | `xfactory_clearing_station_preflight_receipt` | Bounded station facts only; the hosted consumer verifies run origin, authorization and pinned enrollment independently. |
 | [`qa-workload-preflight-receipt.schema.yaml`](qa-workload-preflight-receipt.schema.yaml) | `xfactory_clearing_qa_workload_preflight_receipt` | Read-only QA workload evidence tied to the approved job, dispatched workload and enrolled worker. |
+| [`qa-browser-acceptance-receipt.schema.yaml`](qa-browser-acceptance-receipt.schema.yaml) | `xfactory_clearing_qa_browser_acceptance_receipt` | Evidence for one unposted draft and the SHA-256 of its linked original. |
 
 Canonical validator:
 [`scripts/validate-clearing-dispatch.py`](../../scripts/validate-clearing-dispatch.py).
-Packaged corpus: [`examples/`](examples/) — 9 positives at the top level and 28
+Packaged corpus: [`examples/`](examples/) includes positive examples and
 intended-invalid fixtures under [`examples/negative/`](examples/negative/), at
 least one per closed refusal code. Tests: `tests/clearing/`.
 
 ## THE REGISTER IS CLOSED, and what that costs
 
-`permitted-operations.registry.yaml` holds **exactly four members**.
+`permitted-operations.registry.yaml` holds **exactly five members**.
 `readiness-diagnostic` reports read-only host facts. `deliberation` carries a
 bundle on the artifact lane. `station-preflight` checks an enrolled QA station.
 `qa-workload-preflight` checks the approved private route and browser-session
 readiness on an enrolled artifact worker. Hosted approval and enrollment are
 required before either preflight can reach its worker.
+`qa-browser-acceptance` admits a one-time synthetic invoice in isolated QA
+with manual sign-in and an independently checked draft and PDF receipt.
+
+The hosted consumer must atomically reserve the current approval against one
+job before scheduling the enrolled CPC. Retries resolve to the same durable
+reservation. The issued fixture binds the isolated QA company, reference,
+original hash, currency, amount and tax. The worker verifies the page's
+origin, tenant and company at each navigation and binds each action to that
+verified page state.
+
+The finalizer checks the currency and totals against the independently issued
+fixture. It confirms the same unique open, unposted draft with a fresh,
+company-scoped read before publishing. The receipt records the draft status
+as of that read and includes the read time and SHA-256 of the confirmed
+draft version. The finalizer withholds a pass when the original PDF hash
+differs or the latest scoped read cannot confirm the observed draft.
 
 **Adding an operation is a GOVERNED CONTRACT CHANGE with a spec delta and a
 reviewer. It is not a workflow edit, and it is not an edit to this file alone.**

@@ -111,7 +111,7 @@ def test_the_scan_is_one_function_and_not_two_word_lists(reader) -> None:
 
 def test_no_finding_code_was_minted_for_this_operation(reader) -> None:
     """The closed set is unchanged, and `schema` is still not a member."""
-    assert len(reader.REFUSAL_CODES) == 26
+    assert len(reader.REFUSAL_CODES) == 29
     assert "schema" not in reader.REFUSAL_CODES
     assert not [c for c in reader.REFUSAL_CODES
                 if "deliberation" in c or "return" in c]
