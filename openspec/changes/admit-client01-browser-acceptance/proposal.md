@@ -1,5 +1,5 @@
 ---
-code_surface: openxFactory clearing operation register, acceptance receipt schema and conformance tests. The xFactory consumer owns its private enrolment and the Portfolio, harness and CPC bindings.
+code_surface: openxFactory (clearing operation register, acceptance receipt schema and conformance tests). The xFactory consumer owns its private enrollment and the Portfolio, harness and CPC bindings.
 ---
 
 # Admit the Client 01 CPC browser acceptance test
