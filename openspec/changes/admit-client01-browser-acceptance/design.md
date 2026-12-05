@@ -29,8 +29,8 @@ for browser review before a Business Central draft exists.
    manually on the CPC when required. The run status reports that checkpoint
    and pauses until the page establishes the QA operator's Client 01 context.
 3. Stage via the isolated fixture issuer after the browser checkpoint. Bind
-   the request id to one generated reference and original hash before the
-   send, then wait for the exact held document. Keep the one fixture
+   the request id to one generated reference, original hash, currency and
+   totals before the send, then wait for the exact held document. Keep the one fixture
    reservation across restarts. If the provider response is lost, reconcile
    against the scoped intake and held record before proceeding. Acceptance
    likewise pauses on ambiguity until the original draft can be located by
@@ -41,9 +41,13 @@ for browser review before a Business Central draft exists.
    fixture. Open the draft's linked PDF and hash the bytes actually downloaded
    in the CPC browser, then remove the temporary download. Export only the
    correlated receipt and bounded checkpoints.
-5. Check permitted origins, tenant and company at the relevant UI transitions.
-   The worker cannot accept arbitrary fixtures, browser instructions or
-   destinations. The approved LedgerLinc run cannot edit authentication,
+5. Check the active origin, tenant and company after each application
+   navigation and before each application action. Allow manual authentication
+   on the enrolled sign-in flow and resume application actions only after the
+   approved context is verified. The hosted finalizer compares the observed
+   currency and totals to the issued fixture, and uses a fresh company-scoped
+   read to confirm the same draft is unique, open and unposted before publishing.
+   The worker accepts only the enrolled fixture, browser flow and destinations. The approved LedgerLinc run cannot edit authentication,
    company setup or FarHeap resources.
 
 ## Rollout
