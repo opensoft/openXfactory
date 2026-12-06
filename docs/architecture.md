@@ -47,6 +47,8 @@ decide, the xFactory layer enforces, and Omnigent workers execute bounded work.
 across the xFactory family. The [Domain, Tenant, and Subject
 layers](party-ladder.md) carry the policies, authority, and context for
 work in each domain factory. Hermes is the current management provider.
+Its [released layer vocabulary](../contracts/policies/layer-vocabulary.yaml)
+names those roles Domain Hermes, Tenant Hermes, and Subject Hermes.
 
 Foremen manages:
 

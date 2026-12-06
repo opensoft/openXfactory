@@ -22,6 +22,8 @@ Use these terms precisely:
   Omnigent.
 - **xFactory Foremen** (short name **Formen**) is the management stack for the
   Domain, Tenant, and Subject layers. Hermes is the current management provider.
+  The [released layer vocabulary](contracts/policies/layer-vocabulary.yaml)
+  defines the Hermes display names and role keys.
 - A `DomainxFactory` is an instantiated domain stack such as `MedxFactory`,
   `LedgerxFactory`, `OpsxFactory`, `AdxFactory`, or `codexFactory`.
 

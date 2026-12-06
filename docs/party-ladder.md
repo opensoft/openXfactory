@@ -24,7 +24,8 @@ binding vocabulary is the ratified Subject/Tenant/Domain trio
 [`contracts/policies/layer-vocabulary.yaml`](../contracts/policies/layer-vocabulary.yaml)).
 
 **xFactory Foremen** (short name **Formen**) manages these three layers.
-Hermes is the current provider. The party ladder also identifies the product
+Hermes is the current provider. The released provider names are Domain Hermes,
+Tenant Hermes, and Subject Hermes. The party ladder also identifies the product
 author and modeled third parties, whose positions are outside those layers.
 
 ## The four rungs
