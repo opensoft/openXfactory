@@ -156,6 +156,8 @@ A domain factory owns:
 **xFactory Omnigate** is the shared name for the domain execution layer.
 It runs bounded work under Foremen policy and xFactory layer gates, then
 returns results and evidence. **Omnigent** is the current execution provider.
+Published contracts and older records use **Domain Omnigent** for this layer
+when describing work backed by the Omnigent provider.
 
 It may produce:
 
