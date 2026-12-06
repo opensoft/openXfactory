@@ -12,7 +12,8 @@ domain factory repos consume.
 The `xFactory layer` is the layer inside `openxFactory` and every DomainxFactory
 that defines the stack composition contract and the runtime governance contract.
 It determines which stack parts a domain must have, including the Domain,
-Tenant, and Subject layers of xFactory Foremen. It defines the contract,
+Tenant, and Subject layers of xFactory Foremen and the xFactory Omnigate
+execution layer. It defines the contract,
 gate, traceability, routing, state, source authority, memory promotion,
 credential, and audit model.
 
@@ -148,10 +149,13 @@ A domain factory owns:
 - domain-specific avatar personas, controls, safety overlays, and UI runtime
   implementation
 
-### Domain Omnigent Layer
+<a id="domain-omnigent-layer"></a>
 
-A domain Omnigent layer executes bounded domain work under Hermes policy and
-xFactory layer gates.
+### xFactory Omnigate
+
+**xFactory Omnigate** is the shared name for the domain execution layer.
+It runs bounded work under Foremen policy and xFactory layer gates, then
+returns results and evidence. **Omnigent** is the current execution provider.
 
 It may produce:
 
@@ -211,8 +215,9 @@ xFactory layer
 DomainxFactory repo
   owns domain-specific execution interpretation
 
-Domain Omnigent layer
-  executes bounded domain agent work under policy and gates
+xFactory Omnigate
+  executes bounded domain work under policy and gates
+  current execution provider: Omnigent
 
 External enforcement system
   owns final enforcement where applicable
