@@ -1,4 +1,4 @@
-# Domain Omnigent Execution Boundary
+# xFactory Omnigate Execution Boundary
 
 Status: draft
 
@@ -6,7 +6,8 @@ Status: draft
 
 ## Neutral Rule
 
-Domain Omnigent layers execute bounded domain work under Hermes policy and openxFactory/xFactory gates.
+**xFactory Omnigate** executes bounded domain work under Foremen policy and
+openxFactory/xFactory gates. **Omnigent** is the current execution provider.
 
 ```text
 Hermes
@@ -16,13 +17,14 @@ openxFactory / xFactory
   owns contracts, gates, traceability, routing, state transitions,
   memory/knowledge provider bindings, and audit.
 
-Domain Omnigent layer
+xFactory Omnigate
   executes bounded domain work under the approved contract.
+  current execution provider: Omnigent.
 ```
 
 ## Memory And Expert Knowledge
 
-Domain Omnigent workers do not attach directly to authoritative expert memory,
+Workers running through xFactory Omnigate do not attach directly to authoritative expert memory,
 root-truth DBs, vector indexes, graph stores, source workspaces, case-pattern
 stores, playbooks, or evaluation memory for governed work.
 
