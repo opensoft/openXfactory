@@ -564,6 +564,11 @@ Every DomainxFactory must validate against the canonical contract:
 
 ## OpenSpec Records
 
+- [admit-operator-consent-notice](openspec/changes/admit-operator-consent-notice/proposal.md)
+  — [ratified 2026-12-06](openspec/changes/admit-operator-consent-notice/review/ratification-2026-12-06.md)
+  for proposal scope only. PR #1376 remains draft; realization, merge, and
+  activation are separate.
+
 - [admit-read-only-station-preflight](openspec/changes/admit-read-only-station-preflight/proposal.md)
   — [ratified 2026-12-03](openspec/changes/admit-read-only-station-preflight/review/ratification-2026-12-03.md)
   for scoped realization. Contract review and landing are separate; this
