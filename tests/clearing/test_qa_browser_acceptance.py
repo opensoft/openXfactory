@@ -36,6 +36,19 @@ def test_the_passing_receipt_is_accepted(reader, registry_and_docs):
     assert not findings.errors
 
 
+
+def test_managed_receipt_requires_zero_control_matches(reader, registry_and_docs):
+    receipt = copy.deepcopy(SAMPLE)
+    receipt["sign_in"] = "managed-sso"
+    assert "schema" in reader.codes_of(adjudicate(reader, registry_and_docs, {}, {}, receipt).errors)
+
+    receipt["client_control"] = {"company_id": "qa-control", "matched_count": 0}
+    assert not adjudicate(reader, registry_and_docs, {}, {}, receipt).errors
+
+    receipt["client_control"]["matched_count"] = 1
+    assert "schema" in reader.codes_of(adjudicate(reader, registry_and_docs, {}, {}, receipt).errors)
+
+
 @pytest.mark.parametrize(("section", "key", "value", "code"), [
     ("fixture", "issued_count", 2, "schema"),
     ("draft", "posted", True, "schema"),

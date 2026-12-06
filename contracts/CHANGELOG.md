@@ -9,6 +9,12 @@ predate mandatory annotated tags and carry none. Tag enforcement begins at
 `contract-v1.7` — the first realized release published with an annotated tag —
 without fabricating historical tags.
 
+## contract-v4.7 — managed QA browser sign-in
+
+Adds managed sign-in to the browser acceptance receipt. This mode requires
+independent zero-match control-company evidence. Existing manual receipts
+remain valid.
+
 ## contract-v4.6 — fixture-bound QA browser acceptance
 
 Adds the `qa-browser-acceptance` clearing operation and evidence schema.

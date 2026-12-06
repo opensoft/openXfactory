@@ -1,6 +1,6 @@
 schema_version: 1
 # Aggregate contract bundle release; must stay in sync with contracts/CHANGELOG.md.
-contract_bundle_version: contract-v4.6
+contract_bundle_version: contract-v4.7
 # source_compatibility_ref.local_source_path (a host-absolute developer path)
 # was removed at contract-v1.10 after the recorded supported-consumer audit
 # proved no supported consumer requires it; canonical repository and source
@@ -3110,7 +3110,7 @@ contracts:
     source_path: openxFactory/contracts/clearing/qa-browser-acceptance-receipt.schema.yaml
     type: schema
     schema_version: 1
-    sha256: 14fc8d8f7aece289f71535fad0f8e9d40ff50bff14de1ed717a33eb1e194796f
+    sha256: dd4ddb276b7908a274be6d47f2c49e6988eadf56f843449fec97259a2123cf8b
     compatibility: canonical_openxfactory_contract
     adapter_owner: openxFactory
     consumption_rule: >-

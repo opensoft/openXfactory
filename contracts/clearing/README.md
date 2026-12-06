@@ -60,7 +60,9 @@ bundle on the artifact lane. `station-preflight` checks an enrolled QA station.
 readiness on an enrolled artifact worker. Hosted approval and enrollment are
 required before either preflight can reach its worker.
 `qa-browser-acceptance` admits a one-time synthetic invoice in isolated QA
-with manual sign-in and an independently checked draft and PDF receipt.
+with a declared sign-in mode and an independently checked draft and PDF receipt.
+The managed sign-in mode requires a zero-match observation from the configured
+control company. Existing manual receipts retain their original shape.
 
 The hosted consumer must atomically reserve the current approval against one
 job before scheduling the enrolled CPC. Retries resolve to the same durable

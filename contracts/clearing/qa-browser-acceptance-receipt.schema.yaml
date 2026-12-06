@@ -10,6 +10,12 @@ description: The finalizer verifies this receipt against the approved job, dispa
 type: object
 additionalProperties: false
 required: [schema_version, kind, operation, dispatch_id, job_id, run_id, approval_request_id, worker_id, workload_digest, observed_at, sign_in, fixture, draft, draft_confirmation, pdf]
+allOf:
+  - if:
+      properties:
+        sign_in: {const: managed-sso}
+    then:
+      required: [client_control]
 $defs:
   identifier:
     type: string
@@ -30,7 +36,14 @@ properties:
   worker_id: {$ref: '#/$defs/identifier'}
   workload_digest: {type: string, pattern: '^sha256:[a-f0-9]{64}$'}
   observed_at: {type: string, format: date-time}
-  sign_in: {const: manual}
+  sign_in: {enum: [manual, managed-sso]}
+  client_control:
+    type: object
+    additionalProperties: false
+    required: [company_id, matched_count]
+    properties:
+      company_id: {$ref: '#/$defs/identifier'}
+      matched_count: {const: 0}
   fixture:
     type: object
     additionalProperties: false
