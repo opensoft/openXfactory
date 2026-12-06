@@ -20,6 +20,8 @@ Use these terms precisely:
   audit. It also governs memory and knowledge provider bindings, migrations,
   metering, and bounded context packets for Subject Hermes and Domain
   Omnigent.
+- **xFactory Foremen** (short name **Formen**) is the management stack for the
+  Domain, Tenant, and Subject layers. Hermes is the current management provider.
 - A `DomainxFactory` is an instantiated domain stack such as `MedxFactory`,
   `LedgerxFactory`, `OpsxFactory`, `AdxFactory`, or `codexFactory`.
 
@@ -42,8 +44,9 @@ It defines reusable contracts for:
 `openxFactory` is domain-neutral, but it is a stack, not only a layer.
 
 ```text
-Hermes
-  owns intent, policy, memory, approval, and governance history.
+xFactory Foremen
+  manages intent, policy, memory, approvals, and governance history across
+  the Domain, Tenant, and Subject layers. Hermes is the current provider.
 
 xFactory layer
   owns stack composition, contracts, gates, traceability, routing, state
