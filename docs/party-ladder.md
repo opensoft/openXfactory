@@ -23,13 +23,18 @@ binding vocabulary is the ratified Subject/Tenant/Domain trio
 (`adopt-subject-tenant-domain-vocabulary`; machine mapping at
 [`contracts/policies/layer-vocabulary.yaml`](../contracts/policies/layer-vocabulary.yaml)).
 
+**xFactory Foremen** (short name **Formen**) manages these three layers.
+Hermes is the current provider. The released provider names are Domain Hermes,
+Tenant Hermes, and Subject Hermes. The party ladder also identifies the product
+author and modeled third parties, whose positions are outside those layers.
+
 ## The four rungs
 
-| Rung | Neutral name | What it is | Hermes layer | Frozen machine words |
+| Rung | Neutral name | What it is | Foremen layer | Frozen machine words |
 | --- | --- | --- | --- | --- |
-| 0 | **Product author / operator** | Authors and ships the factory (Opensoft; openxFactory contracts + the DomainxFactory product). Optionally also the managing operator, per install profile (`client_managed` / `managed_host` / `opsxfactory_executed`). | not a Hermes layer — present as the pinned contract source and, when managing, through the client-infrastructure liaison | (none — repo/product identity) |
-| 1 | **Tenant** | The organization that purchased and operates the factory: the firm, the agency, the clinic, the IT operator, the engineering org. Owns staff, service catalog, review routing, operating procedure. | the tenant layer (e.g. Firm Hermes) | role key `client` |
-| 2 | **Subject** | The served party whose truth and policy bind the work: the firm's client company, the advertiser, the patient, the managed service subject, the project. | the subject layer (e.g. Engagement Hermes) | role key `customer`; domain subject kinds (e.g. `client_entity`, `advertiser`) |
+| 0 | **Product author / operator** | Authors and ships the factory (Opensoft; openxFactory contracts + the DomainxFactory product). Optionally also the managing operator, per install profile (`client_managed` / `managed_host` / `opsxfactory_executed`). | Outside Foremen. Present as the pinned contract source and, when managing, through the client-infrastructure liaison | (none — repo/product identity) |
+| 1 | **Tenant** | The organization that purchased and operates the factory: the firm, the agency, the clinic, the IT operator, the engineering org. Owns staff, service catalog, review routing, operating procedure. | Tenant (e.g. Firm) | role key `client` |
+| 2 | **Subject** | The served party whose truth and policy bind the work: the firm's client company, the advertiser, the patient, the managed service subject, the project. | Subject (e.g. Engagement) | role key `customer`; domain subject kinds (e.g. `client_entity`, `advertiser`) |
 | 3 | **Modeled third parties** | Parties the subject cares about but who hold no authority in the stack: the subject's customers and vendors (counterparties), the advertiser's consumers (personas), synthetic cases (dream objects). | never a layer — governed objects inside a declared scope | domain subject kinds (e.g. `counterparty`, `persona`) |
 
 Rungs are **roles, not identities** — one organization can occupy more

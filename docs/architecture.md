@@ -11,9 +11,10 @@ domain factory repos consume.
 
 The `xFactory layer` is the layer inside `openxFactory` and every DomainxFactory
 that defines the stack composition contract and the runtime governance contract.
-It determines which stack parts a domain must have, including the three Hermes
-layers, and defines the contract, gate, traceability, routing, state, source
-authority, memory promotion, credential, and audit model.
+It determines which stack parts a domain must have, including the Domain,
+Tenant, and Subject layers of xFactory Foremen. It defines the contract,
+gate, traceability, routing, state, source authority, memory promotion,
+credential, and audit model.
 
 The top-level `xFactory` repository is an aggregation repo that pins
 `openxFactory`, subsystem install repos, and DomainxFactory repos as submodules.
@@ -38,11 +39,18 @@ decide, the xFactory layer enforces, and Omnigent workers execute bounded work.
 
 ## Roles
 
-### Hermes
+<a id="hermes"></a>
 
-Hermes is the governance and memory layer.
+### xFactory Foremen
 
-Hermes owns:
+**xFactory Foremen** (short name **Formen**) is the shared management stack
+across the xFactory family. The [Domain, Tenant, and Subject
+layers](party-ladder.md) carry the policies, authority, and context for
+work in each domain factory. Hermes is the current management provider.
+Its [released layer vocabulary](../contracts/policies/layer-vocabulary.yaml)
+names those roles Domain Hermes, Tenant Hermes, and Subject Hermes.
+
+Foremen manages:
 
 - intent approval
 - policy authority
@@ -90,9 +98,9 @@ governance layer inside `openxFactory` and inside every DomainxFactory.
 It owns:
 
 - required stack-part contracts
-- the three-Hermes-layer contract: Subject, Tenant, and Domain (legacy
+- the Foremen layer contract for Subject, Tenant, and Domain (legacy
   customer/client/domain; see `contracts/policies/layer-vocabulary.yaml`)
-- default responsibility boundaries for each Hermes layer
+- default responsibilities for each Foremen layer
 - workflow contracts
 - avatar-first UI contracts
 - gate definitions
@@ -104,11 +112,9 @@ It owns:
 - audit expectations
 - handoff boundaries between governance, execution, and enforcement systems
 
-The xFactory layer says that a DomainxFactory must map Subject Hermes, Tenant
-Hermes, and Domain Hermes to concrete domain names and authority scopes. It does
-not decide the domain-specific content of those layers. Domain factory repos
-define the domain nouns, domain policies, domain memory boundaries, and
-domain-specific agent population.
+The xFactory layer requires each DomainxFactory to map the Foremen Subject,
+Tenant, and Domain layers to concrete names and authority scopes. Each domain
+factory defines its own terminology, policies, memory boundaries, and agents.
 
 ### DomainxFactory Repos
 
