@@ -16,15 +16,18 @@ SAMPLE = yaml.safe_load((FAMILY_DIR / "examples" / "qa-workload-preflight-receip
 VALIDATOR = Draft202012Validator(SCHEMA, format_checker=FormatChecker())
 
 
-def test_the_registered_qa_preflight_stays_on_the_existing_artifact_lane():
+def test_the_registered_qa_operations_use_only_the_enrolled_omni001_lane():
     registry = yaml.safe_load(REGISTRY_INSTANCE.read_text(encoding="utf-8"))
-    operation = next(row for row in registry["operations"] if row["operation_id"] == "qa-workload-preflight")
-    assert operation["lanes"] == [{
+    operations = {row["operation_id"]: row for row in registry["operations"]}
+    lane = {
         "lane_key": "artifact",
-        "runner_group": "xfactory-artifact-workers",
-        "dispatch_label": "host-rider-cpc-brett01",
-        "expected_runner": "xfactory-artifact-cpc-brett01",
-    }]
+        "runner_group": "xfactory-ledgerlinc-qa-browser-workers",
+        "dispatch_label": "host-ledgerlinc-qa-cpc-omni001",
+        "expected_runner": "xfactory-artifact-cpc-omni001",
+    }
+    assert operations["qa-workload-preflight"]["lanes"] == [lane]
+    assert operations["qa-browser-acceptance"]["lanes"] == [lane]
+    operation = operations["qa-workload-preflight"]
     assert operation["class_constraints"] == {
         "checks_out_code": False,
         "writes": False,

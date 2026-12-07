@@ -398,9 +398,9 @@ operations:
     worker_profile: qa-workload-preflight
     lanes:
       - lane_key: artifact
-        runner_group: xfactory-artifact-workers
-        dispatch_label: host-rider-cpc-brett01
-        expected_runner: xfactory-artifact-cpc-brett01
+        runner_group: xfactory-ledgerlinc-qa-browser-workers
+        dispatch_label: host-ledgerlinc-qa-cpc-omni001
+        expected_runner: xfactory-artifact-cpc-omni001
     output_schema_ref: contracts/clearing/qa-workload-preflight-receipt.schema.yaml
     data_handling: internal-governance
     repository_affecting_output: false
@@ -430,9 +430,9 @@ operations:
     worker_profile: qa-browser-acceptance
     lanes:
       - lane_key: artifact
-        runner_group: xfactory-artifact-workers
-        dispatch_label: host-rider-cpc-brett01
-        expected_runner: xfactory-artifact-cpc-brett01
+        runner_group: xfactory-ledgerlinc-qa-browser-workers
+        dispatch_label: host-ledgerlinc-qa-cpc-omni001
+        expected_runner: xfactory-artifact-cpc-omni001
     output_schema_ref: contracts/clearing/qa-browser-acceptance-receipt.schema.yaml
     data_handling: internal-governance
     repository_affecting_output: false

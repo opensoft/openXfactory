@@ -1,6 +1,6 @@
 schema_version: 1
 # Aggregate contract bundle release; must stay in sync with contracts/CHANGELOG.md.
-contract_bundle_version: contract-v4.7
+contract_bundle_version: contract-v4.8
 # source_compatibility_ref.local_source_path (a host-absolute developer path)
 # was removed at contract-v1.10 after the recorded supported-consumer audit
 # proved no supported consumer requires it; canonical repository and source
@@ -3007,7 +3007,7 @@ contracts:
     source_path: openxFactory/contracts/clearing/permitted-operations.registry.yaml
     type: registry
     schema_version: 1
-    sha256: 92c32e0927b32388272205c06bd063661691620b015f105e4a4bf24c9ffd24c1
+    sha256: 7c0cc2980fbf27846aa6c2e77ce278cd7db7cb7f9b782f521199c6a019240039
     compatibility: canonical_openxfactory_contract
     adapter_owner: openxFactory
     consumption_rule: >-
