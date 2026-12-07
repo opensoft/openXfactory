@@ -1,0 +1,11 @@
+schema: spec-driven
+created: 2026-12-07
+origin:
+  kind: ad_hoc
+  id: openxFactory:adhoc:2026-12-07-ledgerlinc-qa-omni001
+  reason: >-
+    The operator asked to verify the existing Omni001 Cloud PC assignment and
+    use its assigned account for the Portfolio preflight and one gated
+    LedgerLinc QA Client 01 invoice.
+  approved_on: 2026-12-07
+  approved_by: Brett Heap (OpenXfactory repository owner)
