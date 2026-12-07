@@ -9,6 +9,14 @@ predate mandatory annotated tags and carry none. Tag enforcement begins at
 `contract-v1.7` — the first realized release published with an annotated tag —
 without fabricating historical tags.
 
+## contract-v4.8 — Omni001 LedgerLinc QA browser target
+
+Binds the LedgerLinc QA preflight and browser acceptance to the Omni001
+artifact runner in the workflow-restricted LedgerLinc QA browser group.
+The two operations retain their existing schemas, approval limits and
+evidence requirements. The consumer verifies the approved worker and
+device enrollment before executing either operation.
+
 ## contract-v4.7 — managed QA browser sign-in
 
 Adds managed sign-in to the browser acceptance receipt. This mode requires

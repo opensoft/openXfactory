@@ -10,7 +10,7 @@ The two existing clearing entries and the xFactory consumer pin Brett's artifact
 
 ## Decisions
 
-- Update the two clearing entries in an exact reviewed release. Use the verified Omni001 OmniWorker artifact runner in the existing restricted workflow group. Read the live runner identity before binding the entries.
+- Update the two clearing entries in an exact reviewed release. Use the verified Omni001 OmniWorker artifact runner in xfactory-ledgerlinc-qa-browser-workers. Restrict that group to the clearing workflow on xFactory main. The shared artifact group also runs council jobs without a host label.
 - Bind the consumer's managed host, approved Windows account, Edge profile, and installed digest to the same device enrollment. Keep the approved origins, company identifiers and fixture unchanged.
 - Verify the interactive desktop, private DNS and trusted HTTPS, and both application sessions, then open and hash the existing synthetic PDF. A session that needs human attention remains unavailable for dispatch.
 - Verify one open unposted Client 01 draft, the linked original PDF hash, and zero matches in Client 02. Keep the hosted independent receipt check.

@@ -224,6 +224,7 @@ class ReleaseState(StrEnum):
     FEATURE_SUCCESSOR_17 = "contract-v4.5"
     FEATURE_SUCCESSOR_18 = "contract-v4.6"
     FEATURE_SUCCESSOR_19 = "contract-v4.7"
+    FEATURE_SUCCESSOR_20 = "contract-v4.8"
 
 
 def _release_state() -> ReleaseState:
@@ -327,6 +328,7 @@ def test_release_membership_when_registration_changes_then_transition_is_atomic(
             | ReleaseState.FEATURE_SUCCESSOR_17
             | ReleaseState.FEATURE_SUCCESSOR_18
             | ReleaseState.FEATURE_SUCCESSOR_19
+            | ReleaseState.FEATURE_SUCCESSOR_20
         ):
             assert feature_members | {"scripts/__init__.py"} <= members
         case unreachable:
@@ -375,6 +377,7 @@ def test_release_inventory_when_registration_changes_then_schema_pins_are_atomic
             | ReleaseState.FEATURE_SUCCESSOR_17
             | ReleaseState.FEATURE_SUCCESSOR_18
             | ReleaseState.FEATURE_SUCCESSOR_19
+            | ReleaseState.FEATURE_SUCCESSOR_20
         ):
             for path in schema_paths:
                 assert entries[path]["schema_id"].startswith("intent-compliance-")
