@@ -9,6 +9,17 @@ predate mandatory annotated tags and carry none. Tag enforcement begins at
 `contract-v1.7` — the first realized release published with an annotated tag —
 without fabricating historical tags.
 
+## contract-v4.9 — QA component maintenance
+
+The sixth clearing operation, `qa-component-maintenance`, limits servicing
+to an approved Portfolio request for the enrolled QA worker. Registry version 5
+and the permitted-operations schema restrict this operation to the enrolled
+worker. The new maintenance receipt schema records transition evidence.
+The sealed-bundle manifest schema rejects maintenance requests from
+repository bundles, including bundles that match all registered fields.
+The five existing operations retain their permissions.
+Activation requires a released pin and independently authorized admission.
+
 ## contract-v4.8 — Omni001 LedgerLinc QA browser target
 
 Binds the LedgerLinc QA preflight and browser acceptance to the Omni001

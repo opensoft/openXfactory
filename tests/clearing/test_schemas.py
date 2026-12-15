@@ -20,7 +20,7 @@ SCHEMAS = sorted(FAMILY_DIR.glob("*.schema.yaml"))
 POSITIVES = sorted(EXAMPLES.glob("*.example.yaml"))
 
 
-def test_the_family_ships_nine_schemas() -> None:
+def test_the_family_ships_ten_schemas() -> None:
     """Pin the schema names, including the preflight and browser receipts."""
     assert [p.name for p in SCHEMAS] == [
         "deliberation-return.schema.yaml",
@@ -28,6 +28,7 @@ def test_the_family_ships_nine_schemas() -> None:
         "operation-report.schema.yaml",
         "permitted-operations.schema.yaml",
         "qa-browser-acceptance-receipt.schema.yaml",
+        "qa-component-maintenance-receipt.schema.yaml",
         "qa-workload-preflight-receipt.schema.yaml",
         "sealed-bundle-manifest.schema.yaml",
         "single-door-attestation.schema.yaml",
@@ -92,6 +93,7 @@ def test_the_corpus_covers_every_shipped_kind() -> None:
         "xfactory_clearing_deliberation_return",
         "xfactory_clearing_qa_workload_preflight_receipt",
         "xfactory_clearing_qa_browser_acceptance_receipt",
+        "xfactory_clearing_qa_component_maintenance_receipt",
         "xfactory_clearing_dispatch_record",
         "xfactory_clearing_single_door_attestation",
         "xfactory_clearing_station_preflight_receipt",

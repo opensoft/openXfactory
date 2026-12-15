@@ -74,7 +74,7 @@
 schema_version: 1
 kind: xfactory_clearing_permitted_operations_registry
 registry_id: clearing-permitted-operations
-registry_version: 4
+registry_version: 5
 
 composes_with:
   - registry_id: worker-enrollment-broker
@@ -441,3 +441,36 @@ operations:
       invoice in isolated QA. Hosted approval, the selected Portfolio issuer,
       receipt correlation and private enrollment are consumer responsibilities.
       The local temporary download is removed after evidence capture.
+
+  - operation_id: qa-component-maintenance
+    title: One authorized transition on the enrolled QA component
+    permitted_semantics:
+      may:
+        - Resolve one opaque approved QA Portfolio request for Omni001 through protected policy.
+        - Hold browser admissions, drain readers and acquire exclusive access before local maintenance.
+        - Apply or recover one authorized release, or reconcile a held outcome under a separate resume grant.
+        - Return bounded evidence after an independent observation of installed bytes, health and origin state.
+      may_not:
+        - Accept a caller-selected target, action, release, path, credential, URL, command or executable.
+        - Run a browser task, change access, mutate business data, install the updater or affect repositories.
+        - Reuse a reservation, resume implicitly, overwrite unknown bytes or retry an uncertain transition.
+    class_constraints:
+      checks_out_code: false
+      writes: false
+      component_action: enrolled-qa-maintenance
+      may_reference_secrets: false
+      token_scopes: []
+      timeout_minutes: 15
+    worker_profile: qa-component-maintenance
+    lanes:
+      - lane_key: artifact
+        runner_group: xfactory-ledgerlinc-qa-browser-workers
+        dispatch_label: host-ledgerlinc-qa-cpc-omni001
+        expected_runner: xfactory-artifact-cpc-omni001
+    output_schema_ref: contracts/clearing/qa-component-maintenance-receipt.schema.yaml
+    data_handling: internal-governance
+    repository_affecting_output: false
+    notes: >-
+      Only the protected updater may change the enrolled component. Verify independent
+      approval and reservation, enforce a single-use nonce and require a fresh signed
+      observation. Release the hold only on separately authorized reconciliation.
