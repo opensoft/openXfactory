@@ -1,0 +1,26 @@
+schema_version: 1
+kind: xfactory_clearing_qa_component_maintenance_receipt
+operation: qa-component-maintenance
+issuer: qa-portfolio
+dispatch_id: example-dispatch
+job_id: example-job
+run_id: example-run
+approval_request_id: example-approval
+worker_id: xfactory-artifact-cpc-omni001
+workflow_revision: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+workload_digest: sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+release_sha256: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+reservation_sha256: bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+observed_at: '2026-12-15T18:00:00Z'
+action: apply
+outcome: applied
+admission: held
+evidence:
+  target_sha256: cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
+  measured_sha256: cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
+  member_count: 188
+  challenge_sha256: dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+  observation_sha256: eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+  elapsed_ms: 1350
+  healthy: true
+  origin_closed: true

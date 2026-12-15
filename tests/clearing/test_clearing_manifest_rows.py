@@ -46,6 +46,8 @@ EXPECTED_ROWS = {
         "contracts/clearing/single-door-attestation.schema.yaml",
     "clearing-qa-browser-acceptance-receipt":
         "contracts/clearing/qa-browser-acceptance-receipt.schema.yaml",
+    "clearing-qa-component-maintenance-receipt":
+        "contracts/clearing/qa-component-maintenance-receipt.schema.yaml",
     "clearing-qa-workload-preflight-receipt":
         "contracts/clearing/qa-workload-preflight-receipt.schema.yaml",
     "clearing-station-preflight-receipt":
@@ -77,6 +79,7 @@ REGISTRATION = {
     "clearing-station-preflight-receipt": "contract-v4.5",
     "clearing-qa-workload-preflight-receipt": "contract-v4.5",
     "clearing-qa-browser-acceptance-receipt": "admit-client01-browser-acceptance",
+    "clearing-qa-component-maintenance-receipt": "admit-qa-component-maintenance",
 }
 
 

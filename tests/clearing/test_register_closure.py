@@ -38,6 +38,7 @@ INSTANCE = yaml.safe_load(REGISTRY_INSTANCE.read_text(encoding="utf-8"))
 RATIFIED = frozenset({
     "readiness-diagnostic", "deliberation", "station-preflight", "qa-workload-preflight",
     "qa-browser-acceptance",
+    "qa-component-maintenance",
 })
 
 
@@ -66,8 +67,8 @@ def test_the_registry_version_advanced_with_the_governed_addition() -> None:
     Entry number two took it to 2 (`admit-deliberation-clearing-operation`, PR
     #645, merged `3cf917b7`), and the next governed addition takes it to 3.
     """
-    assert INSTANCE["registry_version"] == 4, (
-        "the shipped instance holds five ratified members; a governed change that "
+    assert INSTANCE["registry_version"] == 5, (
+        "the shipped instance holds six ratified members; a governed change that "
         "moved the set and not the version publishes two different registers "
         "under one version number"
     )

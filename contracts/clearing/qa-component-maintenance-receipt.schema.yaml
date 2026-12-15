@@ -1,0 +1,110 @@
+schema_version: 1
+kind: openxfactory-clearing-contract-schema
+name: xfactory_clearing_qa_component_maintenance_receipt
+$schema: "https://json-schema.org/draft/2020-12/schema"
+$id: "https://xforge.us/schemas/openxfactory/clearing/v1/qa-component-maintenance-receipt.schema.yaml"
+contract_id: clearing-qa-component-maintenance-receipt
+contract_schema_version: 1
+title: Evidence for one enrolled QA component transition
+description: >-
+  Only the hosted finalizer may correlate this evidence with independent signed
+  records. A receipt cannot grant authority, schedule a job or release a hold.
+type: object
+additionalProperties: false
+required:
+  - schema_version
+  - kind
+  - operation
+  - issuer
+  - dispatch_id
+  - job_id
+  - run_id
+  - approval_request_id
+  - worker_id
+  - workflow_revision
+  - workload_digest
+  - release_sha256
+  - reservation_sha256
+  - observed_at
+  - action
+  - outcome
+  - admission
+$defs:
+  identifier:
+    type: string
+    minLength: 1
+    maxLength: 128
+    pattern: '^[A-Za-z0-9][A-Za-z0-9._-]*$'
+    not: {pattern: '\s'}
+  digest:
+    type: string
+    minLength: 64
+    maxLength: 64
+    pattern: '^[a-f0-9]{64}$'
+properties:
+  schema_version: {const: 1}
+  kind: {const: xfactory_clearing_qa_component_maintenance_receipt}
+  operation: {const: qa-component-maintenance}
+  issuer: {const: qa-portfolio}
+  dispatch_id: {$ref: '#/$defs/identifier'}
+  job_id: {$ref: '#/$defs/identifier'}
+  run_id: {$ref: '#/$defs/identifier'}
+  approval_request_id: {$ref: '#/$defs/identifier'}
+  worker_id: {const: xfactory-artifact-cpc-omni001}
+  workflow_revision: {type: string, maxLength: 40, pattern: '^[a-f0-9]{40}$'}
+  workload_digest: {type: string, maxLength: 71, pattern: '^sha256:[a-f0-9]{64}$'}
+  release_sha256: {$ref: '#/$defs/digest'}
+  reservation_sha256: {$ref: '#/$defs/digest'}
+  observed_at: {type: string, format: date-time, maxLength: 35}
+  action: {enum: [apply, recover, resume]}
+  outcome: {enum: [applied, recovered, resumed, refused]}
+  admission: {enum: [held, resumed, unconfirmed]}
+  refusal: {enum: [authorization, busy, baseline, origin, inventory, observation, recovery, reconciliation, interrupted]}
+  evidence:
+    type: object
+    additionalProperties: false
+    required: [target_sha256, measured_sha256, member_count, challenge_sha256, observation_sha256, elapsed_ms, healthy, origin_closed]
+    properties:
+      target_sha256: {$ref: '#/$defs/digest'}
+      measured_sha256: {$ref: '#/$defs/digest'}
+      member_count: {type: integer, minimum: 1, maximum: 100000}
+      challenge_sha256: {$ref: '#/$defs/digest'}
+      observation_sha256: {$ref: '#/$defs/digest'}
+      elapsed_ms: {type: integer, minimum: 0, exclusiveMaximum: 30000}
+      healthy: {const: true}
+      origin_closed: {const: true}
+  reconciliation:
+    type: object
+    additionalProperties: false
+    required: [held_outcome_sha256, scheduler_pin, portfolio_pin, recovery_pending]
+    properties:
+      held_outcome_sha256: {$ref: '#/$defs/digest'}
+      scheduler_pin: {$ref: '#/$defs/digest'}
+      portfolio_pin: {$ref: '#/$defs/digest'}
+      recovery_pending: {const: false}
+oneOf:
+  - required: [refusal]
+    properties:
+      outcome: {const: refused}
+      admission: {enum: [held, unconfirmed]}
+      evidence: false
+      reconciliation: false
+  - required: [evidence]
+    properties:
+      refusal: false
+    oneOf:
+      - properties:
+          action: {const: apply}
+          outcome: {const: applied}
+          admission: {const: held}
+          reconciliation: false
+      - properties:
+          action: {const: recover}
+          outcome: {const: recovered}
+          admission: {const: held}
+          reconciliation: false
+      - required: [reconciliation]
+        properties:
+          action: {const: resume}
+          outcome: {const: resumed}
+          admission: {const: resumed}

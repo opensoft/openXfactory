@@ -1,10 +1,12 @@
 ---
-Status: draft
+Status: ratified for scoped realization
 Authored: 2026-12-14
 Kind: governance
 code_surface: openxFactory (governed clearing contract and conformance fixtures)
-target_release: implemented (proposal only until ratified and released)
+target_release: implemented (activation requires a released contract and independent authorization)
 ---
+
+Ratified on 2026-12-15 for the [Omni001 pilot](review/ratification-2026-12-15.md).
 
 ## Why
 

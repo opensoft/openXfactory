@@ -116,6 +116,7 @@ $defs:
       writes:
         description: Whether the operation's job can write repository content.
         type: boolean
+      component_action: {const: enrolled-qa-maintenance}
       qa_application_action:
         description: The approved and separately enforced isolated QA application mutation.
         const: stage-and-accept-one-unposted-invoice
@@ -133,6 +134,38 @@ $defs:
 
   operation_entry:
     type: object
+    allOf:
+      - if:
+          properties:
+            operation_id: {const: qa-component-maintenance}
+        then:
+          properties:
+            worker_profile: {const: qa-component-maintenance}
+            output_schema_ref: {const: contracts/clearing/qa-component-maintenance-receipt.schema.yaml}
+            data_handling: {const: internal-governance}
+            repository_affecting_output: {const: false}
+            class_constraints:
+              required: [component_action]
+              properties:
+                checks_out_code: {const: false}
+                writes: {const: false}
+                may_reference_secrets: {const: false}
+                token_scopes: {maxItems: 0}
+                timeout_minutes: {const: 15}
+            lanes:
+              const:
+                - lane_key: artifact
+                  runner_group: xfactory-ledgerlinc-qa-browser-workers
+                  dispatch_label: host-ledgerlinc-qa-cpc-omni001
+                  expected_runner: xfactory-artifact-cpc-omni001
+        else:
+          properties:
+            class_constraints:
+              not: {required: [component_action]}
+            worker_profile:
+              not: {const: qa-component-maintenance}
+            output_schema_ref:
+              not: {const: contracts/clearing/qa-component-maintenance-receipt.schema.yaml}
     additionalProperties: false
     if:
       properties:
