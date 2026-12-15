@@ -1910,7 +1910,7 @@ entries:
   path: tests/intent-compliance/test_release_boundary.py
   type: documentation
   git_mode: '100644'
-  digest: sha256:ba2f47d96e5c6ff548d15b6c6c64a6f36e9d097ff690364ae1250e1f8937d12e
+  digest: sha256:58edefdacf98c9305450b1b64248dcde92ffaa079744fc17147af34da36b69b9
 - artifact_id: tests-intent-compliance-test_temporal.py
   path: tests/intent-compliance/test_temporal.py
   type: documentation
