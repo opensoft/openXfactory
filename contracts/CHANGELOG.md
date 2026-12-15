@@ -13,7 +13,11 @@ without fabricating historical tags.
 
 The sixth clearing operation, `qa-component-maintenance`, limits servicing
 to an approved Portfolio request for the enrolled QA worker. Registry version 5
-adds a separate receipt and keeps the five existing operation permissions intact.
+and the permitted-operations schema restrict this operation to the enrolled
+worker. The new maintenance receipt schema records transition evidence.
+The sealed-bundle manifest schema rejects maintenance requests from
+repository bundles, including bundles that match all registered fields.
+The five existing operations retain their permissions.
 Activation requires a released pin and independently authorized admission.
 
 ## contract-v4.8 — Omni001 LedgerLinc QA browser target

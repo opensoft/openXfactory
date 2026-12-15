@@ -10,7 +10,7 @@ entries:
   path: contracts/CHANGELOG.md
   type: changelog
   git_mode: '100644'
-  digest: sha256:4ee0235ff2cd4096bbef8e2939de1a855ba41989cb9e7f8d208a25782dd799bb
+  digest: sha256:e6ec13fd96fea406d96b94d1547dd8ec94404c015829d803519a2d40b2e75aa8
 - artifact_id: contracts-readme.md
   path: contracts/README.md
   type: documentation
