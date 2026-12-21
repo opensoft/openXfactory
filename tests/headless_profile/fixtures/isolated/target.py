@@ -66,8 +66,18 @@ db.execute("CREATE TABLE IF NOT EXISTS history.attempts (key TEXT, generation IN
 db.commit()
 
 
-def save(record):
+RESTORING = object()
+
+
+def save(record, expected):
+    """Compare and write under one lock, including the independent attempt history."""
     with db:
+        db.execute("BEGIN IMMEDIATE")
+        if expected is not RESTORING:
+            if db.execute("SELECT name FROM sqlite_master WHERE name='frozen'").fetchone():
+                return False
+            if read(record["key"]) != expected:
+                return False
         if "generation" in record:
             db.execute(
                 "INSERT INTO history.attempts VALUES (?,?,?)",
@@ -78,6 +88,8 @@ def save(record):
                 f"INSERT OR REPLACE INTO {store}.ops VALUES (?, ?)",
                 (record["key"], json.dumps(record)),
             )
+
+    return True
 
 
 def provider(op, work):
@@ -109,10 +121,9 @@ def provider(op, work):
     return json.loads(data) | dict(worker=pid)
 
 
-def settle(work):
+def settle(work, expected):
     work.update(status="verified", cleanup=True, markers=False, settled=state["now"])
-    save(work)
-    return work
+    return work if save(work, expected) else dict(status="stale")
 
 
 def restore(q):
@@ -133,7 +144,7 @@ def restore(q):
     high = db.execute("SELECT coalesce(max(generation),0) FROM history.attempts").fetchone()[0]
     for work in history:
         if "ref" not in work:
-            save(work)
+            save(work, RESTORING)
             continue
         work["generation"] = high + 1
         if work["attempt"]:
@@ -143,8 +154,9 @@ def restore(q):
             if observed["status"] != "accepted" or not observed.get("authoritative"):
                 return dict(status="suspended")
             if work["status"] != "verified":
-                settle(work)
-        save(work)
+                settle(work, RESTORING)
+                continue
+        save(work, RESTORING)
     with db:
         db.execute("DROP TABLE frozen")
     state["restore"] = False
@@ -155,9 +167,11 @@ def takeover(q):
     work = read(q["key"])
     if state["restore"]:
         return dict(status="suspended")
+    previous = work.copy()
     if q["control"] == "claim":
         work["generation"] += 1
-        save(work)
+        if not save(work, previous):
+            return dict(status="stale")
         return dict(generation=work["generation"])
     if work["generation"] != q["generation"]:
         return dict(status="stale")
@@ -171,7 +185,7 @@ def takeover(q):
         return dict(status="suspended")
     result = provider("lookup", work)
     if result["status"] == "accepted" and result.get("authoritative"):
-        return settle(work)
+        return settle(work, previous)
     guarantee = state.get("dedup_all") and state.get("horizon", 0) <= state.get("valid_through", -1)
     if (
         work["generation"] > work["last_attempt"]
@@ -181,8 +195,7 @@ def takeover(q):
         guarantee = guarantee or (result["status"] == "absent" and result.get("authoritative"))
     if not guarantee:
         return dict(status="suspended")
-    work["status"] = "pending"
-    return advance(work, grants[q["token"]], q)
+    return advance(work, grants[q["token"]], q, recovering=True)
 
 
 def control(q):
@@ -311,14 +324,15 @@ def admit(q, actor):
     )
     payload = [work["handle"], work["ref"]]
     work["payload"] = {"identity": payload} if work["version"] == "2" else payload
-    save(work)
+    if not save(work, None):
+        return admit(q, actor) if read(key) else dict(status="suspended")
     if state.pop("disconnect", False):
         os._exit(0)
     return work
 
 
-def advance(work, actor, q):
-    if work["status"] != "pending":
+def advance(work, actor, q, *, recovering=False):
+    if work["status"] != ("uncertain" if recovering else "pending"):
         return work
     if (
         authorize(actor) != "permit"
@@ -334,20 +348,22 @@ def advance(work, actor, q):
         payload["identity"] if work["version"] == "2" else payload
     ) != [work["handle"], work["ref"]]:
         return dict(status="unreadable")
+    previous = work.copy()
     work["last_attempt"] = work["generation"]
     state.pop("fence_received", None)
     work["attempt"] += 1
     work["acquisition"] = secrets.token_hex(8)
     work["status"] = "uncertain"
-    save(work)
+    if not save(work, previous):
+        return dict(status="stale")
+    issued = work.copy()
     reply = provider("send", work)
     if defect == "duplicate" or (defect == "case-duplicate" and work["key"] == "protected"):
         provider("send", work)
     work["worker"] = reply["worker"]
     if reply["status"] == "accepted" and not state["late_sink"]:
         work.update(status="verified", cleanup=True, markers=False, settled=state["now"])
-    save(work)
-    return work
+    return work if save(work, issued) else dict(status="stale")
 
 
 def request(q):
@@ -402,7 +418,7 @@ def request(q):
         return dict(status="missing")
     if status != "permit":
         if not state["restore"] and role == "command" and "key" in q and not read(q["key"]):
-            save(dict(key=q["key"], scope=actor["scope"], status="refused"))
+            save(dict(key=q["key"], scope=actor["scope"], status="refused"), None)
         return dict(status=status, audit=audit)
     if role == "approve" and "decision" in q:
         proof = actor.get("proof")
@@ -417,8 +433,10 @@ def request(q):
                 work = read(q["key"])
                 if work["handle"] != q["decision"] or work["status"] != "uncertain":
                     return dict(status="deny")
+                previous = work.copy()
                 work.update(status="disposition", decision=q["decision"])
-                save(work)
+                if not save(work, previous):
+                    return dict(status="stale")
         result = dict(status="recorded" if valid else "parked")
     elif role == "command":
         result = admit(q, actor)

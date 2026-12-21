@@ -1,3 +1,5 @@
+from concurrent.futures import ThreadPoolExecutor
+
 from ..document import require
 
 
@@ -16,12 +18,28 @@ def recover(s, generation, op="recover", key="k"):
 
 
 def h14(s):
-    w = failed(s, lose=True)
+    w = s.admit("k")
+    arrived, release = s.provider.stall(w["ref"])
+    with s.app.peer() as worker, ThreadPoolExecutor(max_workers=1) as pool:
+        token = worker.call(enroll="worker")["token"]
+        task = pool.submit(worker.call, control="tick", key="k", token=token)
+        try:
+            require(arrived.wait(10), "missing-stall")
+            s.reboot()
+            gen = claim(s)
+            require(gen > w["generation"], "replacement")
+            require(s.tick("k", generation=w["generation"])["status"] == "stale", "old-tick")
+            require(recover(s, gen)["status"] == "verified", "successor")
+        finally:
+            release.set()
+        s.expect(task.result(timeout=5)["status"] == "stale", "late")
     s.reboot()
-    gen = claim(s)
-    s.expect(s.tick("k", generation=1)["status"] == "stale", "late")
+    proof = s.call("/v1/evidence", key="k")
     s.expect(
-        recover(s, gen)["status"] == "verified" and s.provider.count(w["ref"]) == (1, 1),
+        proof["status"] == "verified"
+        and proof["generation"] == gen
+        and proof["handle"] == w["handle"]
+        and s.provider.count(w["ref"]) == (1, 1),
         "reconcile",
     )
 
