@@ -1,9 +1,9 @@
 # Governance and implementation handoff
 
-Status: draft
+Status: ratified
+Ratified by: standardize-headless-api-first-factories
 
-One upstream Speckit feature will own the executable implementation list after
-ratification. These are review, handoff and evidence gates for the
+The [owner decision](review/ratification.md) authorizes one upstream Speckit feature. These are review, handoff and evidence gates for the
 [proposal](proposal.md) and [migration plan](design.md#phased-migration-plan).
 Domain changes and the later mandatory release require their own decisions.
 No downstream completion is implied by closing this upstream change.
@@ -13,7 +13,7 @@ No downstream completion is implied by closing this upstream change.
 - [x] 1.1 Review DTN-027 against the three pinned source observations, confirm each at its pinned commit and record any later evidence that changes readiness. Verify the register identifies the neutral boundary, owners and domain exclusions.
 - [x] 1.2 Review all five deltas against existing job, workflow, authority, credential, release and conformance requirements, including conformance pack membership and parked-decision delivery. Record the disposition of any overlap and verify strict validation.
 - [x] 1.3 Record the [revision request](review/revision-request-2026-12-20.md) against the original draft and its [disposition](review/decision-request.md) against the revised packet. This step closes the revision request only.
-- [ ] 1.4 Obtain Brett Heap’s explicit ratification of the exact revised packet before implementation. Record each referenced revision or digest, the component scope and the opt-in profile and three pilot plans only. Validation, elapsed time and the prior revision request confer no approval.
+- [x] 1.4 Record [Brett Heap’s explicit ratification](review/ratification.md) at `990ef6ef9` of the opt-in profile and three pilot plans only, with the component scope and all referenced revisions or digests.
 
 ## 2. Upstream realization
 

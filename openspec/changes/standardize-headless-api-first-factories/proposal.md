@@ -1,5 +1,6 @@
 ---
-Status: draft
+Status: ratified
+Ratified: 2026-12-21 by Brett Heap at 990ef6ef9 (review/ratification.md)
 Authored: 2026-12-20
 Kind: governance
 code_surface: openxFactory
@@ -20,11 +21,11 @@ proposes a split. The codeXfactory rehearsal passed its local gates. Ten indepen
 findings still block its release. opsXfactory provides an independent Python implementation to
 test portability. medXfactory tests whether the same model can preserve stricter subject
 authority. These are migration candidates. Each domain still owns its adoption decision.
-Ratification would cover only the additive opt-in profile and the three pilot plans. Required
+Brett Heap ratified only the additive opt-in profile and the three pilot plans. Required
 enforcement is a separate later decision.
 
-See the [revision record and decision request](review/decision-request.md) for the changes
-since the first draft and the limits of the requested approval.
+The [ratification record](review/ratification.md) identifies the approved revision, scope
+and exclusions. The [decision request](review/decision-request.md) preserves the prior review.
 
 ## What Changes
 
@@ -69,8 +70,8 @@ operates independently and owns its applications, data and decisions.
 ## Impact
 
 openXfactory owns the specifications, contract release, decision tables and interpreters,
-conformance driver and provider double, starter integration and verifier. An implementation
-requires ratification and one upstream Speckit feature. The [design and eight-phase migration
+conformance driver and provider double, starter integration and verifier. One upstream
+Speckit feature owns realization. The [design and eight-phase migration
 plan](design.md#phased-migration-plan) assigns separate adoption work to codeXfactory,
 opsXfactory and medXfactory. The [handoff](tasks.md) defines how upstream realization and
 downstream acceptance are distinguished.

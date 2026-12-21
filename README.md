@@ -83,10 +83,11 @@ OpsxFactory
 
 Core domain-neutral docs:
 
-- [Headless, API-first DomainXfactories (draft)](openspec/changes/standardize-headless-api-first-factories/proposal.md)
+- [Headless, API-first DomainXfactories (ratified opt-in profile)](openspec/changes/standardize-headless-api-first-factories/proposal.md)
   · [Architecture and phased migration](openspec/changes/standardize-headless-api-first-factories/design.md#phased-migration-plan)
   · [Governance handoff](openspec/changes/standardize-headless-api-first-factories/tasks.md)
-  · [Ratification packet](openspec/changes/standardize-headless-api-first-factories/review/decision-request.md)
+  · [Decision request](openspec/changes/standardize-headless-api-first-factories/review/decision-request.md)
+  · [Ratification at 990ef6ef9](openspec/changes/standardize-headless-api-first-factories/review/ratification.md)
 
 - [Remote lifecycle physical accounting proposal (draft)](openspec/changes/bound-remote-lifecycle-accounting/proposal.md): [design](openspec/changes/bound-remote-lifecycle-accounting/design.md), [requirements](openspec/changes/bound-remote-lifecycle-accounting/specs/remote-lifecycle-accounting/spec.md), [policy and call inventory](openspec/changes/bound-remote-lifecycle-accounting/supporting-docs/call-inventory.md), [source-only handoff](openspec/changes/bound-remote-lifecycle-accounting/tasks.md). Exact paired acceptance is pending.
 
