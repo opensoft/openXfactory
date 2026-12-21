@@ -11,14 +11,38 @@ read of the realized commit on main and a clean installation at that pin.
 ## Candidate custody
 
 The [job-side verifier](../../../scripts/headless_profile/pins.py) enumerates
-56 inputs at source commit `87843049d9ba8b3bf616a53a654653b55d3eedaa`.
+56 inputs at source commit `7dbaa52387a3d6f7a4d01fdea3b7edf880cad72c`.
 Two builds of the sorted path-to-SHA-256 map produced the same manifest digest
-`c72c4291a12fb1207c6e2720b6f9b70d95ad41c6d55db5a3a55d1f8bb809d616`.
+`f43628df32c2f264da7cc4d250a977f423cb040583caff656d8029503fda5b62`.
 The file inventory includes the two interpreters, decision tables, schemas,
 vectors, commands, provider observer, starter and synthetic target controls.
 The outer approval binds the source commit and manifest digest separately.
 The released bundle remains unchanged. Use a separately trusted approval and
 withdrawal record before loading a provisional checkout.
+
+## Schedule correction for PR #1384
+
+The [first hosted run](https://github.com/opensoft/openXfactory/actions/runs/50848385434)
+tested the tree of `9893c49bb`. All eight required GitHub checks passed. The
+hosted and local receipts agreed on all 343 measured files, configuration,
+test totals and six skip identities. Sonar rejected the seeded shuffle under
+rule S2245. The original local qualification below applies to that earlier
+candidate. Use the revised digest above for the next review and readback.
+
+The driver now orders each case by the SHA-256 of its decimal seed, a colon
+and its case ID. Registration order cannot change the schedule. The seed
+only selects the fault schedule. Independent secrets still bind challenges
+to each run. With seed 573 both models must begin H24, C03, C04 and H16.
+The regression failed on the old shuffle and passed after the change. No
+gate threshold, skip allowance, or approval requirement changed.
+
+A separate rehearsal at `7dbaa5238` used the published `contract-v4.9`
+commit `149a68990fe054b89def7ab92187e413d5a5b86a` from an independent
+checkout. The aggregation pin matched its gitlink. The four released checks
+ran before and after a disposable opt-in. The fifth check passed all 53 cases
+on the nested fixture. Missing a required declaration blocked the run, and
+rollback preserved the original stack. This used test approval only. Repeat
+the readback and installation on the merged revision before any pilot.
 
 ## Active checks
 
@@ -57,17 +81,16 @@ The reliability reviewer repeated H14 on both models at `87843049d`. Releasing
 generation 1 left both stores unchanged. Generation 2 still held the original
 handle and verified outcome after restart, with one submission and one effect.
 
-## Local qualification on 2026-12-21
+## Original local qualification on 2026-12-21
 
 The full run measured `599015056ab3d496be10f37fe135025651c62e9a`, tree
 `b00db0fdfe5964ce9528e0d2fab7bd66b8d0ca25`. Only this review record changed
-between the source commit and that measurement. The package digest above was
-identical across both. The task checkmarks and results below follow measurement.
+between the source commit and that measurement. The original manifest digest was identical at both commits. The task checkmarks and results below follow measurement.
 
 | Gate | Observed result |
 | --- | --- |
 | Active CLI | Seeds 573 and 146 each passed all 53 cases on both models. Each report passed independent verification once. The next read failed with `replayed-evidence`. |
-| Negative controls | Both duplicate variants, replay and the missing route returned status 1 with the expected reasons above and no report. Seed 146 exercised H24 first. Altered reports with a skip, omission or zero assertions also failed. |
+| Negative controls | Both duplicate variants, replay and the missing route returned status 1 with the expected reasons above and no report. Seed 146 exercised H24 first with the original shuffle. Altered reports with a skip, omission or zero assertions also failed. |
 | Mandatory identities | All 334 profile tests passed in isolation, with subprocess coverage and in the full run. Both interpreter results were present. No missing, skipped or repeated identity. |
 | Repository suite | 11,369 tests and 892 subtests passed. JUnit counted 12,261 passes, the six expected skips and zero failures or errors. The non-PostgreSQL selection deselected 338 items. The pinned freshness and vector checks passed. |
 | Coverage | Generation and independent local artifact verification passed for all 343 Python files. Receipt SHA-256 `4bb9fd9fa806842850e53115ca418761bf969a7190fadb22eff8785287fe0c2f`. |
