@@ -47,6 +47,8 @@ def test_positive(tmp_path, model):
     root = tmp_path / "results"
     data = json.loads((root / "report.json").read_bytes())
     assert result["run"] == data["run"] and data["model"] == model
+    # Seed 573 replays the same fault order across models, independently of registration order.
+    assert [row["case"] for row in data["receipts"][:4]] == ["H24", "C03", "C04", "H16"]
     assert len({row["challenge"] for row in data["receipts"]}) == 53
     assert data["controls"]["negative"]["effects"] == 2
     assert all(key not in json.dumps(data) for key in ('"token"', '"credential"', '"payload"'))

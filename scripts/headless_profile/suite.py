@@ -3,7 +3,6 @@
 import argparse
 import json
 from pathlib import Path
-import random
 import secrets
 import subprocess
 
@@ -28,7 +27,8 @@ def qualify(model, defect, seed, declaration):
     program = [(case, module) for module in records.MODULES for case in module.SCENARIOS]
     expected = records.expected()
     require(len(program) == len(expected), "missing-required-check")
-    random.Random(seed).shuffle(program)
+    # Only the case order is replayable. Each run has an independent secret challenge.
+    program.sort(key=lambda entry: reference(f"{seed}:{entry[0]}"))
     rows = []
     for case, module in program:
         with isolated(model, defect, seed) as lane:
