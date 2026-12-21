@@ -1,0 +1,238 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "schema_version": 1,
+  "kind": "headless-schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "kind",
+    "operation",
+    "provider_ref",
+    "correlation",
+    "key",
+    "intent",
+    "checkpoint",
+    "expiry",
+    "fence",
+    "restore"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "kind": {
+      "const": "recovery"
+    },
+    "operation": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9._-]{0,62}$"
+    },
+    "provider_ref": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9._-]{0,62}$"
+    },
+    "correlation": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9._-]{0,62}$"
+    },
+    "key": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9._-]{0,62}$"
+    },
+    "intent": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "checkpoint": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "writer",
+        "generation",
+        "attempt",
+        "job",
+        "send",
+        "credential_ref"
+      ],
+      "properties": {
+        "writer": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9._-]{0,62}$"
+        },
+        "generation": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647
+        },
+        "attempt": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647
+        },
+        "job": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9._-]{0,62}$"
+        },
+        "send": {
+          "enum": [
+            "unsent",
+            "possible",
+            "accepted"
+          ]
+        },
+        "credential_ref": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9._-]{0,62}$"
+        }
+      }
+    },
+    "expiry": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "state"
+          ],
+          "properties": {
+            "state": {
+              "const": "unsettled"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "state",
+            "settled_at",
+            "window",
+            "tombstone"
+          ],
+          "properties": {
+            "state": {
+              "const": "settled"
+            },
+            "settled_at": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 2147483647
+            },
+            "window": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2147483647
+            },
+            "tombstone": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            }
+          }
+        }
+      ]
+    },
+    "fence": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "state"
+          ],
+          "properties": {
+            "state": {
+              "const": "absent"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "state",
+            "generation",
+            "receipt",
+            "sequence",
+            "read_sequence",
+            "readback",
+            "covers_inflight"
+          ],
+          "properties": {
+            "state": {
+              "const": "confirmed"
+            },
+            "generation": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2147483647
+            },
+            "receipt": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "sequence": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2147483647
+            },
+            "read_sequence": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2147483647
+            },
+            "readback": {
+              "enum": [
+                "accepted",
+                "absent",
+                "unknown"
+              ]
+            },
+            "covers_inflight": {
+              "type": "boolean"
+            }
+          }
+        }
+      ]
+    },
+    "restore": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "independent_inventory",
+        "issued_ceiling",
+        "through_sequence",
+        "gap_reconciliation",
+        "replay",
+        "complete"
+      ],
+      "properties": {
+        "independent_inventory": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "issued_ceiling": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647
+        },
+        "through_sequence": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647
+        },
+        "gap_reconciliation": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "replay": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "complete": {
+          "const": true
+        }
+      }
+    }
+  }
+}
