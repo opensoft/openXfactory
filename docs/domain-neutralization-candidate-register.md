@@ -54,6 +54,7 @@ implemented/promoted, `adopted` = adopted.
 | DTN-024 | Governed recommendation artifact (evidence-cited, hypothesis-only, authority-slotted proposal) | `split` | P2 | `seed` | neutral recommendation-artifact skeleton: evidence-citation + knowledge_basis vocabulary, empty-authority-slot invariant, refusal documents, seeded-defect critique harness pattern |
 | DTN-025 | Shared across 3 factories: docs/credentialing.md | `promote` | P2 | `seed` | to be determined at staging (the shared surface, neutralized once) |
 | DTN-026 | openXwallet neutral home | `split` | P1 | `adopted` | own repo `opensoft/openXwallet` (ruled 2026-08-26); domain descendants are pin-and-profile repos — **`opensoft/LedgerxWallet` CREATED 2026-08-28**, the first; **ADOPTED 2026-08-28** on the archive of `split-openxwallet-repo`: openxFactory re-pinned at `contracts/openxwallet-pin.yaml` and retired 92 local copies at `contract-v2.0`, LedgerxFactory re-pinned through `LedgerxWallet` |
+| DTN-027 | Headless, API-first DomainXfactories | `split` | P0 | `openspec` | Versioned profiles, decision tables with two interpreters, starter templates and a pinned conformance driver |
 
 ## Candidate Details
 
@@ -924,3 +925,43 @@ workflows, pin files and submodule gitlinks, so it archived only on merged plus
 green realization evidence rather than on landing. It archived 2026-08-28 and
 carried this status with it: the advance came at the domain re-pin, not at
 ratification.
+
+### DTN-027: Headless API-first DomainXfactories
+
+[OpenSpec proposal](../openspec/changes/standardize-headless-api-first-factories/proposal.md)
+and [migration plan](../openspec/changes/standardize-headless-api-first-factories/design.md#phased-migration-plan).
+Proposed 2026-12-20 at Brett Heap's request. Approval and adoption remain pending.
+
+A domain can lose its entire UI while approved work continues. The existing
+job envelope and governance checks do not by themselves establish that a new
+client can safely take over, that a lost response cannot duplicate a provider
+effect or that a UI release leaves workers untouched. Share the interface,
+tracking and recovery behavior and test each deployment independently.
+
+| Source inventory at the observed commit | Relevant evidence |
+| --- | --- |
+| codeXfactory `87fbfb041b020df052dbcc8888bf9e67ed5791c8`, `specs/350-headless-factory/plan.md` lines 9–11 and 69–74, `tasks.md` lines 222–225, 244–249 and 284–287 | Independent application services, client swap, mixed-version rehearsal and explicit limits on hosted claims |
+| opsXfactory `bdc8563623bb94288aa2651e64eae31718c76566`, `deploy/console/server.py` lines 130–148 and `specs/053-cross-client-views/spec.md` lines 11–15 | Report and static delivery share a server. Isolation must survive an independent API client. |
+| medXfactory `1ec3776d119407886dbd3d5403bd9dafd9835b10`, `README.md` lines 38–57 and `docs/omnigent-trigger-boundary.md` lines 15–21 | Patient, organization and domain authority constrain admission and evidence use. A proposed trigger needs an independent decision. |
+
+**Decision and priority.** Split, P0. Cross-domain reuse, neutral ownership
+and risk reduction each score 3/3. Implementation readiness scores 2/3 because only the
+engineering pilot has demonstrated the replacement exercise in these observations. The local
+gates passed on codeXfactory `9b7b5a8b`. Its independent review recorded ten release blockers
+at `f82ebefa`. The pilot must close these and requalify the integrated candidate. Domain
+leakage risk scores 1/3 if all normative examples use synthetic, opaque references and two
+interpreters that share only the published decision tables.
+
+**Upstream artifacts.** Govern API roles, independent operation and release, versioned tracking
+and recovery decision tables with two interpreters, a contract validator, a pinned verification
+profile whose driver acts as an independent client, and a starter with synthetic fixtures.
+Client generation stays with each domain. Pin the provisional check separately until all three
+pilots report and the additive minor is verified. A mandate requires a later decision. Include
+compatibility and retirement tests.
+
+**Domain exclusions.** Keep the QA Portfolio and provider mappings, resource
+reports, operational privileges, patient consent, clinical policy, custody
+records, user interfaces, stores and running infrastructure with their owners.
+Record adoption only against reviewed downstream pins and verified behavior.
+
+**Owners.** openXfactory owns the profile, decision tables, interpreters, validator and conformance driver. codeXfactory, opsXfactory and medXfactory each own their adoption decision, API host, application decisions, data and evidence. See the [revised decision request](../openspec/changes/standardize-headless-api-first-factories/review/decision-request.md).

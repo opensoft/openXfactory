@@ -1,0 +1,9 @@
+schema: spec-driven
+created: 2026-12-20
+origin:
+  kind: ad_hoc
+  id: openXfactory:adhoc:2026-12-20-standardize-headless-api-first-factories
+  reason: >-
+    Brett selected Option B to promote the headless architecture from codeXfactory and requested phased adoption by codeXfactory, opsXfactory and medXfactory under DTN-027.
+  proposed_by: Codex at Brett Heap's request
+  proposed_on: 2026-12-20
