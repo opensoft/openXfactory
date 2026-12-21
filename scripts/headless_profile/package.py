@@ -43,6 +43,30 @@ MEMBERS = {
 }
 
 
+# Active components are individually listed. No wildcard adds a new executable.
+ACTIVE = {
+    "driver.py": "driver",
+    "provider_double.py": "double",
+    "receipts.py": "validator",
+    "pins.py": "validator",
+    **{
+        "cases/" + name + ".py": "driver"
+        for name in (
+            "access",
+            "schedule",
+            "admission",
+            "takeover",
+            "restore",
+            "evidence",
+            "ingress",
+            "versions",
+            "retirement",
+        )
+    },
+}
+MEMBERS.update(ACTIVE)
+
+
 def digest(raw):
     return hashlib.sha256(raw).hexdigest()
 

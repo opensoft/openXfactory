@@ -1,0 +1,7 @@
+{
+  "schema_version": 1,
+  "kind": "isolated-target",
+  "model": "flat",
+  "lane": "disposable",
+  "defect": "none"
+}

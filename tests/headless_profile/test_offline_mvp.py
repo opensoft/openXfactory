@@ -1,6 +1,7 @@
 """Replay pure decisions against a synthetic admission. No provider is invoked."""
 
 import json
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -90,7 +91,32 @@ def test_evidence():
     source = build(ROOT)
     assert verify(ROOT, digest(source), "1.0.0", set()) == source
     record = RECORD.read_text()
-    assert digest(source) in record and "T023" in record
+    # T023 freezes exactly the 30-file historical inventory. Reconstruct it
+    # from the recorded Git tree, independently of subsequent package growth.
+    commit = "2ae9e60b781b8596101a45bf93161d4fb57fbc40"
+    assert commit in record and "T023" in record
+    original = json.loads(source)
+    historic = subprocess.check_output(
+        [
+            "git",
+            "ls-tree",
+            "-r",
+            "--name-only",
+            commit,
+            "--",
+            "scripts/headless_profile",
+            "scripts/validate-headless-profile.py",
+        ],
+        cwd=ROOT,
+        text=True,
+    ).splitlines()
+    original["files"] = [row for row in original["files"] if row["path"] in historic]
+    assert [r["path"] for r in original["files"]] == sorted(historic) and len(historic) == 30
+    for row in original["files"]:
+        row["sha256"] = digest(
+            subprocess.check_output(["git", "show", commit + ":" + row["path"]], cwd=ROOT)
+        )
+    assert digest((eq.canonical(original) + "\n").encode()) in record
     assert all(pin in record for pin in eq.PINS.values())
     assert "evidence/offline.md" in (ROOT / "README.md").read_text()
     for seed in (5073, 755894362):
