@@ -53,6 +53,46 @@ rehearsal includes the full roster probe corpus. Follow-up review reproduced a
 late write after takeover. H14 failed before the fix. The target now compares
 the durable attempt under the same write lock as the journal and history update.
 
+The reliability reviewer repeated H14 on both models at `87843049d`. Releasing
+generation 1 left both stores unchanged. Generation 2 still held the original
+handle and verified outcome after restart, with one submission and one effect.
+
+## Local qualification on 2026-12-21
+
+The full run measured `599015056ab3d496be10f37fe135025651c62e9a`, tree
+`b00db0fdfe5964ce9528e0d2fab7bd66b8d0ca25`. Only this review record changed
+between the source commit and that measurement. The package digest above was
+identical across both. The task checkmarks and results below follow measurement.
+
+| Gate | Observed result |
+| --- | --- |
+| Active CLI | Seeds 573 and 146 each passed all 53 cases on both models. Each report passed independent verification once. The next read failed with `replayed-evidence`. |
+| Negative controls | Both duplicate variants, replay and the missing route returned status 1 with the expected reasons above and no report. Seed 146 exercised H24 first. Altered reports with a skip, omission or zero assertions also failed. |
+| Mandatory identities | All 334 profile tests passed in isolation, with subprocess coverage and in the full run. Both interpreter results were present. No missing, skipped or repeated identity. |
+| Repository suite | 11,369 tests and 892 subtests passed. JUnit counted 12,261 passes, the six expected skips and zero failures or errors. The non-PostgreSQL selection deselected 338 items. The pinned freshness and vector checks passed. |
+| Coverage | Generation and independent local artifact verification passed for all 343 Python files. Receipt SHA-256 `4bb9fd9fa806842850e53115ca418761bf969a7190fadb22eff8785287fe0c2f`. |
+| Other environments | PostgreSQL 15 and 16 passed 171 tests each in disposable jobs. The strict runtime validator passed. Python 3.14 passed 2,231 document checks. Feature 043 passed 958 source checks on Python 3.12 and 207 on Python 3.14. |
+| Consumers | All 105 dependency pin and 1,517 consumer tests passed, including the required named verdicts. The openRepoShape check verified 104 members, including 37 digests, after retrying a public API rate limit. |
+| Governance | The 13 ratified files matched their Git objects. Strict change validation, all 78 scenario links, the 289-row ledger and 292 targeted tests passed. The repository OpenSpec sweep passed 164 targets and retained the existing `add-chain-attestation` exception. No new exception was granted. |
+| Adoption and reversal | A disposable release built from the four pre-feature commands at `f3ce88b6a` ran four checks, then five with the separately pinned candidate, then four again. The trial used synthetic approvals. No file in `contracts/` changed. |
+
+The original shared checkout resolved an unrelated feature 043 branch commit
+(`3678dcc5c`) in an unchanged review record. That commit is outside both main
+and this candidate. A first document run also lacked the required owner proof
+roots. The qualifying runs used the existing isolated DTN-027 checkout with the
+same commit, full history and pinned submodules. The source verifier checked
+eight Headscale commits and one hosted-services commit from their owner
+repositories in temporary commit-only stores. The original gate definitions,
+thresholds and six expected skips were unchanged.
+
+## Landing decision
+
+Ready for separate review of the provisional landing outside the released
+bundle. The local panel and these checks confer no owner or hosted approval.
+Keep T043 open until the approved merge. Independently read main, verify the
+manifest against the reviewed bytes, check bundle exclusion and repeat the
+clean pilot installation before issuing any pilot pin. A mismatch blocks adoption.
+
 ## Reproduction and limits
 
 Run from the worktree root with the [locked tools](../quickstart.md) and full
