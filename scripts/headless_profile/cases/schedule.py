@@ -1,4 +1,7 @@
 import time
+from concurrent.futures import ThreadPoolExecutor
+from .access import inventory
+from ..document import require
 
 
 def due(s, occurrence, missed=False):
@@ -38,15 +41,24 @@ def h03(s):
 
 def h04(s):
     held = s.admit("held")
-    s.provider.configure(held["ref"], hold=True)
-    s.tick("held")
-    start = time.monotonic()
-    other = s.admit("other")
-    s.expect(s.tick("other")["status"] == "verified", "unrelated")
-    s.expect(due(s, 10)["status"] == "verified", "schedule")
-    s.expect(time.monotonic() - start < 30 and s.provider.count(held["ref"]) == (1, 0), "progress")
-    s.expect(s.provider.count(other["ref"]) == (1, 1), "no-shared-failure")
-    s.provider.release(held["ref"])
+    arrived, release = s.provider.stall(held["ref"])
+    deadline = inventory()["jobs"][0]["deadline_seconds"]
+    with s.app.peer() as worker, ThreadPoolExecutor(max_workers=1) as pool:
+        token = worker.call(enroll="worker")["token"]
+        task = pool.submit(worker.call, control="tick", key="held", token=token)
+        try:
+            require(arrived.wait(10), "missing-stall")
+            start = time.monotonic()
+            other = s.admit("other", token=s.enroll(scope="other"))
+            s.expect(s.tick("other", s.enroll(scope="other"))["status"] == "verified", "unrelated")
+            s.expect(due(s, 10)["status"] == "verified", "schedule")
+            s.expect(not task.done() and time.monotonic() - start < deadline, "progress")
+            s.expect(s.provider.count(other["ref"]) == (1, 1), "no-shared-failure")
+            s.setting(source=False)
+            require(not s.call("/v1/eligibility", readiness=True)["ready"], "shared-dependency")
+        finally:
+            release.set()
+        require(task.result(timeout=5)["status"] == "verified", "stalled-work")
 
 
 def h05(s):

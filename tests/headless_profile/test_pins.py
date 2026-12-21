@@ -27,13 +27,19 @@ def test_verified_source():
         owner="fixture-review",
         mode="pilot",
         release="e" * 40,
+        release_manifest="1" * 64,
+        release_tag="1.0.0",
     )
     selected = dict(
         source="pilot",
-        release={"commit": "e" * 40},
+        release={"commit": "e" * 40, "manifest": "1" * 64, "tag": "1.0.0"},
         pilot={"commit": ref, "manifest": approval["manifest"]},
     )
     assert pins.resolve(selected, True, approval, set(), ROOT) == ref
+    with pytest.raises(Finding, match="release-identity"):
+        pins.resolve(selected, True, approval | {"release_tag": "2.0.0"}, set(), ROOT)
+    with pytest.raises(Finding, match="withdrawn-release"):
+        pins.resolve(selected, True, approval, {"1" * 64}, ROOT)
     for key in ("commit", "manifest"):
         bad = copy.deepcopy(selected)
         bad["pilot"][key] = "0" * len(bad["pilot"][key])

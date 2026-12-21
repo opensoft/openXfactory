@@ -9,10 +9,11 @@ import signal
 import subprocess
 import sys
 import tempfile
+import time
 
 ROOT = Path(__file__).resolve().parent / "fixtures/isolated"
 MODELS = ("flat", "nested")
-FAULTS = ("none", "duplicate", "replay", "skip", "miss-control")
+FAULTS = ("none", "duplicate", "replay", "case-duplicate", "skip", "miss-control")
 
 
 class Process:
@@ -21,6 +22,15 @@ class Process:
         self.model, self.defect, self.provider = model, defect, provider
         self.process = None
         self.worker_channel = None
+
+    @contextlib.contextmanager
+    def peer(self):
+        peer = Process(self.directory, self.model, self.defect, self.provider)
+        try:
+            peer.start()
+            yield peer
+        finally:
+            peer.stop()
 
     def start(self):
         child = self.provider.channel() if self.provider else None
@@ -52,11 +62,18 @@ class Process:
         p = self.process
         p.stdin.write(json.dumps(request).encode() + b"\n")
         p.stdin.flush()
-        if not select.select([p.stdout], [], [], 15)[0]:
-            raise TimeoutError("target barrier")
-        line = p.stdout.readline()
-        if not line:
-            raise RuntimeError("target stopped")
+        deadline = time.monotonic() + 30
+        line = bytearray()
+        while not line.endswith(b"\n"):
+            remaining = deadline - time.monotonic()
+            if remaining <= 0 or not select.select([p.stdout], [], [], remaining)[0]:
+                raise TimeoutError("target barrier")
+            chunk = os.read(p.stdout.fileno(), 65536)
+            if not chunk:
+                raise RuntimeError("target stopped")
+            line.extend(chunk)
+            if len(line) > 1048576:
+                raise ValueError("oversized result")
         return json.loads(line)
 
     def stop(self):

@@ -16,7 +16,7 @@ SCRIPTS = (
 )
 HARNESS = "tests/headless_profile/harness.py"
 FIXTURE = "tests/headless_profile/fixtures/isolated/"
-FIXTURE_FILES = ("flat.json", "nested.json", "duplicate.json", "target.py")
+FIXTURE_FILES = ("flat.json", "nested.json", "duplicate.json", "catalog.json", "target.py")
 TEMPLATES = (
     "templates/headless-profile/profile.md",
     "templates/headless-profile/target.example.json",
@@ -87,6 +87,15 @@ def resolve(declaration, required, approved, withdrawn, root=None):
     )
     release = declaration.get("release", {}).get("commit")
     require(release == approved.get("release") and release != pin["commit"], "release-pin")
+    release_data = declaration["release"]
+    require(
+        all(
+            release_data.get(k) and release_data[k] == approved.get("release_" + k)
+            for k in ("manifest", "tag")
+        ),
+        "release-identity",
+    )
+    require(release_data["manifest"] not in withdrawn, "withdrawn-release")
     files = manifest(root)
     require(hash_manifest(files) == pin["manifest"], "substitution")
     require(not ({pin["manifest"], *files.values()} & withdrawn), "withdrawn-component")

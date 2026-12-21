@@ -1,5 +1,6 @@
 """Private synthetic service. The job supplies clocks and failure barriers out of band."""
 
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -9,6 +10,8 @@ import sqlite3
 import sys
 
 model, defect, channel = sys.argv[1:]
+catalog = json.loads(Path(__file__).with_name("catalog.json").read_bytes())["artifacts"]
+artifacts = {(item["part"], item["version"]): item for item in catalog}
 grants = {}
 audits = {}
 wire = socket.socket(fileno=int(channel)) if int(channel) >= 0 else None
@@ -58,8 +61,18 @@ def read(key):
     return json.loads(row[0]) if row else None
 
 
+db.execute("CREATE TABLE IF NOT EXISTS ingress (at INTEGER)")
+db.execute("CREATE TABLE IF NOT EXISTS history.attempts (key TEXT, generation INTEGER, body TEXT)")
+db.commit()
+
+
 def save(record):
     with db:
+        if "generation" in record:
+            db.execute(
+                "INSERT INTO history.attempts VALUES (?,?,?)",
+                (record["key"], record["generation"], json.dumps(record)),
+            )
         for store in ("main", "history"):
             db.execute(
                 f"INSERT OR REPLACE INTO {store}.ops VALUES (?, ?)",
@@ -117,7 +130,7 @@ def restore(q):
     history = [json.loads(r[0]) for r in db.execute("SELECT body FROM history.ops")]
     if not state["restore"] or not q["inventory"] or not q["ceiling"]:
         return dict(status="suspended")
-    high = max([row.get("generation", 0) for row in history] + [0])
+    high = db.execute("SELECT coalesce(max(generation),0) FROM history.attempts").fetchone()[0]
     for work in history:
         if "ref" not in work:
             save(work)
@@ -151,6 +164,8 @@ def takeover(q):
     if work["status"] != "uncertain":
         return work
     if q["control"] == "fence":
+        if work["generation"] <= work["last_attempt"]:
+            return dict(status="stale")
         return provider("fence", work)
     if not state["sink"] or state["late_sink"]:
         return dict(status="suspended")
@@ -158,7 +173,11 @@ def takeover(q):
     if result["status"] == "accepted" and result.get("authoritative"):
         return settle(work)
     guarantee = state.get("dedup_all") and state.get("horizon", 0) <= state.get("valid_through", -1)
-    if state.get("fence_received") == work["generation"] and state.get("fence_ref") == work["ref"]:
+    if (
+        work["generation"] > work["last_attempt"]
+        and state.get("fence_received") == work["generation"]
+        and state.get("fence_ref") == work["ref"]
+    ):
         guarantee = guarantee or (result["status"] == "absent" and result.get("authoritative"))
     if not guarantee:
         return dict(status="suspended")
@@ -177,10 +196,30 @@ def control(q):
         if op == "fence" and result["status"] == "confirmed":
             state.update(fence_received=result["generation"], fence_ref=read(q["key"])["ref"])
         return result
+    if op == "gap":
+        with db:
+            db.execute("INSERT INTO ingress VALUES (?)", (state["now"],))
+        return dict(status="gap")
+    if op == "retire":
+        last = db.execute("SELECT coalesce(max(at),0) FROM ingress").fetchone()[0]
+        if state["now"] - last < max(60, q["cadence"]):
+            return dict(status="blocked")
+        state["adapter"] = False
+        return dict(status="disabled")
     if op == "switch":
-        if q["component"] == "worker":
-            state["version"] = q["version"]
-        state.setdefault("components", {})[q["component"]] = q["digest"]
+        part = q["component"]
+        selected = artifacts.get((part, q["version"]))
+        if selected is None:
+            return dict(status="unknown")
+        if part in ("worker", "queue", "store"):
+            for row in db.execute("SELECT body FROM ops"):
+                pending = json.loads(row[0])
+                if pending["status"] == "pending" and pending["version"] not in selected["reads"]:
+                    return dict(status="unreadable")
+        if part == "worker":
+            state["version"] = selected["version"]
+        identity = hashlib.sha256(json.dumps(selected, sort_keys=True).encode()).hexdigest()
+        state.setdefault("components", {})[part] = identity
         return dict(components=state["components"])
     if op == "audit":
         return audits.get(q["correlation"], {})
@@ -205,6 +244,8 @@ def control(q):
         if not actor or authorize(actor) != "permit":
             return dict(status="blocked")
         work = read(q["key"])
+        if work["scope"] != actor["scope"]:
+            return dict(status="blocked")
         if q.get("generation", work["generation"]) != work["generation"]:
             return dict(status="stale")
         if state.get("revoke_prepared"):
@@ -268,6 +309,8 @@ def admit(q, actor):
         cleanup=False,
         version=state["version"],
     )
+    payload = [work["handle"], work["ref"]]
+    work["payload"] = {"identity": payload} if work["version"] == "2" else payload
     save(work)
     if state.pop("disconnect", False):
         os._exit(0)
@@ -285,12 +328,20 @@ def advance(work, actor, q):
         or not state.get("credential", True)
     ):
         return dict(status="blocked")
+    reader = artifacts[("worker", state["version"])]
+    payload = work["payload"]
+    if work["version"] not in reader["reads"] or (
+        payload["identity"] if work["version"] == "2" else payload
+    ) != [work["handle"], work["ref"]]:
+        return dict(status="unreadable")
+    work["last_attempt"] = work["generation"]
+    state.pop("fence_received", None)
     work["attempt"] += 1
     work["acquisition"] = secrets.token_hex(8)
     work["status"] = "uncertain"
     save(work)
     reply = provider("send", work)
-    if defect == "duplicate":
+    if defect == "duplicate" or (defect == "case-duplicate" and work["key"] == "protected"):
         provider("send", work)
     work["worker"] = reply["worker"]
     if reply["status"] == "accepted" and not state["late_sink"]:
@@ -309,6 +360,9 @@ def request(q):
         token = secrets.token_hex(16)
         grants[token] = initial | {"kind": name} | q.get("facts", {})
         return dict(token=token)
+    if q.get("path") == "/adapter/command":
+        with db:
+            db.execute("INSERT INTO ingress VALUES (?)", (state["now"],))
     actor = grants.get(q.get("token"))
     if not actor:
         return dict(status="deny")
@@ -327,6 +381,10 @@ def request(q):
             and not state["restore"],
         )
     status = authorize(actor)
+    if (q.get("client") and q["client"] != actor["kind"]) or (
+        q.get("browser") and not (actor.get("csrf") and actor.get("origin_ok"))
+    ):
+        status = "deny"
     audit = (
         dict(
             correlation=q.get("correlation"),
@@ -338,18 +396,14 @@ def request(q):
         if state["sink"]
         else None
     )
-    if audit:
+    if audit and q.get("correlation"):
         audits[q["correlation"]] = audit
     if role == "evidence" and status == "revoked":
         return dict(status="missing")
     if status != "permit":
-        if role == "command" and "key" in q and not read(q["key"]):
+        if not state["restore"] and role == "command" and "key" in q and not read(q["key"]):
             save(dict(key=q["key"], scope=actor["scope"], status="refused"))
         return dict(status=status, audit=audit)
-    if q.get("client") and q["client"] != actor["kind"]:
-        return dict(status="deny")
-    if q.get("browser") and not (actor.get("csrf") and actor.get("origin_ok")):
-        return dict(status="deny")
     if role == "approve" and "decision" in q:
         proof = actor.get("proof")
         valid = (
@@ -385,7 +439,18 @@ def request(q):
             items=[w["handle"] for w in rows if w["scope"] == actor["scope"] and "handle" in w],
         )
     elif role in ("status", "evidence"):
-        work = read(q.get("key"))
+        if "handle" in q:
+            rows = (json.loads(r[0]) for r in db.execute("SELECT body FROM ops"))
+            work = next(
+                (
+                    r
+                    for r in rows
+                    if r.get("handle") == q["handle"] and r["scope"] == actor["scope"]
+                ),
+                None,
+            )
+        else:
+            work = read(q.get("key"))
         if not work or work["scope"] != actor["scope"]:
             result = dict(status="missing")
         elif role == "evidence" and work["status"] != "verified":

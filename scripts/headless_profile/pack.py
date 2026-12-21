@@ -61,11 +61,11 @@ def invoke(commands, runner=subprocess.run):
             (directory / "report.json").is_file() and (directory / "scope.json").is_file(),
             "missing-evidence",
         )
-        from .receipts import verify
+        from .receipts import consume
 
         request = parse((directory / "scope.json").read_bytes())
         report = parse((directory / "report.json").read_bytes())
-        verify(request, report)
+        consume(request, report, parse(Path(commands[-1][5]).read_bytes()))
         require(json.loads(result.stdout).get("run") == request["run"], "replayed-evidence")
     return len(commands)
 
@@ -87,6 +87,21 @@ def execute(
         path = released / "scripts" / name
         require(path.resolve() == path and path.is_file(), "missing-release-check")
         files["scripts/" + name] = hashlib.sha256(path.read_bytes()).hexdigest()
+    for dependency in (
+        "contracts/manifest.yaml",
+        "contracts/schemas/xfactory-client-identity-roster.schema.yaml",
+    ):
+        path = released / dependency
+        require(path.resolve() == path and path.is_file(), "missing-release-input")
+        files[dependency] = hashlib.sha256(path.read_bytes()).hexdigest()
+    require(
+        isinstance(withdrawn, (set, frozenset)) and not withdrawn.intersection(files.values()),
+        "withdrawn-release",
+    )
+    if declaration is not None:
+        require(
+            approval.get("release_manifest") == files["contracts/manifest.yaml"], "release-identity"
+        )
     git_files(released, release_commit, files)
     selected = resolve(declaration, required, approval, withdrawn, profile)
     return invoke(recipe(domain, released, profile if selected else None, output))

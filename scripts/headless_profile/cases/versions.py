@@ -1,13 +1,35 @@
 """Synthetic immutable tuple catalog and reversible switch tests."""
 
-import hashlib
 from ..document import require
 
 PARTS = ("client", "api", "worker", "ingress", "queue", "store")
 
 
+# Independently frozen release inventory for the synthetic split.
+CATALOG = {
+    "client-0": "ee7134051be22166e2b7fcf7778ba15a209fc977f5aa6aab429cf4e60f251a28",
+    "client-1": "8a383da2800116eef8af4c705f422ef5b40cddd550a4aec514c6d73b6c9d9155",
+    "client-2": "9e185994326afcb034b588da1573e23fca08380ca8133a8be24855b9bdc69504",
+    "api-0": "59609ebd8674a7ab9f71054af61a84a23dbc0da64b1f9fa37c30756ab1cc8d87",
+    "api-1": "76af9c1debb3d1d294a5d9399021bf620f2cc45e55485981032ac1785fa0e177",
+    "api-2": "5e71403dfa4b822f502561e6d593460393cb6092a59fa8e3f9119b7fb896708b",
+    "worker-0": "1ea44109abe15d037cbed0be3579081ed21e12956020aa0250f9baaf9629f38f",
+    "worker-1": "aa4e4d6afe654a90436ae5792b7d97b120546c08637289f7fb72ab1edd2fcb48",
+    "worker-2": "ad488633604304d6e7caf490078862d524fedc53dc7c05ecef0554624132aed9",
+    "ingress-0": "0a26ac6c583ce36f6d7f6f4d370dbdeb25e34d952a6ef26b1e71e52231a8ff33",
+    "ingress-1": "969bd195c9dd95004704f71dd6e9af68eeedb6af95426ece14a0b553e253ac36",
+    "ingress-2": "f41e85a5aca3074f28a3a2f3e04f0d5a5a2517fcd1c4aa1cbe0d9380874eb054",
+    "queue-0": "cf17b5ce3287d1e513de57968b41586a6d25da9ace6775cdfa57b09ffa26028c",
+    "queue-1": "d1a3ff87157f717dcec3944edcd7212849084d8b5c8304609d97e9ff623b6a5a",
+    "queue-2": "3f87e88e4f766f22446cafaf294889b5c2e2c888c154ad1f1b75486505df8867",
+    "store-0": "0d4a5dad32754647224cb91a3d7c2852b6f7b14e3f34befd50045dc38e781408",
+    "store-1": "4ec98b83891cdbca69eba9f2ace9f613133eee1209226dcb7ccc5a53a8f0e714",
+    "store-2": "bdbcc978b699a46eb821366e60531ae725522db9111e7e810d71c74595af1fb9",
+}
+
+
 def digest(part, version):
-    return hashlib.sha256((part + "-fixture-" + version).encode()).hexdigest()
+    return CATALOG.get(part + "-" + version)
 
 
 def eligible(part, version, identity, withdrawn=()):
@@ -22,7 +44,7 @@ def eligible(part, version, identity, withdrawn=()):
 def switch(s, part, version, current):
     identity = digest(part, version)
     require(eligible(part, version, identity), "incompatible")
-    result = s.app.call(control="switch", component=part, version=version, digest=identity)
+    result = s.app.call(control="switch", component=part, version=version)
     require(result["components"] == current | {part: identity}, "tuple-drift")
     return identity
 
@@ -82,6 +104,8 @@ def c05(s):
 def c06(s):
     switch(s, "worker", "2", {})
     w = s.admit("new")
+    refused = s.app.call(control="switch", component="worker", version="0")
+    require(refused["status"] == "unreadable", "predecessor-reader")
     switch(s, "worker", "1", {})
     s.expect(w["version"] == "2" and s.tick("new")["ref"] == w["ref"], "writer")
     s.expect(not eligible("queue", "3", digest("queue", "3")), "format")

@@ -18,6 +18,7 @@ class Observer:
         self.connections = []
         self.errors = []
         self.closed = False
+        self.stalls = {}
 
     def __enter__(self):
         return self
@@ -29,11 +30,21 @@ class Observer:
         thread.start()
         return child
 
+    def stall(self, ref):
+        self.stalls[ref] = (threading.Event(), threading.Event())
+        return self.stalls[ref]
+
     def _listen(self, server):
         try:
             with server, server.makefile("rb") as stream:
                 for raw in stream:
-                    result = self.handle(json.loads(raw))
+                    request = json.loads(raw)
+                    result = self.handle(request)
+                    if request["op"] == "send" and request["ref"] in self.stalls:
+                        arrived, release = self.stalls[request["ref"]]
+                        arrived.set()
+                        if not release.wait(35):
+                            raise TimeoutError("provider not released")
                     server.sendall(json.dumps(result).encode() + b"\n")
         except Exception as exc:
             self.errors.append(type(exc).__name__)

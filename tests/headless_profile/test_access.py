@@ -31,3 +31,20 @@ def test_active_route(case_id):
         access.run(lane, case_id)
         assert lane.checks and len(lane.checks) == len(access.EXPECTED[case_id])
         assert tuple(lane.checks) == access.EXPECTED[case_id]
+
+
+def test_permit_cannot_hide_a_denial(monkeypatch):
+    from scripts.headless_profile.document import Finding
+
+    with isolated("flat") as lane:
+        original = lane.call
+
+        def divergent(path, *args, **kwargs):
+            result = original(path, *args, **kwargs)
+            if path == "/rpc/command" and result["status"] == "pending":
+                result["status"] = "deny"
+            return result
+
+        monkeypatch.setattr(lane, "call", divergent)
+        with pytest.raises(Finding, match="permit"):
+            access.authority_matrix(lane)

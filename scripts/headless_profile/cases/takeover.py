@@ -91,6 +91,22 @@ def h20(s):
         events = [op for name, op in s.provider.trace if name == ref]
         require(events.index("fence") < events.index("lookup"), "readback")
     s.expect(s.provider.count() == (3, 2), "two-orders")
+    w = failed(s, "repeat", hold=True)
+    ref = w["ref"]
+    gen = claim(s, "repeat")
+    require(recover(s, gen, "fence", "repeat")["status"] == "confirmed", "first-fence")
+    require(s.provider.release(ref)["status"] == "rejected", "first-late-send")
+    s.provider.configure(ref, hold=True)
+    require(recover(s, gen, key="repeat")["status"] == "uncertain", "second-interruption")
+    require(recover(s, gen, key="repeat")["status"] == "suspended", "spent-fence")
+    require(recover(s, gen, "fence", "repeat")["status"] == "stale", "same-generation")
+    newer = claim(s, "repeat")
+    require(recover(s, newer, "fence", "repeat")["status"] == "confirmed", "new-fence")
+    require(s.provider.release(ref)["status"] == "rejected", "second-late-send")
+    s.expect(
+        recover(s, newer, key="repeat")["status"] == "verified" and s.provider.count(ref) == (3, 1),
+        "second-fence",
+    )
 
 
 def h21(s):
@@ -124,7 +140,7 @@ EXPECTED = {
         "accept-first",
         "same",
     ),
-    "H20": ("two-orders",),
+    "H20": ("two-orders", "second-fence"),
     "H21": ("recheck",),
 }
 

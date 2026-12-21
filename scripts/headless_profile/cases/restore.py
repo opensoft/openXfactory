@@ -29,6 +29,8 @@ def h13(s):
     s.tick("silent")
     s.app.call(control="rewind")
     s.reboot()
+    refused = s.admit("silent", token=s.enroll(grant=False))
+    require(refused["status"] == "revoked", "denied-during-restore")
     for field in ("inventory", "ceiling"):
         args = {"inventory": True, "ceiling": True, field: False}
         require(s.app.call(control="restore", **args)["status"] == "suspended", "incomplete")

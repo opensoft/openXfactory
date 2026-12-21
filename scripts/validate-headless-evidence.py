@@ -5,7 +5,8 @@ import json
 from pathlib import Path
 
 from headless_profile.document import parse
-from headless_profile.receipts import verify
+from headless_profile.receipts import consume
+from headless_profile.document import Finding
 
 
 def main():
@@ -15,11 +16,9 @@ def main():
     parser.add_argument("--json", action="store_true", required=True)
     args = parser.parse_args()
     try:
-        result = verify(parse(args.scope.read_bytes()), parse(args.report.read_bytes()))
-        with args.scope.with_suffix(".consumed").open("x") as marker:
-            marker.write("consumed\n")
-    except FileExistsError:
-        print(json.dumps(dict(status="fail", reason="replayed-evidence")))
+        result = consume(parse(args.scope.read_bytes()), parse(args.report.read_bytes()))
+    except Finding as exc:
+        print(json.dumps(dict(status="fail", reason=str(exc))))
         return 1
     except OSError:
         print(json.dumps(dict(status="blocked", reason="missing-evidence")))

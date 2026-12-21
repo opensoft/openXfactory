@@ -7,17 +7,24 @@ from scripts.headless_profile.document import Finding
 
 def example():
     request = r.scope("flat", 41)
-    rows = {k: r.row(k, labels, r.digest(k), 0, 0) for k, labels in r.expected().items()}
+    rows = {
+        k: r.row(k, labels, r.reference(r.challenge(request["run"], k)), *r.expected_counts(k))
+        for k, labels in r.expected().items()
+    }
     controls = {
-        "positive": {"reference": "a" * 64, "submissions": 1, "effects": 1},
+        "positive": {
+            "reference": r.reference(r.challenge(request["run"], "positive")),
+            "submissions": 1,
+            "effects": 1,
+        },
         "negative": {
-            "reference": "c" * 64,
+            "reference": r.reference(r.challenge(request["run"], "negative")),
             "submissions": 2,
             "effects": 2,
             "finding": "duplicate-execution",
         },
     }
-    report = r.report(request, list(rows.values()), controls, "f" * 64)
+    report = r.report(request, list(rows.values()), controls, r.parity_digest(41))
     return r.seal(request, report), report
 
 
@@ -84,4 +91,16 @@ def test_no_fabricated_pass(change):
     else:
         first["setup"] = 0
     with pytest.raises(Finding):
+        r.verify(r.seal(scope, report), report)
+
+
+def test_case_transplant_and_local_duplicate():
+    scope, report = example()
+    other = r.scope("flat", 41)
+    swapped = report | {"run": other["run"]}
+    with pytest.raises(Finding, match="replayed"):
+        r.verify(r.seal(other, swapped), swapped)
+    row = next(x for x in report["receipts"] if x["case"] == "H24")
+    row.update(submissions=2, effects=2)
+    with pytest.raises(Finding, match="counts"):
         r.verify(r.seal(scope, report), report)

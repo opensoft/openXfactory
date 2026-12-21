@@ -1,4 +1,5 @@
 import json
+import shutil
 from pathlib import Path
 import subprocess
 import sys
@@ -60,12 +61,19 @@ def test_positive(tmp_path, model):
     ]
     assert subprocess.run(cmd, capture_output=True).returncode == 0
     assert subprocess.run(cmd, capture_output=True).returncode == 1
+    copied = tmp_path / "moved"
+    shutil.copytree(root, copied)
+    repeated = subprocess.run(
+        [str(v).replace(str(root), str(copied)) for v in cmd], capture_output=True
+    )
+    assert repeated.returncode == 1 and json.loads(repeated.stdout)["reason"] == "replayed-evidence"
 
 
 @pytest.mark.parametrize(
     "defect,error",
     [
         ("duplicate", "duplicate-execution"),
+        ("case-duplicate", "duplicate-execution"),
         ("replay", "replayed-evidence"),
         ("skip", "missing-required-check"),
     ],

@@ -12,7 +12,7 @@ from .provider_double import Observer
 BASE = Path(__file__).resolve().parents[2]
 FIXTURES = BASE / "tests/headless_profile"
 MODELS = ("flat", "nested")
-FAULTS = ("none", "duplicate", "replay", "skip")
+FAULTS = ("none", "duplicate", "replay", "case-duplicate", "skip")
 
 
 def reference(value):
@@ -118,11 +118,15 @@ def isolated(model, defect="none", seed=0):
     )
 
 
-def controls(seed, negative="duplicate"):
+def controls(seed, negative="duplicate", run=None):
     with isolated("flat", seed=seed) as good:
+        if run:
+            good.challenge = reference(run + "-positive")
         positive = good.probe()
     with isolated("flat", negative, seed) as bad:
         try:
+            if run:
+                bad.challenge = reference(run + "-negative")
             bad.probe()
         except Finding as exc:
             if str(exc) != "duplicate-execution" or bad.provider.count() != (2, 2):

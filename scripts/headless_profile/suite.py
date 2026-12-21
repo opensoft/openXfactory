@@ -18,13 +18,13 @@ def compare_languages(seed):
     return eq.compare(seed, cases, eq.exercise(cases))["digest"]
 
 
-def qualify(model, defect, seed):
-    request = records.scope(model, seed)
+def qualify(model, defect, seed, declaration):
+    request = records.scope(model, seed, declaration)
     with isolated(model, defect, seed) as lane:
         lane.probe()
         expected = {r["path"] for c in records.access.inventory()["callers"] for r in c["requests"]}
         require(set(lane.call("/v1/discover")["paths"]) == expected, "missing-required-check")
-    proof = controls(seed)
+    proof = controls(seed, run=request["run"])
     program = [(case, module) for module in records.MODULES for case in module.SCENARIOS]
     expected = records.expected()
     require(len(program) == len(expected), "missing-required-check")
@@ -32,16 +32,25 @@ def qualify(model, defect, seed):
     rows = []
     for case, module in program:
         with isolated(model, defect, seed) as lane:
+            lane.challenge = records.challenge(request["run"], case)
             module.run(lane, case)
             require(lane.checks == expected[case], "skipped-assertion " + case)
             for event in lane.provider.attempts + lane.provider.effects:
                 require(event["challenge"] == lane.challenge, "replayed-evidence")
             counts = lane.provider.count()
+            identities = {(e["ref"], e["handle"]) for e in lane.provider.effects}
+            require(
+                len(identities) == counts[1]
+                and len({x[0] for x in identities}) == counts[1]
+                and len({x[1] for x in identities}) == counts[1],
+                "duplicate-execution",
+            )
+            require(counts == records.expected_counts(case), "invalid-counts " + case)
             opaque = reference(lane.challenge)
         rows.append(records.row(case, lane.checks, opaque, *counts))
     report = records.report(request, rows, proof, compare_languages(seed))
     scope = records.seal(request, report)
-    result = records.verify(scope, report)
+    result = records.verify(scope, report, declaration)
     return scope, report, result
 
 
@@ -66,7 +75,7 @@ def inputs(args):
     published = records.access.profile()
     fields = set(published) - {"pilot", "release"}
     require(all(published[k] == declaration[k] for k in fields), "unsupported-binding")
-    return config
+    return config, declaration
 
 
 def main():
@@ -77,12 +86,13 @@ def main():
     args = parser.parse_args()
     seed = secrets.randbits(31) if args.seed is None else args.seed
     try:
-        config = inputs(args)
+        config, declaration = inputs(args)
         args.output.mkdir(mode=0o700, exist_ok=False)
-        scope, report, result = qualify(config["model"], config["defect"], seed)
+        scope, report, result = qualify(config["model"], config["defect"], seed, declaration)
         for name, payload in (("scope", scope), ("report", report)):
             with (args.output / (name + ".json")).open("x") as stream:
                 json.dump(payload, stream, sort_keys=True)
+        records.issue(scope)
         print(json.dumps(result | {"run": scope["run"]}))
         return 0
     except Finding as failure:

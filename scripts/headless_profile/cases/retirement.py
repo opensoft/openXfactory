@@ -16,10 +16,18 @@ def c10(s):
 
 
 def c11(s):
-    require(ready(120), "retirement-proof")
+    from .access import inventory
+
+    cadence = max(c["cadence_seconds"] for c in inventory()["callers"])
+    s.setting(now=120)
     entry = s.admit("legacy", "/adapter/command")
-    s.tick("legacy")
-    s.setting(adapter=False)
+    require(s.app.call(control="retire", cadence=cadence)["status"] == "blocked", "recent-call")
+    s.setting(now=120 + cadence - 1)
+    s.app.call(control="gap")
+    s.setting(now=120 + cadence)
+    require(s.app.call(control="retire", cadence=cadence)["status"] == "blocked", "observation-gap")
+    s.setting(now=120 + cadence * 2)
+    require(s.app.call(control="retire", cadence=cadence)["status"] == "disabled", "retirement")
     s.expect(s.admit("legacy", "/adapter/command")["status"] == "unknown", "disabled")
     s.setting(adapter=True)
     original = s.admit("legacy", "/adapter/command")

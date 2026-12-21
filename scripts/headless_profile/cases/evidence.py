@@ -19,7 +19,9 @@ def h22(s):
     interrupt(s, "after")
     s.tick("boundary")
     s.reboot()
-    r = s.call("/v1/evidence", s.enroll("reader"), key="boundary")
+    reader = s.enroll("reader")
+    (handle,) = s.call("/v1/operations", reader)["items"]
+    r = s.call("/v1/evidence", reader, handle=handle)
     s.expect(
         r["status"] == "verified" and r["cleanup"] and r["challenge"] == s.challenge, "receipt"
     )
@@ -30,8 +32,22 @@ def h22(s):
 
 def h23(s):
     work = s.admit("unresolved")
+    s.reboot()
     reader = s.enroll("reader")
-    s.expect(s.call("/v1/operations", reader)["items"] == [work["handle"]], "list")
+    (handle,) = s.call("/v1/operations", reader)["items"]
+    s.expect(
+        handle == work["handle"]
+        and s.call("/v1/status", reader, handle=handle)["status"] == "pending",
+        "list",
+    )
+    s.tick("unresolved")
+    receipt = s.call("/v1/evidence", reader, handle=handle)
+    s.expect(
+        receipt["handle"] == handle and receipt["challenge"] == s.challenge and receipt["cleanup"],
+        "recovered",
+    )
+    s.app.call(control="revoke", subject=reader)
+    s.expect(s.call("/v1/evidence", reader, handle=handle) == {"status": "missing"}, "revoked")
     s.expect(s.call("/v1/operations", s.enroll("reader", scope="two"))["items"] == [], "scoped")
 
 
@@ -61,6 +77,8 @@ EXPECTED = {
     ),
     "H23": (
         "list",
+        "recovered",
+        "revoked",
         "scoped",
     ),
     "H24": (

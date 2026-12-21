@@ -13,6 +13,8 @@ def inventory():
 
 def authority_matrix(s):
     expected = parse((DATA / "authority.json").read_bytes())["paths"]
+    verified = s.admit("matrix-read")
+    s.tick("matrix-read")
     rows = []
     for caller in inventory()["callers"]:
         for r in caller["requests"]:
@@ -21,7 +23,11 @@ def authority_matrix(s):
                 token = s.enroll(
                     "job" if r["transport"] == "schedule" else "client", **case["changes"]
                 )
-                result = s.call(r["path"], token, key="|".join(key))
+                key_arg = (
+                    "matrix-read" if r["operation"] in ("status", "evidence") else "|".join(key)
+                )
+                before = s.provider.count()
+                result = s.call(r["path"], token, key=key_arg)
                 audit = s.app.call(control="audit", correlation=s.correlation)
                 require(audit.get("outcome") == case["expected"], "decision " + " ".join(key))
                 require(
@@ -35,6 +41,18 @@ def authority_matrix(s):
                         else case["expected"]
                     )
                     require(result["status"] == public, "divergent-refusal")
+                    require(s.provider.count() == before, "refused-effect")
+                else:
+                    positive = {
+                        "status": "verified",
+                        "evidence": "verified",
+                        "command": "pending",
+                    }.get(r["operation"], "ok")
+                    require(result["status"] == positive, "divergent-permit " + r["path"])
+                    if positive == "verified":
+                        require(
+                            result["handle"] == verified["handle"] and result["cleanup"], "receipt"
+                        )
                 rows.append(key)
     return rows
 
@@ -91,7 +109,7 @@ def a06(s):
 def a07(s):
     rows = authority_matrix(s)
     s.expect(len(rows) == 104 and len(set(rows)) == 104, "matrix")
-    s.expect(s.provider.count() == (0, 0), "refused-effects")
+    s.expect(s.provider.count() == (1, 1), "refused-effects")
 
 
 def a08(s):
