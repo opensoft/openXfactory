@@ -87,7 +87,27 @@ def execute(
         path = released / "scripts" / name
         require(path.resolve() == path and path.is_file(), "missing-release-check")
         files["scripts/" + name] = hashlib.sha256(path.read_bytes()).hexdigest()
+    corpus = "examples/client-identity-roster"
+    released_paths = subprocess.check_output(
+        [
+            "git",
+            "--no-replace-objects",
+            "ls-tree",
+            "-r",
+            "--name-only",
+            release_commit,
+            "--",
+            corpus,
+        ],
+        cwd=released,
+        text=True,
+    ).splitlines()
+    local_paths = {
+        p.relative_to(released).as_posix() for p in (released / corpus).rglob("*") if not p.is_dir()
+    }
+    require(local_paths == set(released_paths) and released_paths, "roster-corpus")
     for dependency in (
+        *released_paths,
         "contracts/manifest.yaml",
         "contracts/schemas/xfactory-client-identity-roster.schema.yaml",
     ):
