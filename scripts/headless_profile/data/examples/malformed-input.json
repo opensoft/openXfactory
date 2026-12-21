@@ -1,0 +1,7 @@
+{
+  "schema_version": 1,
+  "kind": "negative-example",
+  "patch": {
+    "limit": -1
+  }
+}

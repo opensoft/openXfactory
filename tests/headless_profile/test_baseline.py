@@ -38,8 +38,18 @@ def test_approved_bytes_and_decision():
         verify("0" * 40, packet)
     decision = (ROOT / PACKET / "review/ratification.md").read_text()
     record = (FEATURE / "evidence/baseline.md").read_text()
-    for fact in (REV, TREE, DIGEST, "2026-12-21", "Brett Heap", "opt-in profile",
-                 "three pilot plans", "codeXfactory", "opsXfactory", "medXfactory"):
+    for fact in (
+        REV,
+        TREE,
+        DIGEST,
+        "2026-12-21",
+        "Brett Heap",
+        "opt-in profile",
+        "three pilot plans",
+        "codeXfactory",
+        "opsXfactory",
+        "medXfactory",
+    ):
         assert fact in decision and fact in record
     assert "13" in record and "No deployment" in record
     assert "evidence/baseline.md" in (ROOT / "README.md").read_text()

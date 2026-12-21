@@ -1,0 +1,86 @@
+{
+  "schema_version": 1,
+  "kind": "inventory",
+  "domain": "sample",
+  "stage": "pilot",
+  "revision": "cccccccccccccccccccccccccccccccccccccccc",
+  "review": {
+    "owner": "reviewer",
+    "record": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+  },
+  "callers": [
+    {
+      "name": "client",
+      "identity": "client-grant",
+      "principal": "machine",
+      "owner": "user",
+      "cadence_seconds": 60,
+      "requests": [
+        {
+          "transport": "http",
+          "path": "/v1/discover",
+          "operation": "discover",
+          "alias": "item",
+          "version": "1.0.0",
+          "effect": "read",
+          "job": "none"
+        },
+        {
+          "transport": "http",
+          "path": "/v1/list",
+          "operation": "list",
+          "alias": "item",
+          "version": "1.0.0",
+          "effect": "read",
+          "job": "none"
+        },
+        {
+          "transport": "http",
+          "path": "/v1/eligibility",
+          "operation": "eligibility",
+          "alias": "item",
+          "version": "1.0.0",
+          "effect": "read",
+          "job": "none"
+        },
+        {
+          "transport": "http",
+          "path": "/v1/operations",
+          "operation": "operations",
+          "alias": "item",
+          "version": "1.0.0",
+          "effect": "read",
+          "job": "none"
+        },
+        {
+          "transport": "http",
+          "path": "/v1/status",
+          "operation": "status",
+          "alias": "item",
+          "version": "1.0.0",
+          "effect": "read",
+          "job": "none"
+        },
+        {
+          "transport": "http",
+          "path": "/v1/evidence",
+          "operation": "evidence",
+          "alias": "item",
+          "version": "1.0.0",
+          "effect": "read",
+          "job": "none"
+        },
+        {
+          "transport": "http",
+          "path": "/v1/decisions",
+          "operation": "decisions",
+          "alias": "item",
+          "version": "1.0.0",
+          "effect": "read",
+          "job": "none"
+        }
+      ]
+    }
+  ],
+  "jobs": []
+}

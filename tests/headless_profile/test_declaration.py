@@ -15,16 +15,45 @@ def validator():
 def test_closed_declaration_and_binding():
     check = validator()
     fields = check.schema["properties"]
-    assert {"scope", "release", "inventory", "approval", "overlay", "compatibility",
-            "versions", "openapi", "controls", "withdrawals"} <= set(check.schema["required"])
+    assert {
+        "scope",
+        "release",
+        "inventory",
+        "approval",
+        "overlay",
+        "compatibility",
+        "versions",
+        "openapi",
+        "controls",
+        "withdrawals",
+    } <= set(check.schema["required"])
     binding = Draft202012Validator(fields["bindings"]["items"])
-    data = dict(id="read", version="1.0.0", role="list", service="one", audience="a",
-                target="item", independent=True, precondition="current", limit=10,
-                input="reference", example="value", retry=dict(attempts=3, delay=2, budget=6),
-                paths=[dict(path="/items", transport="http")], codes=["ok"])
+    data = dict(
+        id="read",
+        version="1.0.0",
+        role="list",
+        service="one",
+        audience="a",
+        target="item",
+        independent=True,
+        precondition="current",
+        limit=10,
+        input="reference",
+        example="value",
+        retry=dict(attempts=3, delay=2, budget=6),
+        paths=[dict(path="/items", transport="http")],
+        codes=["ok"],
+    )
     binding.validate(data)
-    for bad in [dict(role="other"), dict(limit=0), dict(independent=False),
-                dict(paths=[]), dict(retry={}), dict(extension=1), dict(version="latest")]:
+    for bad in [
+        dict(role="other"),
+        dict(limit=0),
+        dict(independent=False),
+        dict(paths=[]),
+        dict(retry={}),
+        dict(extension=1),
+        dict(version="latest"),
+    ]:
         assert not binding.is_valid(data | bad)
     extension = Draft202012Validator(fields["extensions"]["items"])
     assert not extension.is_valid(dict(name="anything", value={"secret": 1}))

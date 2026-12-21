@@ -1,0 +1,214 @@
+{
+  "schema_version": 1,
+  "kind": "decision-table",
+  "table": "tracking",
+  "edition": 1,
+  "state": {
+    "authorized": "bool",
+    "restore_ready": "bool",
+    "key": [
+      "unknown",
+      "unused",
+      "bound",
+      "expired",
+      "lost"
+    ],
+    "persisted": "bool",
+    "intent": [
+      "same",
+      "changed",
+      "purpose",
+      "revision",
+      "subject",
+      "selection"
+    ],
+    "alias_resolved": "bool",
+    "handle": "bool",
+    "status": [
+      "pending",
+      "lost-ack",
+      "settled",
+      "busy",
+      "unavailable",
+      "refused"
+    ],
+    "verified": "bool",
+    "cleanup": "bool",
+    "settled_age": "nat",
+    "elapsed": "nat",
+    "attempt": "nat"
+  },
+  "policy": {
+    "budget": "positive",
+    "max_attempts": "positive",
+    "delay": "positive",
+    "max_delay": "positive",
+    "retention": "positive"
+  },
+  "nodes": {
+    "access": [
+      "authorized",
+      "eq",
+      true,
+      "restore",
+      "refuse:unauthorized"
+    ],
+    "restore": [
+      "restore_ready",
+      "eq",
+      true,
+      "alias",
+      "stop:restore"
+    ],
+    "alias": [
+      "alias_resolved",
+      "eq",
+      true,
+      "lost",
+      "refuse:unknown-target"
+    ],
+    "lost": [
+      "key",
+      "eq",
+      "lost",
+      "reconcile:scoped-list",
+      "known"
+    ],
+    "known": [
+      "key",
+      "eq",
+      "unknown",
+      "refuse:freshness",
+      "expired"
+    ],
+    "expired": [
+      "key",
+      "eq",
+      "expired",
+      "refuse:expired",
+      "unused"
+    ],
+    "unused": [
+      "key",
+      "eq",
+      "unused",
+      "new",
+      "settled"
+    ],
+    "new": [
+      "persisted",
+      "eq",
+      true,
+      "new-status",
+      "stop:persist-key"
+    ],
+    "new-status": [
+      "status",
+      "eq",
+      "lost-ack",
+      "intent",
+      "stop:unused"
+    ],
+    "settled": [
+      "status",
+      "eq",
+      "settled",
+      "retention",
+      "intent"
+    ],
+    "retention": [
+      "settled_age",
+      "lt",
+      "$retention",
+      "intent",
+      "refuse:expired"
+    ],
+    "intent": [
+      "intent",
+      "eq",
+      "same",
+      "terminal",
+      "refuse:conflict"
+    ],
+    "terminal": [
+      "status",
+      "eq",
+      "refused",
+      "stop:terminal",
+      "finished"
+    ],
+    "finished": [
+      "status",
+      "eq",
+      "settled",
+      "proof",
+      "attempts"
+    ],
+    "proof": [
+      "verified",
+      "eq",
+      true,
+      "cleanup",
+      "reconcile:evidence"
+    ],
+    "cleanup": [
+      "cleanup",
+      "eq",
+      true,
+      "stop:verified",
+      "reconcile:cleanup"
+    ],
+    "attempts": [
+      "attempt",
+      "lt",
+      "$max_attempts",
+      "delay",
+      "stop:attempts"
+    ],
+    "delay": [
+      "delay",
+      "le",
+      "$max_delay",
+      "budget",
+      "stop:delay"
+    ],
+    "budget": [
+      "delay",
+      "fits",
+      [
+        "elapsed",
+        "budget"
+      ],
+      "outage",
+      "stop:budget"
+    ],
+    "outage": [
+      "status",
+      "eq",
+      "unavailable",
+      "reconcile:unavailable",
+      "retry"
+    ],
+    "retry": [
+      "status",
+      "eq",
+      "lost-ack",
+      "saved",
+      "handle"
+    ],
+    "saved": [
+      "persisted",
+      "eq",
+      true,
+      "retry:original-key",
+      "reconcile:scoped-list"
+    ],
+    "handle": [
+      "handle",
+      "eq",
+      true,
+      "poll:original-handle",
+      "reconcile:scoped-list"
+    ]
+  }
+}
