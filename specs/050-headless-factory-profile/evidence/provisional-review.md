@@ -11,9 +11,9 @@ read of the realized commit on main and a clean installation at that pin.
 ## Candidate custody
 
 The [job-side verifier](../../../scripts/headless_profile/pins.py) enumerates
-56 inputs at source commit `94ac2cb1c69b341e6a4b21999d23c01868c94ee2`.
+56 inputs at source commit `87843049d9ba8b3bf616a53a654653b55d3eedaa`.
 Two builds of the sorted path-to-SHA-256 map produced the same manifest digest
-`e6a436298992628899675eabdd8d287848ce3c0385c8d823418d186294739a89`.
+`c72c4291a12fb1207c6e2720b6f9b70d95ad41c6d55db5a3a55d1f8bb809d616`.
 The file inventory includes the two interpreters, decision tables, schemas,
 vectors, commands, provider observer, starter and synthetic target controls.
 The outer approval binds the source commit and manifest digest separately.
@@ -35,6 +35,7 @@ domain or real credential is involved.
 | Prior receipt or copied proof | Reject `replayed-evidence` or a replayed case or control reference |
 | Omitted path | Reject `missing-required-check` before a result can be issued |
 | Skipped or missing receipt | Reject the case even if all other cases pass |
+| Late worker reply | Release the original reply after the next generation has verified the effect. The old write must fail and the successor’s receipt must survive another restart |
 | Interrupted second send | Refuse reuse of a spent fence. Fence above the replacement generation before a further send |
 | Partial restore | Reject missing generation or operation history. A refused retry cannot overwrite a silent caller’s accepted work |
 | Packaging | Exercise the original four commands, opt in to a separate verified fifth and return to the original four. Reject removing a still-required declaration |
@@ -48,8 +49,9 @@ checks and explicit source and environment binding. Additional regressions cover
 revoked retries during restore, a second interrupted send, recovery by handle,
 a held provider reply during unrelated work, immutable fixture versions, cadence
 after ingress gaps, withdrawal checks and copied reports. The pinned release
-rehearsal includes the full roster probe corpus. The panel reviewed the earlier
-candidate. Subsequent fixes require validation on the candidate named above.
+rehearsal includes the full roster probe corpus. Follow-up review reproduced a
+late write after takeover. H14 failed before the fix. The target now compares
+the durable attempt under the same write lock as the journal and history update.
 
 ## Reproduction and limits
 
