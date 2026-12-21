@@ -17,7 +17,10 @@ SCRIPTS = (
 HARNESS = "tests/headless_profile/harness.py"
 FIXTURE = "tests/headless_profile/fixtures/isolated/"
 FIXTURE_FILES = ("flat.json", "nested.json", "duplicate.json", "target.py")
-TEMPLATES = ()
+TEMPLATES = (
+    "templates/headless-profile/profile.md",
+    "templates/headless-profile/target.example.json",
+)
 
 
 def hash_manifest(manifest):

@@ -49,6 +49,8 @@ ACTIVE = {
     "provider_double.py": "double",
     "receipts.py": "validator",
     "pins.py": "validator",
+    "pack.py": "validator",
+    "suite.py": "driver",
     **{
         "cases/" + name + ".py": "driver"
         for name in (
