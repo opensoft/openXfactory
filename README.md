@@ -88,6 +88,10 @@ Core domain-neutral docs:
   · [Governance handoff](openspec/changes/standardize-headless-api-first-factories/tasks.md)
   · [Decision request](openspec/changes/standardize-headless-api-first-factories/review/decision-request.md)
   · [Ratification at 990ef6ef9](openspec/changes/standardize-headless-api-first-factories/review/ratification.md)
+  · [Feature 050](specs/050-headless-factory-profile/spec.md) · [Clarifications](specs/050-headless-factory-profile/clarify-questions.md) · [Implementation plan](specs/050-headless-factory-profile/plan.md)
+  · [Research](specs/050-headless-factory-profile/research.md) · [Data model](specs/050-headless-factory-profile/data-model.md) · [Component contract](specs/050-headless-factory-profile/contracts/profile.md)
+  · [Conformance and pilot evidence](specs/050-headless-factory-profile/contracts/conformance.md) · [Tasks](specs/050-headless-factory-profile/tasks.md) · [Scenario map](specs/050-headless-factory-profile/traceability.md)
+  · [Quickstart](specs/050-headless-factory-profile/quickstart.md) · [Requirements checklist](specs/050-headless-factory-profile/checklists/requirements.md)
 
 - [Remote lifecycle physical accounting proposal (draft)](openspec/changes/bound-remote-lifecycle-accounting/proposal.md): [design](openspec/changes/bound-remote-lifecycle-accounting/design.md), [requirements](openspec/changes/bound-remote-lifecycle-accounting/specs/remote-lifecycle-accounting/spec.md), [policy and call inventory](openspec/changes/bound-remote-lifecycle-accounting/supporting-docs/call-inventory.md), [source-only handoff](openspec/changes/bound-remote-lifecycle-accounting/tasks.md). Exact paired acceptance is pending.
 
