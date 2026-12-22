@@ -95,6 +95,7 @@ Core domain-neutral docs:
   · [Approved baseline](specs/050-headless-factory-profile/evidence/baseline.md) · [Ownership](specs/050-headless-factory-profile/evidence/ownership.md)
   · [Offline profile verification](specs/050-headless-factory-profile/evidence/offline.md)
   · [Provisional review](specs/050-headless-factory-profile/evidence/provisional-review.md)
+  · [Landed profile and rollback verification](specs/050-headless-factory-profile/evidence/provisional-release.md)
 
 - [Remote lifecycle physical accounting proposal (draft)](openspec/changes/bound-remote-lifecycle-accounting/proposal.md): [design](openspec/changes/bound-remote-lifecycle-accounting/design.md), [requirements](openspec/changes/bound-remote-lifecycle-accounting/specs/remote-lifecycle-accounting/spec.md), [policy and call inventory](openspec/changes/bound-remote-lifecycle-accounting/supporting-docs/call-inventory.md), [source-only handoff](openspec/changes/bound-remote-lifecycle-accounting/tasks.md). Exact paired acceptance is pending.
 
