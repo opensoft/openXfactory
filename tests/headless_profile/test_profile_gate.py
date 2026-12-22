@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[2]
 DATA = ROOT / "scripts/headless_profile/data"
 PREFIX = "tests.headless_profile."
 DEFERRED = {"K02", "K03", "K06", "K09", "K10"}
-TESTS_DIGEST = "1bb0ba6745c59372c55083b7dd039bf74272b93cd1e6ddf1cf9c9b6803221268"
+TESTS_DIGEST = "ffdd9352f7a26890aabc2c56e29d0e887e259a71536864bc14b4c8fabf3bf9ec"
 
 
 def guard(condition, reason):
