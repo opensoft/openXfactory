@@ -1,0 +1,7 @@
+{
+  "schema_version": 1,
+  "kind": "negative-example",
+  "patch": {
+    "role": "magic"
+  }
+}

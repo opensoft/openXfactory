@@ -1,0 +1,158 @@
+{
+  "schema_version": 1,
+  "kind": "inventory",
+  "domain": "sample",
+  "stage": "pilot",
+  "revision": "cccccccccccccccccccccccccccccccccccccccc",
+  "review": {
+    "owner": "reviewer",
+    "record": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+  },
+  "callers": [
+    {
+      "name": "client",
+      "identity": "client-grant",
+      "principal": "machine",
+      "owner": "user",
+      "cadence_seconds": 60,
+      "requests": [
+        {
+          "transport": "http",
+          "path": "/v1/discover",
+          "operation": "discover",
+          "alias": "item",
+          "version": "1.0.0",
+          "effect": "read",
+          "job": "none"
+        },
+        {
+          "transport": "http",
+          "path": "/v1/list",
+          "operation": "list",
+          "alias": "item",
+          "version": "1.0.0",
+          "effect": "read",
+          "job": "none"
+        },
+        {
+          "transport": "http",
+          "path": "/v1/eligibility",
+          "operation": "eligibility",
+          "alias": "item",
+          "version": "1.0.0",
+          "effect": "read",
+          "job": "none"
+        },
+        {
+          "transport": "http",
+          "path": "/v1/operations",
+          "operation": "operations",
+          "alias": "item",
+          "version": "1.0.0",
+          "effect": "read",
+          "job": "none"
+        },
+        {
+          "transport": "http",
+          "path": "/v1/status",
+          "operation": "status",
+          "alias": "item",
+          "version": "1.0.0",
+          "effect": "read",
+          "job": "none"
+        },
+        {
+          "transport": "http",
+          "path": "/v1/evidence",
+          "operation": "evidence",
+          "alias": "item",
+          "version": "1.0.0",
+          "effect": "read",
+          "job": "none"
+        },
+        {
+          "transport": "http",
+          "path": "/v1/decisions",
+          "operation": "decisions",
+          "alias": "item",
+          "version": "1.0.0",
+          "effect": "read",
+          "job": "none"
+        },
+        {
+          "transport": "http",
+          "path": "/v1/command",
+          "operation": "command",
+          "alias": "item",
+          "version": "1.0.0",
+          "effect": "durable",
+          "job": "none"
+        },
+        {
+          "transport": "adapter",
+          "path": "/adapter/command",
+          "operation": "command",
+          "alias": "alias",
+          "version": "1.0.0",
+          "effect": "durable",
+          "job": "none"
+        },
+        {
+          "transport": "rpc",
+          "path": "/rpc/command",
+          "operation": "command",
+          "alias": "item",
+          "version": "1.0.0",
+          "effect": "durable",
+          "job": "none"
+        },
+        {
+          "transport": "http",
+          "path": "/v1/approve",
+          "operation": "approve",
+          "alias": "item",
+          "version": "1.0.0",
+          "effect": "decision",
+          "job": "none"
+        },
+        {
+          "transport": "http",
+          "path": "/v1/revoke",
+          "operation": "revoke",
+          "alias": "item",
+          "version": "1.0.0",
+          "effect": "decision",
+          "job": "none"
+        }
+      ]
+    },
+    {
+      "name": "scheduler",
+      "owner": "owner",
+      "identity": "job-grant",
+      "principal": "machine",
+      "cadence_seconds": 60,
+      "requests": [
+        {
+          "transport": "schedule",
+          "path": "/schedule/command",
+          "operation": "command",
+          "alias": "item",
+          "version": "1.0.0",
+          "effect": "durable",
+          "job": "job"
+        }
+      ]
+    }
+  ],
+  "jobs": [
+    {
+      "id": "job",
+      "owner": "owner",
+      "grant": "job-grant",
+      "occurrence": "period",
+      "missed": "skip",
+      "deadline_seconds": 30
+    }
+  ]
+}

@@ -834,6 +834,9 @@ jobs:
           COVERAGE_FILE: ${{ github.workspace }}/openxFactory/.coverage-reports/.coverage
           PINNED_CORE_CHECKOUT: ${{ github.workspace }}/.merge-master-core
 
+      - name: Require every provisional headless case and both interpreter results
+        run: python3 tests/headless_profile/test_profile_gate.py pytest-report.xml
+
       # THE PINNED TRIPLE, read from the JUnit XML attributes, PLUS the named
       # freshness verdict read from the report's own `<testcase>`. See the
       # header, and `FRESHNESS_CLASSNAME` below for why the second exists.

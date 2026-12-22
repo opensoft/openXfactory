@@ -1,0 +1,462 @@
+{
+  "schema_version": 1,
+  "kind": "profile",
+  "domain": "sample",
+  "edition": 1,
+  "inventory": "0308933848fedae3d984360767bbcb53c641b4dae00e0b12b0cf5b8be2839e67",
+  "scope": {
+    "installation": "one",
+    "stack": "unit",
+    "layer": "domain",
+    "tenant": "tenant",
+    "subject": "item",
+    "purpose": "review"
+  },
+  "environments": [
+    "offline"
+  ],
+  "approval": {
+    "owner": "reviewer",
+    "record": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+  },
+  "release": {
+    "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "manifest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+    "approval": {
+      "owner": "reviewer",
+      "record": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    },
+    "tag": "1.0.0"
+  },
+  "pilot": {
+    "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "manifest": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "approval": {
+      "owner": "reviewer",
+      "record": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    }
+  },
+  "source": "pilot",
+  "withdrawals": "0000000000000000000000000000000000000000000000000000000000000000",
+  "mode": "read-only",
+  "versions": [
+    "1.0.0"
+  ],
+  "bindings": [
+    {
+      "id": "discover",
+      "version": "1.0.0",
+      "role": "discover",
+      "service": "reader",
+      "audience": "local",
+      "target": "item",
+      "independent": true,
+      "precondition": "current",
+      "limit": 32,
+      "example": "sample",
+      "input": "reference",
+      "retry": {
+        "attempts": 3,
+        "delay": 2,
+        "budget": 12
+      },
+      "paths": [
+        {
+          "transport": "http",
+          "path": "/v1/discover"
+        }
+      ],
+      "codes": [
+        "local-ok",
+        "local-deny",
+        "local-conflict",
+        "local-busy",
+        "local-expired",
+        "local-unavailable",
+        "local-missing",
+        "local-stale",
+        "local-pending"
+      ]
+    },
+    {
+      "id": "list",
+      "version": "1.0.0",
+      "role": "list",
+      "service": "reader",
+      "audience": "local",
+      "target": "item",
+      "independent": true,
+      "precondition": "current",
+      "limit": 32,
+      "example": "sample",
+      "input": "reference",
+      "retry": {
+        "attempts": 3,
+        "delay": 2,
+        "budget": 12
+      },
+      "paths": [
+        {
+          "transport": "http",
+          "path": "/v1/list"
+        }
+      ],
+      "codes": [
+        "local-ok",
+        "local-deny",
+        "local-conflict",
+        "local-busy",
+        "local-expired",
+        "local-unavailable",
+        "local-missing",
+        "local-stale",
+        "local-pending"
+      ]
+    },
+    {
+      "id": "eligibility",
+      "version": "1.0.0",
+      "role": "eligibility",
+      "service": "reader",
+      "audience": "local",
+      "target": "item",
+      "independent": true,
+      "precondition": "current",
+      "limit": 32,
+      "example": "sample",
+      "input": "reference",
+      "retry": {
+        "attempts": 3,
+        "delay": 2,
+        "budget": 12
+      },
+      "paths": [
+        {
+          "transport": "http",
+          "path": "/v1/eligibility"
+        }
+      ],
+      "codes": [
+        "local-ok",
+        "local-deny",
+        "local-conflict",
+        "local-busy",
+        "local-expired",
+        "local-unavailable",
+        "local-missing",
+        "local-stale",
+        "local-pending"
+      ]
+    },
+    {
+      "id": "operations",
+      "version": "1.0.0",
+      "role": "operations",
+      "service": "reader",
+      "audience": "local",
+      "target": "item",
+      "independent": true,
+      "precondition": "current",
+      "limit": 32,
+      "example": "sample",
+      "input": "reference",
+      "retry": {
+        "attempts": 3,
+        "delay": 2,
+        "budget": 12
+      },
+      "paths": [
+        {
+          "transport": "http",
+          "path": "/v1/operations"
+        }
+      ],
+      "codes": [
+        "local-ok",
+        "local-deny",
+        "local-conflict",
+        "local-busy",
+        "local-expired",
+        "local-unavailable",
+        "local-missing",
+        "local-stale",
+        "local-pending"
+      ]
+    },
+    {
+      "id": "status",
+      "version": "1.0.0",
+      "role": "status",
+      "service": "reader",
+      "audience": "local",
+      "target": "item",
+      "independent": true,
+      "precondition": "current",
+      "limit": 32,
+      "example": "sample",
+      "input": "reference",
+      "retry": {
+        "attempts": 3,
+        "delay": 2,
+        "budget": 12
+      },
+      "paths": [
+        {
+          "transport": "http",
+          "path": "/v1/status"
+        }
+      ],
+      "codes": [
+        "local-ok",
+        "local-deny",
+        "local-conflict",
+        "local-busy",
+        "local-expired",
+        "local-unavailable",
+        "local-missing",
+        "local-stale",
+        "local-pending"
+      ]
+    },
+    {
+      "id": "evidence",
+      "version": "1.0.0",
+      "role": "evidence",
+      "service": "reader",
+      "audience": "local",
+      "target": "item",
+      "independent": true,
+      "precondition": "current",
+      "limit": 32,
+      "example": "sample",
+      "input": "reference",
+      "retry": {
+        "attempts": 3,
+        "delay": 2,
+        "budget": 12
+      },
+      "paths": [
+        {
+          "transport": "http",
+          "path": "/v1/evidence"
+        }
+      ],
+      "codes": [
+        "local-ok",
+        "local-deny",
+        "local-conflict",
+        "local-busy",
+        "local-expired",
+        "local-unavailable",
+        "local-missing",
+        "local-stale",
+        "local-pending"
+      ]
+    },
+    {
+      "id": "decisions",
+      "version": "1.0.0",
+      "role": "decisions",
+      "service": "reader",
+      "audience": "local",
+      "target": "item",
+      "independent": true,
+      "precondition": "current",
+      "limit": 32,
+      "example": "sample",
+      "input": "reference",
+      "retry": {
+        "attempts": 3,
+        "delay": 2,
+        "budget": 12
+      },
+      "paths": [
+        {
+          "transport": "http",
+          "path": "/v1/decisions"
+        }
+      ],
+      "codes": [
+        "local-ok",
+        "local-deny",
+        "local-conflict",
+        "local-busy",
+        "local-expired",
+        "local-unavailable",
+        "local-missing",
+        "local-stale",
+        "local-pending"
+      ]
+    }
+  ],
+  "openapi": [
+    {
+      "operation": "discover",
+      "version": "1.0.0",
+      "method": "GET",
+      "path": "/v1/discover",
+      "input": "reference",
+      "example": "sample"
+    },
+    {
+      "operation": "list",
+      "version": "1.0.0",
+      "method": "GET",
+      "path": "/v1/list",
+      "input": "reference",
+      "example": "sample"
+    },
+    {
+      "operation": "eligibility",
+      "version": "1.0.0",
+      "method": "GET",
+      "path": "/v1/eligibility",
+      "input": "reference",
+      "example": "sample"
+    },
+    {
+      "operation": "operations",
+      "version": "1.0.0",
+      "method": "GET",
+      "path": "/v1/operations",
+      "input": "reference",
+      "example": "sample"
+    },
+    {
+      "operation": "status",
+      "version": "1.0.0",
+      "method": "GET",
+      "path": "/v1/status",
+      "input": "reference",
+      "example": "sample"
+    },
+    {
+      "operation": "evidence",
+      "version": "1.0.0",
+      "method": "GET",
+      "path": "/v1/evidence",
+      "input": "reference",
+      "example": "sample"
+    },
+    {
+      "operation": "decisions",
+      "version": "1.0.0",
+      "method": "GET",
+      "path": "/v1/decisions",
+      "input": "reference",
+      "example": "sample"
+    }
+  ],
+  "outcomes": [
+    {
+      "code": "local-ok",
+      "result": "ok"
+    },
+    {
+      "code": "local-deny",
+      "result": "deny"
+    },
+    {
+      "code": "local-conflict",
+      "result": "conflict"
+    },
+    {
+      "code": "local-busy",
+      "result": "busy"
+    },
+    {
+      "code": "local-expired",
+      "result": "expired"
+    },
+    {
+      "code": "local-unavailable",
+      "result": "unavailable"
+    },
+    {
+      "code": "local-missing",
+      "result": "missing"
+    },
+    {
+      "code": "local-stale",
+      "result": "stale"
+    },
+    {
+      "code": "local-pending",
+      "result": "pending"
+    }
+  ],
+  "overlay": {
+    "human_only": true,
+    "verified_completion": true,
+    "current_authority": true,
+    "retain_unsettled": true,
+    "safe_replay": true,
+    "max_attempts": 3
+  },
+  "extensions": [
+    {
+      "name": "detail",
+      "version": 1,
+      "type": "reference",
+      "value": "sample"
+    }
+  ],
+  "compatibility": {
+    "schema_version": 1,
+    "kind": "compatibility",
+    "candidate": {
+      "client": {
+        "version": "1.0.0",
+        "digest": "0000000000000000000000000000000000000000000000000000000000000000"
+      },
+      "api": {
+        "version": "1.0.0",
+        "digest": "1111111111111111111111111111111111111111111111111111111111111111"
+      },
+      "worker": {
+        "version": "1.0.0",
+        "digest": "2222222222222222222222222222222222222222222222222222222222222222"
+      },
+      "ingress": {
+        "version": "1.0.0",
+        "digest": "3333333333333333333333333333333333333333333333333333333333333333"
+      },
+      "queue": {
+        "version": "1.0.0",
+        "digest": "4444444444444444444444444444444444444444444444444444444444444444"
+      },
+      "store": {
+        "version": "1.0.0",
+        "digest": "5555555555555555555555555555555555555555555555555555555555555555"
+      }
+    },
+    "history": {
+      "type": "first",
+      "empty_proof": "0000000000000000000000000000000000000000000000000000000000000000",
+      "withdrawal_rehearsal": "0000000000000000000000000000000000000000000000000000000000000000",
+      "cross_version": "pending"
+    },
+    "withdrawals": "0000000000000000000000000000000000000000000000000000000000000000",
+    "pending_work": "0000000000000000000000000000000000000000000000000000000000000000",
+    "ingress": {
+      "start": 1,
+      "end": 121,
+      "longest_cadence": 60,
+      "unknown_calls": 0,
+      "gaps": 0,
+      "calls": 0,
+      "coverage": "0000000000000000000000000000000000000000000000000000000000000000",
+      "owner": "owner",
+      "restoration": "0000000000000000000000000000000000000000000000000000000000000000"
+    }
+  },
+  "controls": {
+    "decision_sink": true,
+    "authorization": "current",
+    "browser_protection": true,
+    "machine_grants": "distinct",
+    "filter": "before-disclosure",
+    "worker_admission": true,
+    "parked_decisions": "human-proof"
+  }
+}

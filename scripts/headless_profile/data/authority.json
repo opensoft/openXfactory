@@ -1,0 +1,230 @@
+{
+  "schema_version": 1,
+  "kind": "authorization-vectors",
+  "paths": {
+    "http": [
+      {
+        "case": "permit",
+        "changes": {},
+        "expected": "permit"
+      },
+      {
+        "case": "deny",
+        "changes": {
+          "actor": false
+        },
+        "expected": "deny"
+      },
+      {
+        "case": "missing-approval",
+        "changes": {
+          "approval": null
+        },
+        "expected": "missing-approval"
+      },
+      {
+        "case": "revoked",
+        "changes": {
+          "grant": false
+        },
+        "expected": "revoked"
+      },
+      {
+        "case": "stale",
+        "changes": {
+          "revision": 4
+        },
+        "expected": "stale"
+      },
+      {
+        "case": "job",
+        "changes": {
+          "job": false
+        },
+        "expected": "deny"
+      },
+      {
+        "case": "purpose",
+        "changes": {
+          "purpose": false
+        },
+        "expected": "deny"
+      },
+      {
+        "case": "intent",
+        "changes": {
+          "intent": "changed"
+        },
+        "expected": "missing-approval"
+      }
+    ],
+    "rpc": [
+      {
+        "case": "permit",
+        "changes": {},
+        "expected": "permit"
+      },
+      {
+        "case": "deny",
+        "changes": {
+          "actor": false
+        },
+        "expected": "deny"
+      },
+      {
+        "case": "missing-approval",
+        "changes": {
+          "approval": null
+        },
+        "expected": "missing-approval"
+      },
+      {
+        "case": "revoked",
+        "changes": {
+          "grant": false
+        },
+        "expected": "revoked"
+      },
+      {
+        "case": "stale",
+        "changes": {
+          "revision": 4
+        },
+        "expected": "stale"
+      },
+      {
+        "case": "job",
+        "changes": {
+          "job": false
+        },
+        "expected": "deny"
+      },
+      {
+        "case": "purpose",
+        "changes": {
+          "purpose": false
+        },
+        "expected": "deny"
+      },
+      {
+        "case": "intent",
+        "changes": {
+          "intent": "changed"
+        },
+        "expected": "missing-approval"
+      }
+    ],
+    "adapter": [
+      {
+        "case": "permit",
+        "changes": {},
+        "expected": "permit"
+      },
+      {
+        "case": "deny",
+        "changes": {
+          "actor": false
+        },
+        "expected": "deny"
+      },
+      {
+        "case": "missing-approval",
+        "changes": {
+          "approval": null
+        },
+        "expected": "missing-approval"
+      },
+      {
+        "case": "revoked",
+        "changes": {
+          "grant": false
+        },
+        "expected": "revoked"
+      },
+      {
+        "case": "stale",
+        "changes": {
+          "revision": 4
+        },
+        "expected": "stale"
+      },
+      {
+        "case": "job",
+        "changes": {
+          "job": false
+        },
+        "expected": "deny"
+      },
+      {
+        "case": "purpose",
+        "changes": {
+          "purpose": false
+        },
+        "expected": "deny"
+      },
+      {
+        "case": "intent",
+        "changes": {
+          "intent": "changed"
+        },
+        "expected": "missing-approval"
+      }
+    ],
+    "schedule": [
+      {
+        "case": "permit",
+        "changes": {},
+        "expected": "permit"
+      },
+      {
+        "case": "deny",
+        "changes": {
+          "actor": false
+        },
+        "expected": "deny"
+      },
+      {
+        "case": "missing-approval",
+        "changes": {
+          "approval": null
+        },
+        "expected": "missing-approval"
+      },
+      {
+        "case": "revoked",
+        "changes": {
+          "grant": false
+        },
+        "expected": "revoked"
+      },
+      {
+        "case": "stale",
+        "changes": {
+          "revision": 4
+        },
+        "expected": "stale"
+      },
+      {
+        "case": "job",
+        "changes": {
+          "job": false
+        },
+        "expected": "deny"
+      },
+      {
+        "case": "purpose",
+        "changes": {
+          "purpose": false
+        },
+        "expected": "deny"
+      },
+      {
+        "case": "intent",
+        "changes": {
+          "intent": "changed"
+        },
+        "expected": "missing-approval"
+      }
+    ]
+  }
+}

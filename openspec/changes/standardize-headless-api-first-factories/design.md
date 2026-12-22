@@ -1,6 +1,7 @@
 # Headless factory architecture and adoption
 
-Status: draft
+Status: ratified
+Ratified by: standardize-headless-api-first-factories
 
 ## Context
 

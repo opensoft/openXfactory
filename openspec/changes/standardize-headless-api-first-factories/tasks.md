@@ -1,9 +1,9 @@
 # Governance and implementation handoff
 
-Status: draft
+Status: ratified
+Ratified by: standardize-headless-api-first-factories
 
-One upstream Speckit feature will own the executable implementation list after
-ratification. These are review, handoff and evidence gates for the
+The [owner decision](review/ratification.md) authorizes one upstream Speckit feature. These are review, handoff and evidence gates for the
 [proposal](proposal.md) and [migration plan](design.md#phased-migration-plan).
 Domain changes and the later mandatory release require their own decisions.
 No downstream completion is implied by closing this upstream change.
@@ -13,11 +13,11 @@ No downstream completion is implied by closing this upstream change.
 - [x] 1.1 Review DTN-027 against the three pinned source observations, confirm each at its pinned commit and record any later evidence that changes readiness. Verify the register identifies the neutral boundary, owners and domain exclusions.
 - [x] 1.2 Review all five deltas against existing job, workflow, authority, credential, release and conformance requirements, including conformance pack membership and parked-decision delivery. Record the disposition of any overlap and verify strict validation.
 - [x] 1.3 Record the [revision request](review/revision-request-2026-12-20.md) against the original draft and its [disposition](review/decision-request.md) against the revised packet. This step closes the revision request only.
-- [ ] 1.4 Obtain Brett Heap’s explicit ratification of the exact revised packet before implementation. Record each referenced revision or digest, the component scope and the opt-in profile and three pilot plans only. Validation, elapsed time and the prior revision request confer no approval.
+- [x] 1.4 Record [Brett Heap’s explicit ratification](review/ratification.md) at `990ef6ef9` of the opt-in profile and three pilot plans only, with the component scope and all referenced revisions or digests.
 
 ## 2. Upstream realization
 
-- [ ] 2.1 After ratification, link exactly one upstream Speckit feature in both directions. Verify its traceability covers every requirement and every positive and negative scenario without duplicating implementation tasks here.
+- [x] 2.1 Link [upstream feature 050](../../../specs/050-headless-factory-profile/spec.md), its [implementation plan](../../../specs/050-headless-factory-profile/plan.md), [68 tasks](../../../specs/050-headless-factory-profile/tasks.md) and [traceability](../../../specs/050-headless-factory-profile/traceability.md) for all 15 requirements and 78 scenarios. Domain owners retain their own adoption work.
 - [ ] 2.2 Require the feature to demonstrate the contract validator and the tracking and recovery decision tables on neutral fixtures. Verify reproducible artifacts, Node and Python interpreters that share only the tables, and identical required outcomes.
 - [ ] 2.3 Verify the pinned profile gate and starter templates on clean, upgrading and deliberately nonconforming synthetic domains. Check prior-pin behavior, opt-in failures, required-edition enforcement, separate pilot and released pins, missing or mismatched digests, an unauthorized or overdue hold, a missing edition review, missing required operating evidence, and a second scaffold run that preserves local overlays.
 - [ ] 2.4 Review fault and reversal evidence for UI removal, disconnection, identity revocation, uncertain effects, stale ownership, a stalled owner resuming after takeover, alias retries, expired keys, store restore, peer incompatibility, quiet consumers and restoration with original history. Verify that the driver issued every request itself, that replayed observations and the seeded-defect run fail, and that missing or skipped required checks cannot pass. Include an approved fixture-only scope, lost acknowledgements across expiry, generation-only providers, restoration without complete history, stalled unrelated jobs, first releases and withdrawn rollback targets.

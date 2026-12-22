@@ -4034,6 +4034,8 @@ non-empty; Domain Hermes review resolves each row (add-domain-ontology-layer).
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("target", type=Path, help="Path to the target domain factory repo")
+    parser.add_argument("--headless-profile", action="store_true",
+                        help="Add only the opt-in profile examples and retain existing files")
     parser.add_argument("--domain-id")
     parser.add_argument("--product-name")
     parser.add_argument("--display-name")
@@ -4069,9 +4071,38 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
+def add_headless_examples(target: Path, dry_run: bool) -> int:
+    folder = target / "headless"
+    if folder.is_symlink() or (folder.exists() and not folder.is_dir()):
+        print("ERROR invalid headless directory", file=sys.stderr)
+        return 2
+    root = Path(__file__).resolve().parents[1]
+    templates_dir = root / "templates/headless-profile"
+    examples = root / "scripts/headless_profile/data/examples"
+    sources = {
+        "profile.md": templates_dir / "profile.md",
+        "target.example.json": templates_dir / "target.example.json",
+        "inventory.example.json": examples / "durable-inventory.json",
+        "declaration.example.json": examples / "durable.json",
+    }
+    for name, source in sources.items():
+        dest = folder / name
+        if dest.exists() or dest.is_symlink():
+            print(f"keep {name}")
+            continue
+        print(f"add {name}")
+        if not dry_run:
+            folder.mkdir(parents=True, exist_ok=True)
+            with dest.open("xb") as stream:
+                stream.write(source.read_bytes())
+    return 0
+
+
 def main() -> int:
     args = parse_args()
     target = args.target.resolve()
+    if args.headless_profile:
+        return add_headless_examples(target, args.dry_run)
     if not target.exists():
         target.mkdir(parents=True)
     if not target.is_dir():

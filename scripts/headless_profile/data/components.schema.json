@@ -1,0 +1,132 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "schema_version": 1,
+  "kind": "headless-schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "kind",
+    "edition",
+    "versions",
+    "withdrawal_source",
+    "files",
+    "interfaces"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "kind": {
+      "const": "components"
+    },
+    "edition": {
+      "const": 1
+    },
+    "versions": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[0-9]{1,4}\\.[0-9]{1,4}\\.[0-9]{1,4}$"
+      },
+      "uniqueItems": true,
+      "minItems": 1,
+      "maxItems": 256
+    },
+    "withdrawal_source": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9._-]{0,62}$"
+    },
+    "files": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "path",
+          "artifact",
+          "sha256"
+        ],
+        "properties": {
+          "path": {
+            "type": "string",
+            "pattern": "^scripts/(headless_profile/([a-z0-9_-]+/)*[a-z0-9._-]+|validate-headless-profile\\.py|check-headless-architecture\\.py)$"
+          },
+          "artifact": {
+            "enum": [
+              "schema",
+              "table",
+              "vectors",
+              "interpreter",
+              "validator",
+              "driver",
+              "double",
+              "starter",
+              "fixture",
+              "cases"
+            ]
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          }
+        }
+      },
+      "uniqueItems": true,
+      "minItems": 1,
+      "maxItems": 256
+    },
+    "interfaces": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "inputs",
+          "outputs",
+          "vectors"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9._-]{0,62}$"
+          },
+          "inputs": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9._-]{0,62}$"
+            },
+            "uniqueItems": true,
+            "minItems": 1,
+            "maxItems": 256
+          },
+          "outputs": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9._-]{0,62}$"
+            },
+            "uniqueItems": true,
+            "minItems": 1,
+            "maxItems": 256
+          },
+          "vectors": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9._-]{0,62}$"
+            },
+            "uniqueItems": true,
+            "minItems": 1,
+            "maxItems": 256
+          }
+        }
+      },
+      "uniqueItems": true,
+      "minItems": 1,
+      "maxItems": 256
+    }
+  }
+}

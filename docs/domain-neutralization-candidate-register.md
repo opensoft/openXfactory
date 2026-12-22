@@ -930,7 +930,7 @@ ratification.
 
 [OpenSpec proposal](../openspec/changes/standardize-headless-api-first-factories/proposal.md)
 and [migration plan](../openspec/changes/standardize-headless-api-first-factories/design.md#phased-migration-plan).
-Proposed 2026-12-20 at Brett Heap's request. Approval and adoption remain pending.
+Proposed 2026-12-20. Brett Heap [ratified the opt-in profile and three pilot plans](../openspec/changes/standardize-headless-api-first-factories/review/ratification.md) at `990ef6ef9` on 2026-12-21. Each domain’s adoption remains pending.
 
 A domain can lose its entire UI while approved work continues. The existing
 job envelope and governance checks do not by themselves establish that a new

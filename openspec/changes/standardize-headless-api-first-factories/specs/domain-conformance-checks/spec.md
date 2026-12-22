@@ -131,13 +131,13 @@ required for its scope or use a fixture verdict to authorize a deployment or rea
 - **THEN** the result satisfies only that scope of the required edition and is labelled fixture-only
 - **AND** hosted, managed and real-data status are shown as unverified
 
-## MODIFIED Requirements
-
 #### Scenario: A synthetic result cannot replace required operating evidence
 
 - **WHEN** the approved scope requires a hosted run or operational recovery proof and only synthetic results exist
 - **THEN** the gate withholds conformance for that scope and names the missing evidence
 - **AND** neither a fixture label nor another pilot’s approval can waive it
+
+## MODIFIED Requirements
 
 ### Requirement: The conformance-check pack is openxFactory-owned and runs from the pinned checkout
 The neutral domain-repo conformance-check pack — `scripts/check-inventory-consistency.py` (inventory consistency), `scripts/check-workflow-state-parity.py` (workflow state parity), `scripts/check-openxfactory-pin.py` (openxFactory pin ancestry), and `scripts/validate-client-identity-roster.py` (client identity roster conformance) — SHALL be owned by openxFactory and run from the pinned openxFactory checkout against a target domain repository, never copied into domain repos.
