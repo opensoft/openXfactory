@@ -1,19 +1,20 @@
 # Omnigate rings review and handoff
 
 These gates apply to the [proposal](proposal.md) and [design](design.md).
-All implementation and deployment decisions remain open. The downstream
-pilots have their own approval and release records.
+The [owner decision](review/ratification.md) assigns the upstream shared
+contracts to [feature 051](../../../specs/051-omnigate-ring-contracts/spec.md).
+Downstream pilots have their own approval and release records.
 
 ## 1. Proposal review
 
-- [ ] 1.1 Cross-check the four deltas against workstation intake, identity brokering, worker enrollment and the neutral job envelope. Record the disposition of each overlap, including the closed v1 volunteer subject and required successor profile.
+- [x] 1.1 Cross-checked the four deltas and recorded the [overlap dispositions](review/ratification.md#overlap-review), including the separately governed successor enrollment profile.
 - [ ] 1.2 Walk through the public, clinic-only and multi-ring journeys with an owner and a ring steward. Capture decisions on independent admission, personal device eligibility, limits, revocation and data release in the review record.
 - [x] 1.3 Regenerated the ledger for [PR #1386](https://github.com/opensoft/openXfactory/pull/1386) with `python3 -B scripts/validate-sequenced-after.py . --seed-ledger --moved-by '#1386'`. Verified that only this change and `add-xfactory-installer-repository` moved and that `--ledger-diff` reported a consistent ledger.
-- [ ] 1.4 Run `python3 -B scripts/validate-openspec-cli-pin.py --repo . --change add-omnigate-rings --strict` and the repository proposal checks. Record the reviewed revision and explicit ratification or return the draft for revision.
+- [x] 1.4 Verified the pinned strict OpenSpec and repository proposal checks for [911804c8a](https://github.com/opensoft/openXfactory/commit/911804c8ad9d9e9e10bc6609d2a28e0d35f0c2f8). Recorded [Brett Heap's ratification](review/ratification.md) on 2026-12-23.
 
 ## 2. Neutral contract handoff
 
-- [ ] 2.1 After ratification, link exactly one openXfactory Spec Kit feature. Verify its traceability matrix maps every requirement to an owner, positive example, refusal example and evidence source.
+- [x] 2.1 Linked the single upstream [feature 051](../../../specs/051-omnigate-ring-contracts/spec.md). Its [traceability matrix](../../../specs/051-omnigate-ring-contracts/traceability.md) maps the twelve requirements and 36 scenarios to owners, expected decisions and evidence sources.
 - [ ] 2.2 Specify public signup, owner consent and installation lifecycle against [participation](specs/omnigate-participation/spec.md) and [intake](specs/workstation-intake/spec.md). Demonstrate that personal signup requires no employer and that neither route can bypass a managed restriction.
 - [ ] 2.3 Define versioned membership, invitation, device selection and attempt records against [rings](specs/omnigate-rings/spec.md). Verify two synthetic clinics, three communities, independent per-device choices, invitation replay and removal of one membership.
 - [ ] 2.4 Specify reservation, plan revision and usage behavior against [compute sharing](specs/omnigate-compute-sharing/spec.md). Reproduce the four-way example, a partial split and a single private ring. Reject oversubscription, duplicate reservations, stale plans and rounding above a limit.

@@ -83,6 +83,21 @@ OpsxFactory
 
 Core domain-neutral docs:
 
+- [Omnigate Rings](openspec/changes/add-omnigate-rings/proposal.md)
+  · [Design](openspec/changes/add-omnigate-rings/design.md)
+  · [Handoff](openspec/changes/add-omnigate-rings/tasks.md)
+  · [Ratification at 911804c8a](openspec/changes/add-omnigate-rings/review/ratification.md)
+  · [Approved inputs](openspec/changes/add-omnigate-rings/review/packet.sha256)
+  · [Feature 051](specs/051-omnigate-ring-contracts/spec.md)
+  · [Scenario map](specs/051-omnigate-ring-contracts/traceability.md)
+  · [Requirements checklist](specs/051-omnigate-ring-contracts/checklists/requirements.md)
+  · [Plan](specs/051-omnigate-ring-contracts/plan.md)
+  · [Research](specs/051-omnigate-ring-contracts/research.md)
+  · [Data model](specs/051-omnigate-ring-contracts/data-model.md)
+  · [Decision interface](specs/051-omnigate-ring-contracts/contracts/decisions.md)
+  · [Conformance](specs/051-omnigate-ring-contracts/contracts/conformance.md)
+  · [Quickstart](specs/051-omnigate-ring-contracts/quickstart.md)
+  · [Tasks](specs/051-omnigate-ring-contracts/tasks.md)
 - [Headless, API-first DomainXfactories (ratified opt-in profile)](openspec/changes/standardize-headless-api-first-factories/proposal.md)
   · [Architecture and phased migration](openspec/changes/standardize-headless-api-first-factories/design.md#phased-migration-plan)
   · [Governance handoff](openspec/changes/standardize-headless-api-first-factories/tasks.md)
