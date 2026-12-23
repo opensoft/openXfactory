@@ -1,0 +1,10 @@
+schema: spec-driven
+created: 2026-12-22
+origin:
+  kind: ad_hoc
+  id: openXfactory:adhoc:2026-12-22-add-omnigate-rings
+  reason: >-
+    Propose a downloadable Omnigate app for public signup, membership in
+    multiple private and community rings, and owner-controlled compute per ring.
+  proposed_by: Codex at Brett Heap's request
+  proposed_on: 2026-12-22

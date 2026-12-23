@@ -1,0 +1,29 @@
+# Omnigate rings review and handoff
+
+These gates apply to the [proposal](proposal.md) and [design](design.md).
+All implementation and deployment decisions remain open. The downstream
+pilots have their own approval and release records.
+
+## 1. Proposal review
+
+- [ ] 1.1 Cross-check the four deltas against workstation intake, identity brokering, worker enrollment and the neutral job envelope. Record the disposition of each overlap, including the closed v1 volunteer subject and required successor profile.
+- [ ] 1.2 Walk through the public, clinic-only and multi-ring journeys with an owner and a ring steward. Capture decisions on independent admission, personal device eligibility, limits, revocation and data release in the review record.
+- [ ] 1.3 At publication, run `python3 -B scripts/validate-sequenced-after.py . --seed-ledger --moved-by '#<PR>'` with the assigned pull request number. Inspect the generated rows for this change and the workstation-intake predecessor. Verify `--ledger-diff` reports no difference.
+- [ ] 1.4 Run `python3 -B scripts/validate-openspec-cli-pin.py --repo . --change add-omnigate-rings --strict` and the repository proposal checks. Record the reviewed revision and explicit ratification or return the draft for revision.
+
+## 2. Neutral contract handoff
+
+- [ ] 2.1 After ratification, link exactly one openXfactory Spec Kit feature. Verify its traceability matrix maps every requirement to an owner, positive example, refusal example and evidence source.
+- [ ] 2.2 Specify public signup, owner consent and installation lifecycle against [participation](specs/omnigate-participation/spec.md) and [intake](specs/workstation-intake/spec.md). Demonstrate that personal signup requires no employer and that neither route can bypass a managed restriction.
+- [ ] 2.3 Define versioned membership, invitation, device selection and attempt records against [rings](specs/omnigate-rings/spec.md). Verify two synthetic clinics, three communities, independent per-device choices, invitation replay and removal of one membership.
+- [ ] 2.4 Specify reservation, plan revision and usage behavior against [compute sharing](specs/omnigate-compute-sharing/spec.md). Reproduce the four-way example, a partial split and a single private ring. Reject oversubscription, duplicate reservations, stale plans and rounding above a limit.
+- [ ] 2.5 Demonstrate concurrent admissions, changed owner limits, local stalls, reboot and loss of connectivity using a deterministic conformance suite. Check combined counters, user-visible pending states and eventual reclamation.
+- [ ] 2.6 Prove source separation with synthetic inputs. Verify denial before input delivery for unauthorized origin, stale policy, wrong tenant, unavailable isolation and a private job submitted to a community. Refuse foreign, unverified and revoked results.
+
+## 3. Compatibility and adoption
+
+- [ ] 3.1 Review version negotiation and the successor enrollment decision with the broker owner. Revalidate the existing fleet and volunteer examples unchanged and show that existing leases and older clients acquire no ring rights.
+- [ ] 3.2 Record the neutral feature's merged revision, conformance results and versioning decision. Require the contract release inventory, compatibility results and release evidence before any consumer claims support.
+- [ ] 3.3 Deliver independently reviewable acceptance criteria to identity, installer, enrollment, worker, managed delivery, dispatch and domain owners. Record acknowledgement or explicit deferral for each, with no implicit live rollout.
+- [ ] 3.4 Define the downstream pilot evidence record. Require signed download and update checks, automatic preparation, restart recovery, harmless per-ring tests, concurrent limits, withdrawal and rollback on separately authorized devices before enabling real jobs.
+- [ ] 3.5 Verify the upstream feature and review have landed before archiving. Keep contract availability, per-factory adoption and live device qualification separately identified in the handoff.
