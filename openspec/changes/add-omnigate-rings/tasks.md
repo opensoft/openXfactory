@@ -8,7 +8,7 @@ pilots have their own approval and release records.
 
 - [ ] 1.1 Cross-check the four deltas against workstation intake, identity brokering, worker enrollment and the neutral job envelope. Record the disposition of each overlap, including the closed v1 volunteer subject and required successor profile.
 - [ ] 1.2 Walk through the public, clinic-only and multi-ring journeys with an owner and a ring steward. Capture decisions on independent admission, personal device eligibility, limits, revocation and data release in the review record.
-- [ ] 1.3 At publication, run `python3 -B scripts/validate-sequenced-after.py . --seed-ledger --moved-by '#<PR>'` with the assigned pull request number. Inspect the generated rows for this change and the workstation-intake predecessor. Verify `--ledger-diff` reports no difference.
+- [x] 1.3 Regenerated the ledger for [PR #1386](https://github.com/opensoft/openXfactory/pull/1386) with `python3 -B scripts/validate-sequenced-after.py . --seed-ledger --moved-by '#1386'`. Verified that only this change and `add-xfactory-installer-repository` moved and that `--ledger-diff` reported a consistent ledger.
 - [ ] 1.4 Run `python3 -B scripts/validate-openspec-cli-pin.py --repo . --change add-omnigate-rings --strict` and the repository proposal checks. Record the reviewed revision and explicit ratification or return the draft for revision.
 
 ## 2. Neutral contract handoff
