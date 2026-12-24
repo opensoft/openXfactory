@@ -1,0 +1,25 @@
+{
+  "version": "ring-binding.candidate.1",
+  "installation": "install-1",
+  "host": "host-1",
+  "principal": {
+    "kind": "personal",
+    "subject": "person-1"
+  },
+  "policy": "policy-1",
+  "approval": "approval-1",
+  "generation": 1,
+  "expires": 2000000000,
+  "workers": [
+    {
+      "worker": "clinic",
+      "ring": "clinic-a",
+      "profile": "linux"
+    },
+    {
+      "worker": "public",
+      "ring": "med-community",
+      "profile": "linux"
+    }
+  ]
+}
