@@ -1,0 +1,20 @@
+{
+  "version": "ring-binding.candidate.1",
+  "installation": "install-1",
+  "host": "host-1",
+  "action": "issue",
+  "operation_id": "op-1",
+  "expected_generation": 0,
+  "workers": [
+    {
+      "worker": "clinic",
+      "ring": "clinic-a",
+      "profile": "linux"
+    },
+    {
+      "worker": "public",
+      "ring": "med-community",
+      "profile": "linux"
+    }
+  ]
+}

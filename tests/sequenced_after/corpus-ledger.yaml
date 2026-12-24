@@ -165,6 +165,7 @@ rows:
   add-release-tag-publication-check: {state: archived, class: co-modifier, declares: absent, prose: false, moved_by: "#623", moved_on: "2026-09-03"}
   add-repository-lens: {state: archived, class: co-modifier, declares: absent, prose: false, moved_by: "#666", moved_on: "2026-09-04"}
   add-requirement-ref-resolution-integrity: {state: active, class: sole, declares: absent, prose: false, moved_by: "#623", moved_on: "2026-09-03"}
+  add-ring-enrollment-binding: {state: active, class: sole, declares: absent, prose: false, moved_by: "#1389", moved_on: "2026-12-24"}
   add-roster-device-admission-surface: {state: archived, class: co-modifier, declares: absent, prose: false, moved_by: "#623", moved_on: "2026-09-03"}
   add-roster-directory-admission-surface: {state: active, class: co-modifier, declares: absent, prose: false, moved_by: "#623", moved_on: "2026-09-03"}
   add-sequenced-after-substrate: {state: active, class: sole, declares: [add-structured-scope-substrate], depth: 1, prose: false, moved_by: "#623", moved_on: "2026-09-03"}
