@@ -1,7 +1,7 @@
 {
   "kind": "omnigate_conformance",
   "schema_version": "candidate.1",
-  "tested_commit": "6ac7e2503d83d8df1b7667f8da8d2a92e77552b7",
+  "tested_source_sha256": "372297d4369537496b7ecb5b2fe610ddf286f182a67360275254d1134ea8ebc9",
   "status": "offline_verified",
   "tools": {
     "python": "3.12.16",

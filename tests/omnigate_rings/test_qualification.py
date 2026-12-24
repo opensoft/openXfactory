@@ -18,7 +18,11 @@ def test_attested_replay():
         and record["schema_version"] == "candidate.1"
     )
     assert record["status"] == "offline_verified"
-    assert len(record["tested_commit"]) == 40
+    manifest = json.dumps(record["digests"], sort_keys=True, separators=(",", ":"))
+    assert (
+        hashlib.sha256(manifest.encode("utf-8")).hexdigest()
+        == record["tested_source_sha256"]
+    )
     assert (
         record["totals"]
         == evaluate()

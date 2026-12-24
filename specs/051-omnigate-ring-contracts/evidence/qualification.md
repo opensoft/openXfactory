@@ -8,6 +8,10 @@ The openXfactory contract suite tested revision `6ac7e2503d83d8df1b7667f8da8d2a9
 The [comparison record](conformance.json) lists tool versions and SHA-256
 digests for the readers, schemas, coverage and [case inventory](../../../scripts/omnigate_rings/data/cases/index.json).
 The inventory pins each synthetic input and expected report independently.
+To reproduce `tested_source_sha256`, serialize the record's `digests` object
+as UTF-8 JSON with sorted keys, no whitespace between tokens and no trailing
+newline. Compute SHA-256 over those bytes. This identifies the tested files
+even when a checkout lacks the full Git history.
 The [walkthrough](../../../openspec/changes/add-omnigate-rings/review/walkthrough.md)
 records the owner and steward decisions.
 
