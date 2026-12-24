@@ -9,22 +9,50 @@ Date: 2026-12-23
 A transport supplies authenticated context separately from the request.
 The evaluator receives the [records](../data-model.md), a fixed evaluation
 instant, current authority and one operation. The following example uses
-synthetic IDs. An approval to prepare a computer grants no work.
+synthetic IDs from the P04 permit case. Its device, ring, profile and attempt coordinates identify the request context. Only installation is in scope here. An approval to prepare a computer grants no work.
 
 ```json
 {
-  "kind": "request", "schema_version": "candidate.1",
-  "operation_id": "op-17", "operation": "approve_install",
-  "scope": {"installation": "pc-a"}, "expected_revision": 3,
-  "payload": {"consent": "install-4"}
+  "expected_revision": 1,
+  "kind": "request",
+  "operation": "approve_install",
+  "operation_id": "op-1",
+  "payload": {
+    "consent": {
+      "config": "ubuntu",
+      "expires": "2026-01-01T13:00:00Z",
+      "installation": "pc1",
+      "kind": "consent",
+      "owner": "owner",
+      "purpose": "install",
+      "release": "v2",
+      "reporting": "usage",
+      "schema_version": "candidate.1",
+      "start": "2026-01-01T12:00:00Z"
+    }
+  },
+  "schema_version": "candidate.1",
+  "scope": {
+    "attempt": "j1",
+    "device": "pc1",
+    "profile": "linux",
+    "ring": "a"
+  }
 }
 ```
 
 ```json
 {
-  "kind": "decision", "schema_version": "candidate.1",
-  "operation_id": "op-17", "outcome": "allow", "reason": "install_approved",
-  "revision": 4, "effects": ["prepare"], "work_grants": 0
+  "effects": [
+    "install_approved"
+  ],
+  "kind": "decision",
+  "operation_id": "op-1",
+  "outcome": "allow",
+  "reason": "install_approved",
+  "revision": 2,
+  "schema_version": "candidate.1",
+  "work_grants": 0
 }
 ```
 

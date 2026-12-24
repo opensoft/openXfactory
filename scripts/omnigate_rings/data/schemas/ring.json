@@ -1,0 +1,83 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:omni:ring",
+  "type": "object",
+  "properties": {
+    "kind": {
+      "const": "ring"
+    },
+    "schema_version": {
+      "const": "candidate.1"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.:-]{0,79}$"
+    },
+    "label": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.:-]{0,79}$"
+    },
+    "instance": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.:-]{0,79}$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "steward": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.:-]{0,79}$"
+    },
+    "source": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.:-]{0,79}$"
+    },
+    "terms": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "mode": {
+      "enum": [
+        "private",
+        "open",
+        "moderated"
+      ]
+    },
+    "data": {
+      "enum": [
+        "released",
+        "public"
+      ]
+    },
+    "work_class": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.:-]{0,79}$"
+    },
+    "tier": {
+      "enum": [
+        "volunteer",
+        "managed"
+      ]
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "kind",
+    "schema_version",
+    "id",
+    "label",
+    "instance",
+    "steward",
+    "source",
+    "terms",
+    "mode",
+    "data",
+    "work_class",
+    "tier"
+  ]
+}
