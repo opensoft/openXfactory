@@ -1,5 +1,6 @@
 ---
-Status: draft
+Status: ratified
+Ratified: 2026-12-23 by Brett Heap at 911804c8a (review/ratification.md)
 Authored: 2026-12-22
 Kind: governance
 code_surface: openxFactory
@@ -7,6 +8,9 @@ target_release: implemented (future neutral contracts and conformance tests on m
 ---
 
 # Let people choose who can use their computer through Omnigate rings
+
+The [owner decision](review/ratification.md) covers the shared contracts and
+assigns [feature 051](../../../specs/051-omnigate-ring-contracts/spec.md) to openXfactory.
 
 ## Why
 
@@ -70,6 +74,6 @@ handoffs for identity, installer, broker, worker, scheduler, fleet and domain
 owners. The [tasks](tasks.md) define review and evidence for one upstream
 Spec Kit feature. Existing installations keep their current scope.
 
-This draft authorizes no deployment, new membership, patient data sharing,
+This decision authorizes no deployment, new membership, patient data sharing,
 billing, credit exchange or change to any existing runner. Implementation,
 contract publication and individual factory rollouts require their own evidence.
