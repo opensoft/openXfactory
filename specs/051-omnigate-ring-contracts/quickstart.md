@@ -27,10 +27,10 @@ files using the [owner decision](../../openspec/changes/add-omnigate-rings/revie
 Check proposed behavior against the [scenario map](traceability.md).
 Complete Spec Kit analysis and resolve critical findings before coding.
 
-## Run after implementing the validator
+## Run the offline candidate
 
-The following commands are acceptance targets for the [tasks](tasks.md).
-They require the future candidate package, Python CI dependencies and Node.js 22.
+Use Python 3.12 with the [locked CI dependencies](../../requirements/hermes-runtime-contracts.lock)
+and Node.js 22. Compare the results with the [qualification record](evidence/qualification.md).
 
 ```sh
 set -eu
