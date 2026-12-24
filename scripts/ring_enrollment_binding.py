@@ -7,7 +7,7 @@ from pathlib import Path
 from jsonschema import Draft202012Validator
 
 CANDIDATE = (
-    Path(__file__).resolve().parents[2]
+    Path(__file__).resolve().parents[1]
     / "openspec/changes/add-ring-enrollment-binding/contracts/worker-enrollment"
 )
 _SCHEMA = json.loads((CANDIDATE / "binding.schema.json").read_text())

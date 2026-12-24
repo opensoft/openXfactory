@@ -8,4 +8,4 @@
 ## 2. Candidate evidence
 
 - [x] 2.1 Verify closed requests, approved scopes, identity classes, lease expiry and both unchanged v1 examples in `tests/omnigate_rings/test_enrollment_successor.py`.
-- [ ] 2.2 Check the corpus ledger and strict OpenSpec validation before merge.
+- [x] 2.2 Verify the single ledger row for #1389 and strict OpenSpec validation of this change.

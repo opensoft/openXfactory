@@ -9,7 +9,7 @@ import pytest
 import yaml
 from jsonschema import Draft202012Validator, FormatChecker
 
-from scripts.omnigate_rings.enrollment import CANDIDATE, bindings, check_request
+from scripts.ring_enrollment_binding import CANDIDATE, bindings, check_request
 
 ROOT = Path(__file__).resolve().parents[2]
 REQUEST = json.loads((CANDIDATE / "request.json").read_text())
