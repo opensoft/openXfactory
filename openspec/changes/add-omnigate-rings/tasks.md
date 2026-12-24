@@ -8,7 +8,7 @@ Downstream pilots have their own approval and release records.
 ## 1. Proposal review
 
 - [x] 1.1 Cross-checked the four deltas and recorded the [overlap dispositions](review/ratification.md#overlap-review), including the separately governed successor enrollment profile.
-- [ ] 1.2 Walk through the public, clinic-only and multi-ring journeys with an owner and a ring steward. Capture decisions on independent admission, personal device eligibility, limits, revocation and data release in the review record.
+- [x] 1.2 Brett Heap confirmed the public, clinic-only and mixed-device journeys as owner and steward. See the [walkthrough](review/walkthrough.md).
 - [x] 1.3 Regenerated the ledger for [PR #1386](https://github.com/opensoft/openXfactory/pull/1386) with `python3 -B scripts/validate-sequenced-after.py . --seed-ledger --moved-by '#1386'`. Verified that only this change and `add-xfactory-installer-repository` moved and that `--ledger-diff` reported a consistent ledger.
 - [x] 1.4 Verified the pinned strict OpenSpec and repository proposal checks for [911804c8a](https://github.com/opensoft/openXfactory/commit/911804c8ad9d9e9e10bc6609d2a28e0d35f0c2f8). Recorded [Brett Heap's ratification](review/ratification.md) on 2026-12-23.
 

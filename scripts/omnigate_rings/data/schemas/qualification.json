@@ -1,0 +1,76 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:omni:qualification",
+  "type": "object",
+  "properties": {
+    "kind": {
+      "const": "qualification"
+    },
+    "schema_version": {
+      "const": "candidate.1"
+    },
+    "ring": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.:-]{0,79}$"
+    },
+    "device": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.:-]{0,79}$"
+    },
+    "profile": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.:-]{0,79}$"
+    },
+    "fixture": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.:-]{0,79}$"
+    },
+    "expected": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.:-]{0,79}$"
+    },
+    "actual": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.:-]{0,79}$"
+    },
+    "limits": {
+      "type": "boolean"
+    },
+    "refused": {
+      "type": "boolean"
+    },
+    "returned": {
+      "type": "boolean"
+    },
+    "isolation": {
+      "type": "boolean"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "expires": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "kind",
+    "schema_version",
+    "ring",
+    "device",
+    "profile",
+    "fixture",
+    "expected",
+    "actual",
+    "limits",
+    "refused",
+    "returned",
+    "isolation",
+    "revision",
+    "expires"
+  ]
+}

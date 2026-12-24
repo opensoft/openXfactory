@@ -1,0 +1,153 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:omni:common",
+  "$defs": {
+    "identifier": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.:-]{0,79}$"
+    },
+    "capacity": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 9007199254740991
+      },
+      "minItems": 4,
+      "maxItems": 4
+    },
+    "scope": {
+      "type": "object",
+      "properties": {
+        "device": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.:-]{0,79}$"
+        },
+        "ring": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.:-]{0,79}$"
+        },
+        "profile": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.:-]{0,79}$"
+        },
+        "attempt": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.:-]{0,79}$"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "device",
+        "ring",
+        "profile",
+        "attempt"
+      ]
+    },
+    "instant": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+    },
+    "operation": {
+      "enum": [
+        "discover",
+        "verify",
+        "link",
+        "choose_route",
+        "approve_install",
+        "prepare",
+        "resume_setup",
+        "qualify",
+        "renew",
+        "provision",
+        "invite",
+        "join",
+        "accept",
+        "admit",
+        "suspend",
+        "approve_plan",
+        "preview",
+        "dispatch",
+        "reserve",
+        "deliver",
+        "accept_result",
+        "terminate",
+        "reclaim",
+        "pause",
+        "stop",
+        "resume",
+        "disable",
+        "leave",
+        "withdraw",
+        "usage",
+        "reconcile"
+      ]
+    },
+    "reason": {
+      "enum": [
+        "unsupported",
+        "malformed",
+        "forbidden",
+        "stale_revision",
+        "request_conflict",
+        "previewed",
+        "authority_expired",
+        "authority_revoked",
+        "listed",
+        "verified",
+        "linked",
+        "unverified",
+        "route_chosen",
+        "route_blocked",
+        "release_unverified",
+        "owner_pending",
+        "consent_expired",
+        "install_approved",
+        "restart_pending",
+        "prepared",
+        "setup_blocked",
+        "qualification_missing",
+        "qualification_failed",
+        "qualified",
+        "binding_missing",
+        "renewed",
+        "provisioned",
+        "wrong_steward",
+        "invitation_invalid",
+        "invited",
+        "joined",
+        "approval_pending",
+        "admitted",
+        "suspended",
+        "terms_changed",
+        "selection_missing",
+        "invalid_plan",
+        "plan_approved",
+        "scope_mismatch",
+        "release_denied",
+        "isolation_unproven",
+        "limit_unsupported",
+        "unavailable",
+        "capacity_exhausted",
+        "result_unverified",
+        "dispatched",
+        "reserved",
+        "delivered",
+        "accepted",
+        "terminated",
+        "reclaimed",
+        "cleanup_pending",
+        "draining",
+        "stopped",
+        "resumed",
+        "disabled",
+        "left",
+        "withdrawn",
+        "reconcile_pending",
+        "reconciled",
+        "usage_report"
+      ]
+    }
+  }
+}

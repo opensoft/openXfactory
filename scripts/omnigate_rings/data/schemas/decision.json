@@ -1,0 +1,127 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:omni:decision",
+  "type": "object",
+  "properties": {
+    "kind": {
+      "const": "decision"
+    },
+    "schema_version": {
+      "const": "candidate.1"
+    },
+    "operation_id": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.:-]{0,79}$"
+    },
+    "outcome": {
+      "enum": [
+        "allow",
+        "wait",
+        "deny",
+        "conflict"
+      ]
+    },
+    "reason": {
+      "enum": [
+        "unsupported",
+        "malformed",
+        "forbidden",
+        "stale_revision",
+        "request_conflict",
+        "previewed",
+        "authority_expired",
+        "authority_revoked",
+        "listed",
+        "verified",
+        "linked",
+        "unverified",
+        "route_chosen",
+        "route_blocked",
+        "release_unverified",
+        "owner_pending",
+        "consent_expired",
+        "install_approved",
+        "restart_pending",
+        "prepared",
+        "setup_blocked",
+        "qualification_missing",
+        "qualification_failed",
+        "qualified",
+        "binding_missing",
+        "renewed",
+        "provisioned",
+        "wrong_steward",
+        "invitation_invalid",
+        "invited",
+        "joined",
+        "approval_pending",
+        "admitted",
+        "suspended",
+        "terms_changed",
+        "selection_missing",
+        "invalid_plan",
+        "plan_approved",
+        "scope_mismatch",
+        "release_denied",
+        "isolation_unproven",
+        "limit_unsupported",
+        "unavailable",
+        "capacity_exhausted",
+        "result_unverified",
+        "dispatched",
+        "reserved",
+        "delivered",
+        "accepted",
+        "terminated",
+        "reclaimed",
+        "cleanup_pending",
+        "draining",
+        "stopped",
+        "resumed",
+        "disabled",
+        "left",
+        "withdrawn",
+        "reconcile_pending",
+        "reconciled",
+        "usage_report"
+      ]
+    },
+    "revision": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "effects": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.:-]{0,79}$"
+      },
+      "minItems": 0,
+      "maxItems": 1000
+    },
+    "work_grants": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "kind",
+    "schema_version",
+    "operation_id",
+    "outcome",
+    "reason",
+    "revision",
+    "effects",
+    "work_grants"
+  ]
+}

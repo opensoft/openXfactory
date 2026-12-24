@@ -88,6 +88,7 @@ Core domain-neutral docs:
   · [Handoff](openspec/changes/add-omnigate-rings/tasks.md)
   · [Ratification at 911804c8a](openspec/changes/add-omnigate-rings/review/ratification.md)
   · [Approved inputs](openspec/changes/add-omnigate-rings/review/packet.sha256)
+  · [Owner and steward walkthrough](openspec/changes/add-omnigate-rings/review/walkthrough.md)
   · [Feature 051](specs/051-omnigate-ring-contracts/spec.md)
   · [Scenario map](specs/051-omnigate-ring-contracts/traceability.md)
   · [Requirements checklist](specs/051-omnigate-ring-contracts/checklists/requirements.md)

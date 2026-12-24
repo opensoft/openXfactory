@@ -1,0 +1,401 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:omni:request",
+  "type": "object",
+  "properties": {
+    "kind": {
+      "const": "request"
+    },
+    "schema_version": {
+      "const": "candidate.1"
+    },
+    "operation_id": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.:-]{0,79}$"
+    },
+    "operation": {
+      "enum": [
+        "discover",
+        "verify",
+        "link",
+        "choose_route",
+        "approve_install",
+        "prepare",
+        "resume_setup",
+        "qualify",
+        "renew",
+        "provision",
+        "invite",
+        "join",
+        "accept",
+        "admit",
+        "suspend",
+        "approve_plan",
+        "preview",
+        "dispatch",
+        "reserve",
+        "deliver",
+        "accept_result",
+        "terminate",
+        "reclaim",
+        "pause",
+        "stop",
+        "resume",
+        "disable",
+        "leave",
+        "withdraw",
+        "usage",
+        "reconcile"
+      ]
+    },
+    "scope": {
+      "type": "object",
+      "properties": {
+        "device": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.:-]{0,79}$"
+        },
+        "ring": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.:-]{0,79}$"
+        },
+        "profile": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.:-]{0,79}$"
+        },
+        "attempt": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.:-]{0,79}$"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "device",
+        "ring",
+        "profile",
+        "attempt"
+      ]
+    },
+    "expected_revision": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "payload": {
+      "type": "object",
+      "properties": {
+        "subject": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.:-]{0,79}$"
+        },
+        "route": {
+          "enum": [
+            "managed",
+            "personal"
+          ]
+        },
+        "consent": {
+          "$ref": "urn:omni:consent"
+        },
+        "ring": {
+          "$ref": "urn:omni:ring"
+        },
+        "invite": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.:-]{0,79}$"
+        },
+        "invitation": {
+          "$ref": "urn:omni:invitation"
+        },
+        "terms": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "plan": {
+          "$ref": "urn:omni:plan"
+        },
+        "attempt": {
+          "$ref": "urn:omni:attempt"
+        },
+        "retained": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "until": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+        },
+        "all": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false,
+      "required": []
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "kind",
+    "schema_version",
+    "operation_id",
+    "operation",
+    "scope",
+    "expected_revision",
+    "payload"
+  ],
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "payload": {
+            "required": [
+              "subject"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "operation": {
+            "enum": [
+              "verify",
+              "link"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "payload": {
+            "required": [
+              "route"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "operation": {
+            "enum": [
+              "choose_route"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "payload": {
+            "required": [
+              "consent"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "operation": {
+            "enum": [
+              "approve_install"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "payload": {
+            "required": [
+              "ring"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "operation": {
+            "enum": [
+              "provision"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "payload": {
+            "required": [
+              "invite"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "operation": {
+            "enum": [
+              "invite",
+              "accept",
+              "join"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "payload": {
+            "required": [
+              "invitation"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "operation": {
+            "enum": [
+              "invite"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "payload": {
+            "required": [
+              "terms"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "operation": {
+            "enum": [
+              "join",
+              "accept"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "payload": {
+            "required": [
+              "plan"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "operation": {
+            "enum": [
+              "approve_plan",
+              "preview"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "payload": {
+            "required": [
+              "attempt"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "operation": {
+            "enum": [
+              "dispatch",
+              "reserve",
+              "deliver",
+              "accept_result"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "payload": {
+            "required": [
+              "retained"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "operation": {
+            "enum": [
+              "terminate"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "payload": {
+            "required": [
+              "until"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "operation": {
+            "enum": [
+              "pause"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "payload": {
+            "required": [
+              "all"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "operation": {
+            "enum": [
+              "pause",
+              "stop",
+              "resume"
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

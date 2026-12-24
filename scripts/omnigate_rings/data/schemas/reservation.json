@@ -1,0 +1,67 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:omni:reservation",
+  "type": "object",
+  "properties": {
+    "kind": {
+      "const": "reservation"
+    },
+    "schema_version": {
+      "const": "candidate.1"
+    },
+    "attempt": {
+      "$ref": "urn:omni:attempt"
+    },
+    "device": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.:-]{0,79}$"
+    },
+    "ring": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.:-]{0,79}$"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "charge": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 9007199254740991
+      },
+      "minItems": 4,
+      "maxItems": 4
+    },
+    "status": {
+      "enum": [
+        "reserved",
+        "running",
+        "terminated"
+      ]
+    },
+    "cancelled": {
+      "type": "boolean"
+    },
+    "until": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "kind",
+    "schema_version",
+    "attempt",
+    "device",
+    "ring",
+    "revision",
+    "charge",
+    "status",
+    "cancelled",
+    "until"
+  ]
+}

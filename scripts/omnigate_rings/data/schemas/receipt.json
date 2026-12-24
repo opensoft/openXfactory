@@ -1,0 +1,103 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:omni:receipt",
+  "type": "object",
+  "properties": {
+    "kind": {
+      "const": "receipt"
+    },
+    "schema_version": {
+      "const": "candidate.1"
+    },
+    "actor": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.:-]{0,79}$"
+    },
+    "operation": {
+      "enum": [
+        "discover",
+        "verify",
+        "link",
+        "choose_route",
+        "approve_install",
+        "prepare",
+        "resume_setup",
+        "qualify",
+        "renew",
+        "provision",
+        "invite",
+        "join",
+        "accept",
+        "admit",
+        "suspend",
+        "approve_plan",
+        "preview",
+        "dispatch",
+        "reserve",
+        "deliver",
+        "accept_result",
+        "terminate",
+        "reclaim",
+        "pause",
+        "stop",
+        "resume",
+        "disable",
+        "leave",
+        "withdraw",
+        "usage",
+        "reconcile"
+      ]
+    },
+    "scope": {
+      "type": "object",
+      "properties": {
+        "device": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.:-]{0,79}$"
+        },
+        "ring": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.:-]{0,79}$"
+        },
+        "profile": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.:-]{0,79}$"
+        },
+        "attempt": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.:-]{0,79}$"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "device",
+        "ring",
+        "profile",
+        "attempt"
+      ]
+    },
+    "digest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "at": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+    },
+    "decision": {
+      "$ref": "urn:omni:decision"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "kind",
+    "schema_version",
+    "actor",
+    "operation",
+    "scope",
+    "digest",
+    "at",
+    "decision"
+  ]
+}
