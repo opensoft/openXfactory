@@ -602,6 +602,12 @@ Every DomainxFactory must validate against the canonical contract:
 
 ## OpenSpec Records
 
+- [add-omninode-classification](openspec/changes/add-omninode-classification/proposal.md)
+  — draft, not ratified. Names capacity machines omniNode and records owner, use and
+  administrator for each. [Design](openspec/changes/add-omninode-classification/design.md) ·
+  [Requirements](openspec/changes/add-omninode-classification/specs/omninode-classification/spec.md) ·
+  [Tasks](openspec/changes/add-omninode-classification/tasks.md).
+
 - [admit-read-only-station-preflight](openspec/changes/admit-read-only-station-preflight/proposal.md)
   — [ratified 2026-12-03](openspec/changes/admit-read-only-station-preflight/review/ratification-2026-12-03.md)
   for scoped realization. Contract review and landing are separate; this
