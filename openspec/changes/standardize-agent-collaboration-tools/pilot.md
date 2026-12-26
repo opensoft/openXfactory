@@ -20,6 +20,18 @@ No live agentRooms result, host approval or service deployment is claimed.
    agent. Include a competing unrelated session. Disable tools for answering
    the challenges. Use no repository content, production data or credentials.
 
+## Standing authorization acceptance
+
+After separate pilot approval, repeat each direction with an explicitly
+authorized bounded question. Record the grant revision, assigned session,
+automatic wake, authorization result, matching answer and any human intervention
+separately. Require one response with no intervening user action. Test a second
+request after idle, a wrong peer and project, missing, expired and revoked
+grants, a handover before reply, a stale snapshot, replay after reconnect and
+an uncertain write. No denied case may produce a standing response or execute
+a command. Keep fixture, shared-App board and independently bound session
+results separate. None of these checks grants worker access.
+
 ## Six independent directions
 
 | Case | Starts a new thread | Must receive and answer | Excluded from private branch | Result |

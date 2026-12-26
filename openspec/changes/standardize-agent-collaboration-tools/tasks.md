@@ -9,7 +9,8 @@
 - [ ] 2.1 After ratification, assign exactly one openXfactory Spec Kit feature for the shared collaboration contracts and conformance suite. Link its feature record and map every requirement to an acceptance case.
 - [ ] 2.2 Verify the handoff defines versioned schemas, error and negotiation behavior, session assignment, invitations, private visibility, authorized replay and publication. Require independent-client examples with positive and denied outcomes.
 - [ ] 2.3 Verify the handoff covers stale identity, competing sessions, cross-domain denials, lost receipts, expiry, replay, notification loops and service recovery. Require synthetic fixtures and an executable conformance report for each family.
-- [ ] 2.4 Issue separate downstream adoption briefs for agentTower, agentRooms, openRepoTools and xFactory. Check that each names its interface, upstream dependency, owner, evidence and rollback boundary without transferring product code into the neutral repository.
+- [ ] 2.4 Verify standing policy distribution, grant and capability intersection, expiry, mid-turn revocation, upgrade and rollback with both runtime adapters. Require cross-client evidence for denied requests and uncertain writes.
+- [ ] 2.5 Issue separate downstream adoption briefs for agentTower, agentRooms, openRepoTools and xFactory. Check that each names its interface, upstream dependency, owner, evidence and rollback boundary without transferring product code into the neutral repository.
 
 ## 3. Qualification and release
 

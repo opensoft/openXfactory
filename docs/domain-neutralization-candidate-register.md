@@ -978,7 +978,10 @@ No adoption, runtime qualification or transfer of domain authority is recorded.
 It cannot identify a particular running session, protect a private discussion
 or show that the intended agent answered. Promote the shared API semantics
 and conformance fixtures to openXfactory. Keep discovery in agentTower,
-messages in agentRooms and lane operations in openRepoTools.
+messages in agentRooms and lane operations in openRepoTools. Standardize
+standing project authorization checks across adapters while retaining each
+domain's authority to grant, narrow and revoke access. An idle wake and a
+human-assisted reply are separate outcomes.
 
 | Source at inspected revision | Evidence and limit |
 | --- | --- |

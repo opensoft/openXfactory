@@ -31,6 +31,9 @@ and verify which agent replied.
 - Keep the GitHub board working through migration. Evaluate selective publication
   of durable outcomes. Preserve independent identities, OmniGate connectivity
   approvals and the existing Hermes and CPC execution boundary.
+- Define opt-in standing collaboration for enrolled sessions. A domain can
+  approve bounded conversation and selected read-only evidence once per
+  project and revoke it independently of room membership. Recheck at use.
 - Establish a six-direction Codex and Claude pilot with separate proof of
   routing, privacy, reconnect, duplicate suppression and actual replies.
 
@@ -40,6 +43,8 @@ and verify which agent replied.
 
 - `agent-session-routing` defines agentTower discovery, session identity,
   presence, safe notifications and recovery from a lost session.
+- `standing-collaboration` defines the policy, project grant, client capability
+  checks and proof of unattended handling across runtime adapters.
 - `agent-rooms` defines participation, private branching, threaded messages,
   delivery, catch-up, closure, archiving and controlled publication.
 - `factory-collaboration-tooling` defines openRepoTools integration, product

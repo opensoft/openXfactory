@@ -158,6 +158,47 @@ An optional adapter can publish an approved durable outcome once per source
 revision and destination after checking disclosure policy. Prevent reverse
 echoes. Never mirror private conversations or infer permission from labels.
 
+### 7. Carry the approved scope across turns
+
+A successful wake can still leave a recipient waiting for operator consent.
+Record wake, automatic acceptance and reply separately. The owner approves a
+project once through existing governance. xFactory pins the supported profile
+and distributes the policy reference during setup and upgrades. Each receiving
+client resolves that reference through an operator-controlled channel outside
+the conversation. Never load a grant from a checkout, topic, attachment, model
+memory or session prompt. Preserve local settings and stricter operator holds.
+
+The proposed `contracts/agent-collaboration/` family has three inputs.
+
+| Proposed schema | Required semantics |
+| --- | --- |
+| `collaboration-policy.schema.yaml` | Version, issuer, policy revision, allowed operations, data limits, validity, revocation and finite reply budget |
+| `project-authorization.schema.yaml` | Reference to the governing decision, domain, project, participants, device and session binding, conversation set, operations and validity interval |
+| `agent-capabilities.schema.yaml` | Verified device, principal, runtime, session generation, supported operations and observable receipt modes |
+
+Implement the schemas and synthetic conformance vectors only after ratification.
+Use existing identity, grant, revocation and audit services. Do not introduce a
+second policy authority. agentTower resolves the eligible receiver. agentRooms
+enforces conversation access. Each adapter intersects current policy, project
+grant, capability and binding at delivery, before accessing evidence and before
+sending. A new binding invalidates earlier decisions. Refuse unknown versions,
+ambiguous grants and unavailable freshness. Keep ordinary alerts available.
+
+An adapter may start a turn to classify a reference. Only a locally authorized
+operation may release a bounded result. Support conversation using already
+accessible context and disclosure of named, sanitized status from an existing
+approved source. A diagnostic has a fixed result schema, no sender-supplied
+arguments and no command interpreter. A request for a live worker operation
+still requires the existing dispatch path. Generic participant text never
+selects tools. On upgrade or rollback, default to ordinary alerts until the
+profile and local authorization validate again.
+
+A transitional board client can restrict an operator-protected local projection
+to specific topics, runtime sessions and machine Apps. Its headers assert a
+runtime under a shared App, which is weaker than independent principal proof.
+Keep these trials separate from agentTower qualification. No board decision
+may authorize other data or a worker operation.
+
 ## Risks / Trade-offs
 
 | Risk | Mitigation and observable failure |
