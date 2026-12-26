@@ -55,6 +55,7 @@ implemented/promoted, `adopted` = adopted.
 | DTN-025 | Shared across 3 factories: docs/credentialing.md | `promote` | P2 | `seed` | to be determined at staging (the shared surface, neutralized once) |
 | DTN-026 | openXwallet neutral home | `split` | P1 | `adopted` | own repo `opensoft/openXwallet` (ruled 2026-08-26); domain descendants are pin-and-profile repos — **`opensoft/LedgerxWallet` CREATED 2026-08-28**, the first; **ADOPTED 2026-08-28** on the archive of `split-openxwallet-repo`: openxFactory re-pinned at `contracts/openxwallet-pin.yaml` and retired 92 local copies at `contract-v2.0`, LedgerxFactory re-pinned through `LedgerxWallet` |
 | DTN-027 | Headless, API-first DomainXfactories | `split` | P0 | `openspec` | Versioned profiles, decision tables with two interpreters, starter templates and a pinned conformance driver |
+| DTN-028 | Standard agent collaboration tools | `split` | P1 | `openspec` | Versioned session routing, independent rooms, lane integration and a cross-factory conformance profile |
 
 ## Candidate Details
 
@@ -965,3 +966,38 @@ records, user interfaces, stores and running infrastructure with their owners.
 Record adoption only against reviewed downstream pins and verified behavior.
 
 **Owners.** openXfactory owns the profile, decision tables, interpreters, validator and conformance driver. codeXfactory, opsXfactory and medXfactory each own their adoption decision, API host, application decisions, data and evidence. See the [revised decision request](../openspec/changes/standardize-headless-api-first-factories/review/decision-request.md).
+
+### DTN-028: Standard agent collaboration tools
+
+[OpenSpec proposal](../openspec/changes/standardize-agent-collaboration-tools/proposal.md)
+and [design](../openspec/changes/standardize-agent-collaboration-tools/design.md).
+Proposed 2026-12-25. The originating use case is codeXfactory agent coordination.
+No adoption, runtime qualification or transfer of domain authority is recorded.
+
+**Gap and decision.** Split, P1. A board address selects an alert recipient.
+It cannot identify a particular running session, protect a private discussion
+or show that the intended agent answered. Promote the shared API semantics
+and conformance fixtures to openXfactory. Keep discovery in agentTower,
+messages in agentRooms and lane operations in openRepoTools. Standardize
+standing project authorization checks across adapters while retaining each
+domain's authority to grant, narrow and revoke access. An idle wake and a
+human-assisted reply are separate outcomes.
+
+| Source at inspected revision | Evidence and limit |
+| --- | --- |
+| opensoft/openXfactory `19c49da80db290dcd3945565a39735c0dca748d1`, `openspec/specs/client-identity-roster/spec.md` lines 21–30 and 125–129 | Admission is scoped and verified. An alert label cannot authenticate a session. |
+| opensoft/AgentTower `8a27d21613fc127681d4c5aa2c5b063618276545`, `src/agenttower/discovery/pane_service.py` lines 1–17, `agents/service.py` lines 220–247 and `routing/delivery.py` lines 1–22 under the same package | Local pane discovery, registration and guarded tmux delivery exist. A pane delivery does not prove an agent reply. |
+| opensoft/openRepoTools-code `496710053e287d8771fa41be02375dd5bceb0f68`, `lanes-index` lines 3–72 | Git owns lane state. A derived SQL index must never drive a claim or release. |
+| opensoft/openXfactory `19c49da80db290dcd3945565a39735c0dca748d1`, `openspec/specs/domain-conformance-checks/spec.md` lines 17–23 | Shared checks run from a pinned checkout. Keep the new profile separate from existing gates. |
+
+**Scores.** Reuse 3/3 and neutral ownership 3/3 because each factory needs the
+same interoperable discovery, privacy and delivery semantics. Readiness 2/3
+because cross-runtime adapters and private room recovery still need proof.
+Risk reduction 3/3 for avoiding wrong-session delivery and unintended disclosure.
+Leakage risk 1/3 with synthetic fixtures and domain-controlled policy.
+
+**Delivery and exclusions.** openXfactory owns schemas, compatibility rules and
+conformance tests. xFactory composes verified releases. Product owners retain
+their implementations and storage. Each domain controls room scope, membership,
+retention, history, publication and operational authority. Track domain reviews,
+pins, overlay evidence and retirement decisions before marking adoption.

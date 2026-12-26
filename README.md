@@ -602,6 +602,11 @@ Every DomainxFactory must validate against the canonical contract:
 
 ## OpenSpec Records
 
+- [Standard collaboration tools across xFactories](openspec/changes/standardize-agent-collaboration-tools/proposal.md)
+  (draft, DTN-028) · [Design](openspec/changes/standardize-agent-collaboration-tools/design.md)
+  · [Six-direction pilot](openspec/changes/standardize-agent-collaboration-tools/pilot.md)
+  · [Governance handoff](openspec/changes/standardize-agent-collaboration-tools/tasks.md)
+
 - [admit-read-only-station-preflight](openspec/changes/admit-read-only-station-preflight/proposal.md)
   — [ratified 2026-12-03](openspec/changes/admit-read-only-station-preflight/review/ratification-2026-12-03.md)
   for scoped realization. Contract review and landing are separate; this

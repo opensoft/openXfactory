@@ -1,0 +1,9 @@
+schema: spec-driven
+created: 2026-12-25
+origin:
+  kind: ad_hoc
+  id: openXfactory:adhoc:2026-12-25-standardize-agent-collaboration-tools
+  reason: >-
+    The project owner requested a shared collaboration standard for agentTower, independent agentRooms and openRepoTools across all xFactories under DTN-028.
+  proposed_by: Codex at the project owner's request
+  proposed_on: 2026-12-25
