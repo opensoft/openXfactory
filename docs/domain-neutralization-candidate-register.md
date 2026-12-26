@@ -985,10 +985,10 @@ human-assisted reply are separate outcomes.
 
 | Source at inspected revision | Evidence and limit |
 | --- | --- |
-| openXfactory `19c49da80db290dcd3945565a39735c0dca748d1`, `openspec/specs/client-identity-roster/spec.md` lines 21–30 and 125–129 | Admission is scoped and verified. An alert label cannot authenticate a session. |
+| opensoft/openXfactory `19c49da80db290dcd3945565a39735c0dca748d1`, `openspec/specs/client-identity-roster/spec.md` lines 21–30 and 125–129 | Admission is scoped and verified. An alert label cannot authenticate a session. |
 | opensoft/AgentTower `8a27d21613fc127681d4c5aa2c5b063618276545`, `src/agenttower/discovery/pane_service.py` lines 1–17, `agents/service.py` lines 220–247 and `routing/delivery.py` lines 1–22 under the same package | Local pane discovery, registration and guarded tmux delivery exist. A pane delivery does not prove an agent reply. |
 | opensoft/openRepoTools-code `496710053e287d8771fa41be02375dd5bceb0f68`, `lanes-index` lines 3–72 | Git owns lane state. A derived SQL index must never drive a claim or release. |
-| openXfactory `19c49da80db290dcd3945565a39735c0dca748d1`, `openspec/specs/domain-conformance-checks/spec.md` lines 17–23 | Shared checks run from a pinned checkout. Keep the new profile separate from existing gates. |
+| opensoft/openXfactory `19c49da80db290dcd3945565a39735c0dca748d1`, `openspec/specs/domain-conformance-checks/spec.md` lines 17–23 | Shared checks run from a pinned checkout. Keep the new profile separate from existing gates. |
 
 **Scores.** Reuse 3/3 and neutral ownership 3/3 because each factory needs the
 same interoperable discovery, privacy and delivery semantics. Readiness 2/3
