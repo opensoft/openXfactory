@@ -12,7 +12,7 @@ no new normative requirements.
 Topics: party-ladder, terminology, subject-tenant-domain,
 layer-vocabulary, counterparty, persona, self-client,
 governed-derived-model
-Repository context: openxFactory
+Repository context: openXfactory
 
 Every xFactory install serves a chain of parties. The chain is the same
 in every domain; only the rung names change. Getting the rungs confused
@@ -23,16 +23,21 @@ binding vocabulary is the ratified Subject/Tenant/Domain trio
 (`adopt-subject-tenant-domain-vocabulary`; machine mapping at
 [`contracts/policies/layer-vocabulary.yaml`](../contracts/policies/layer-vocabulary.yaml)).
 
-**xFactory Foremen** (short name **Formen**) manages these three layers.
-Hermes is the current provider. The released provider names are Domain Hermes,
-Tenant Hermes, and Subject Hermes. The party ladder also identifies the product
-author and modeled third parties, whose positions are outside those layers.
+[xFactory Mind (xMind)](product-naming-and-terminology.md#mind-and-its-leaders)
+spans Domain, Tenant and Subject. Each team has a Forman. Its three leaders
+in a given work context are the Formen. Hermes supplies the current
+management roles, named Domain Hermes, Tenant Hermes and Subject Hermes.
+
+The ladder describes parties. The product author and modeled third parties
+sit outside the three management layers. A modeled party, such as a
+synthetic case, is distinct from the [worker](product-naming-and-terminology.md#worker-roles)
+that generated it.
 
 ## The four rungs
 
-| Rung | Neutral name | What it is | Foremen layer | Frozen machine words |
+| Rung | Neutral name | What it is | xMind layer | Frozen machine words |
 | --- | --- | --- | --- | --- |
-| 0 | **Product author / operator** | Authors and ships the factory (Opensoft; openxFactory contracts + the DomainxFactory product). Optionally also the managing operator, per install profile (`client_managed` / `managed_host` / `opsxfactory_executed`). | Outside Foremen. Present as the pinned contract source and, when managing, through the client-infrastructure liaison | (none — repo/product identity) |
+| 0 | **Product author / operator** | Authors and ships the factory (Opensoft; openXfactory contracts + the DomainxFactory product). Optionally also the managing operator, per install profile (`client_managed` / `managed_host` / `opsxfactory_executed`). | Outside xMind. Present as the pinned contract source and, when managing, through the client-infrastructure liaison | (none — repo/product identity) |
 | 1 | **Tenant** | The organization that purchased and operates the factory: the firm, the agency, the clinic, the IT operator, the engineering org. Owns staff, service catalog, review routing, operating procedure. | Tenant (e.g. Firm) | role key `client` |
 | 2 | **Subject** | The served party whose truth and policy bind the work: the firm's client company, the advertiser, the patient, the managed service subject, the project. | Subject (e.g. Engagement) | role key `customer`; domain subject kinds (e.g. `client_entity`, `advertiser`) |
 | 3 | **Modeled third parties** | Parties the subject cares about but who hold no authority in the stack: the subject's customers and vendors (counterparties), the advertiser's consumers (personas), synthetic cases (dream objects). | never a layer — governed objects inside a declared scope | domain subject kinds (e.g. `counterparty`, `persona`) |
@@ -109,7 +114,7 @@ tenant-as-subject.
 
 ## Per-domain instantiation
 
-| Rung | codexFactory | MedxFactory | OpsxFactory | LedgerxFactory | AdxFactory |
+| Rung | codeXfactory | medXfactory | opsXfactory | ledgerXfactory | adXfactory |
 | --- | --- | --- | --- | --- | --- |
 | 1 Tenant | Engineering Organization Hermes | Care Organization Hermes | Organization IT Hermes | Firm Hermes | Marketing Organization Hermes |
 | 2 Subject | Project Hermes | Patient Hermes | IT Service Subject Hermes | Engagement Hermes (`client_entity`) | Advertiser Hermes (`advertiser`) |

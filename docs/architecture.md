@@ -2,28 +2,20 @@
 
 Status: draft
 
-This project defines the open reference stack for the xFactory family and the
-domain-neutral xFactory layer inside that stack.
+`openXfactory` defines the open reference stack and common contracts.
+The [shared terminology and diagrams](product-naming-and-terminology.md#the-three-parts)
+describe three responsibilities within each factory.
 
-`openxFactory` is not the engineering factory, the medical factory, or any other
-domain factory. It defines the open reference stack and canonical contracts that
-domain factory repos consume.
+- **xFactory Mind (xMind)** manages intent, policy, expertise and approvals.
+- **xFactory Mesh (xMesh)** connects participants and governs exchanges.
+- **xFactory Muscle (xMuscle)** performs authorized work. Its managed
+  distributed execution platform is [the Foundry](product-naming-and-terminology.md#the-foundry).
 
-The `xFactory layer` is the layer inside `openxFactory` and every DomainxFactory
-that defines the stack composition contract and the runtime governance contract.
-It determines which stack parts a domain must have, including the Domain,
-Tenant, and Subject layers of xFactory Foremen. It defines the contract,
-gate, traceability, routing, state, source authority, memory promotion,
-credential, and audit model.
-
-The top-level `xFactory` repository is an aggregation repo that pins
-`openxFactory`, subsystem install repos, and DomainxFactory repos as submodules.
-See [Terminology And Repository Topology](terminology-and-repo-topology.md) and
+The top-level `xFactory` repository pins compatible versions of openXfactory,
+installation repositories and domain factories. Each domain supplies its own
+teams, policies and worker definitions. See [Family and factories](product-naming-and-terminology.md#family-and-factories),
+[repository topology](terminology-and-repo-topology.md) and
 [Decision 0002](decisions/0002-xfactory-aggregation-repo.md).
-
-The first product domain stack repositories are expected to be
-`opensoft/MedxFactory`, `opensoft/OpsxFactory`, `opensoft/LedgerxFactory`,
-`opensoft/AdxFactory`, and `codeXfactory/codexFactory`.
 
 Credential access across those domain stacks is governed by the
 [xFactory Credential Access Model](credential-access-model.md). Domain repos
@@ -41,16 +33,20 @@ decide, the xFactory layer enforces, and Omnigent workers execute bounded work.
 
 <a id="hermes"></a>
 
-### xFactory Foremen
+<a id="xfactory-foremen"></a>
 
-**xFactory Foremen** (short name **Formen**) is the shared management stack
-across the xFactory family. The [Domain, Tenant, and Subject
-layers](party-ladder.md) carry the policies, authority, and context for
-work in each domain factory. Hermes is the current management provider.
-Its [released layer vocabulary](../contracts/policies/layer-vocabulary.yaml)
-names those roles Domain Hermes, Tenant Hermes, and Subject Hermes.
+### xFactory Mind
 
-Foremen manages:
+The [Domain, Tenant and Subject teams](product-naming-and-terminology.md#mind-and-its-leaders)
+each have a lead agent called a **Forman**. The three leaders for a
+particular subject, tenant and domain are the **Formen**. xMind includes
+their teams, specialists and shared services. The [party ladder](party-ladder.md)
+explains which people and organizations they serve.
+
+Hermes is the current management provider. The [released layer vocabulary](../contracts/policies/layer-vocabulary.yaml)
+names the three roles Domain Hermes, Tenant Hermes and Subject Hermes.
+
+xMind manages the following responsibilities.
 
 - intent approval
 - policy authority
@@ -92,15 +88,17 @@ OpenSpec remains the source of truth for approved requirement change intent.
 
 ### xFactory Layer
 
-The xFactory layer is the domain-neutral stack composition and workflow
-governance layer inside `openxFactory` and inside every DomainxFactory.
+[xFactory Mesh](product-naming-and-terminology.md#mesh-and-its-contracts)
+connects teams, applications, knowledge sources and execution systems.
+The xFactory layer defines the composition and workflow contracts that
+govern these connections across openXfactory and each DomainxFactory.
 
 It owns:
 
 - required stack-part contracts
-- the Foremen layer contract for Subject, Tenant, and Domain (legacy
+- the xMind layer contract for Subject, Tenant, and Domain (legacy
   customer/client/domain; see `contracts/policies/layer-vocabulary.yaml`)
-- default responsibilities for each Foremen layer
+- default responsibilities for each xMind layer
 - workflow contracts
 - avatar-first UI contracts
 - gate definitions
@@ -112,27 +110,27 @@ It owns:
 - audit expectations
 - handoff boundaries between governance, execution, and enforcement systems
 
-The xFactory layer requires each DomainxFactory to map the Foremen Subject,
+The xFactory layer requires each DomainxFactory to map the xMind Subject,
 Tenant, and Domain layers to concrete names and authority scopes. Each domain
 factory defines its own terminology, policies, memory boundaries, and agents.
 
 ### DomainxFactory Repos
 
-DomainxFactory repos are instantiated domain stacks that consume `openxFactory`
+DomainxFactory repos are instantiated domain stacks that consume `openXfactory`
 contracts and specialize the xFactory layer for a domain.
 
 Examples:
 
 ```text
-codexFactory
+codeXfactory
   software, code, repository, and engineering workflows
   Omnigent runs coding and engineering agents
 
-MedxFactory
+medXfactory
   clinical, medical, patient, and diagnostic workflows
   Omnigent runs clinical and medical reasoning agents
 
-OpsxFactory
+opsXfactory
   sysops, devops, IT administration, identity, infrastructure, and tenant operations
   Omnigent runs IT operations agents
 ```
@@ -150,8 +148,12 @@ A domain factory owns:
 
 ### Domain Omnigent Layer
 
-A domain Omnigent layer executes bounded domain work under Hermes policy and
-xFactory layer gates.
+[xFactory Muscle](product-naming-and-terminology.md#muscle-and-its-workers)
+covers approved execution, including independently operated engines.
+Within the Foundry, omniGate checks eligibility. Omnigent divides approved
+work into tasks and assigns them to omniWorkers on eligible omniNodes.
+The domain Omnigent layer supplies domain-specific tools and checks.
+Results return through xMesh for review.
 
 It may produce:
 
@@ -186,7 +188,7 @@ The enforcement system depends on the domain.
 
 ## Semantic Plane
 
-Meaning is governed separately from authority: openxFactory owns the
+Meaning and authority have distinct owners. openXfactory defines the
 xFactory semantic kernel and the ontology meta-contract
 ([contracts/domain-ontology/](../contracts/domain-ontology/README.md));
 each DomainxFactory's Domain Hermes owns its content-addressed ontology
@@ -202,17 +204,17 @@ the lifecycle guide is [Domain-Ontology Guide](domain-ontology-guide.md).
 ## Authority Model
 
 ```text
-Hermes + OpenSpec
-  owns intent, policy, approval, memory, and change history
+xMind (Hermes and OpenSpec)
+  manages intent, policy, approval, memory, and change history
 
-xFactory layer
-  owns contracts, gates, traceability, routing, state transitions, and audit rail
+xMesh (xFactory layer)
+  governs contracts, gates, traceability, routing, state transitions, and audit rail
 
 DomainxFactory repo
   owns domain-specific execution interpretation
 
-Domain Omnigent layer
-  executes bounded domain agent work under policy and gates
+xMuscle (including the Foundry)
+  performs approved work and returns evidence through xMesh
 
 External enforcement system
   owns final enforcement where applicable
@@ -220,17 +222,17 @@ External enforcement system
 ## Domain Examples
 
 ```text
-codexFactory
+codeXfactory
   xFactory layer + engineering policy + coding agents + repo enforcement
 
-MedxFactory
+medXfactory
   xFactory layer + medical policy + clinical agents + clinician review
 
-OpsxFactory
+opsXfactory
   xFactory layer + operations policy + IT agents + privileged action review
 ```
 
-The two domain factories share workflow structure, but not domain artifacts or agent populations.
+These factories share a workflow structure. Each domain owns its artifacts and agent teams.
 
 ## Avatar-First UI
 
@@ -239,7 +241,7 @@ interaction surface for guided conversation, intake, review, explanation, and
 handoff. Conventional UI remains available for controls, context, transcript,
 settings, evidence, and workflow state.
 
-openxFactory owns the domain-neutral avatar-first UI contract. Domain factory
+openXfactory owns the domain-neutral avatar-first UI contract. Domain factory
 repos specialize it with domain personas, language, safety policy, handoff
 roles, tool boundaries, and implementation details.
 
