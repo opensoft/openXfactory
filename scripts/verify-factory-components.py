@@ -91,25 +91,37 @@ def verify_content(repo, commit, pin):
             f"{repo} has uncommitted changes")
 
 
+RETAINED = {
+    "openXwallet": "openXwallet",
+    "openXdox": "openXdox",
+    "openDox": "openDox",
+    "installs/omnigent-install": "Omnigent-Install",
+}
+
+
+def remove_retained_mount(fields, mount, name):
+    """Preserve original mount identities. Their existing gates own revision policy."""
+    prefix = f"submodule.{mount}."
+    own = [field[len(prefix):] for field in fields if field.startswith(prefix)]
+    expected = [f"path\n{mount}"]
+    if mount == "installs/omnigent-install" and "branch\nmain" in own:
+        expected.append("branch\nmain")
+    origins = ("git@github.com:opensoft/", "https://github.com/opensoft/")
+    allowed = [sorted([*expected, f"url\n{origin}{name}{suffix}"])
+               for origin in origins for suffix in (".git", "")]
+    require(sorted(own) in allowed, f"Unexpected path, URL or selector for {mount}")
+    return [field for field in fields if not field.startswith(prefix)]
+
+
 def verify_edges(repo, expected, *, parent=False):
     links = gitlinks(repo, staged=parent)
     raw = git(repo, "config", "--no-includes", "--file", ".gitmodules", "-z", "--list")
     fields = raw.decode().rstrip("\0").split("\0")
     if parent:
-        # Existing unrelated dependencies have their own pin gates. A new alias
-        # outside components/ must not turn into a second product selection.
-        existing = {"openXwallet", "openXdox", "openDox", "installs/omnigent-install"}
-        links = {k: v for k, v in links.items() if k not in existing}
-        selected = []
-        for field in fields:
-            key, _, value = field.partition("\n")
-            if key.removeprefix("submodule.").rsplit(".", 1)[0] in existing:
-                require(not value.startswith("components/"), f"Aliased mount {value}")
-                require(not any(value.lower().endswith("/" + n.lower() + ".git")
-                                for n in (*expected.values(), FOUNDRY)), f"Duplicate selection {value}")
-            else:
-                selected.append(field)
-        fields = selected
+        for mount, name in RETAINED.items():
+            require(mount in links, f"Missing retained submodule in parent mounts: {mount}")
+            del links[mount]
+            fields = remove_retained_mount(fields, mount, name)
     require(links.keys() == expected.keys(), f"{repo} has unexpected or missing component mounts")
     wanted = []
     for path, name in expected.items():
