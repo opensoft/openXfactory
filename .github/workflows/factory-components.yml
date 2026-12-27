@@ -27,4 +27,7 @@ jobs:
           GIT_ALLOW_PROTOCOL: https
           GIT_TERMINAL_PROMPT: "0"
       - run: python -B scripts/verify-factory-components.py
-      - run: python -B -m pytest tests/component_assembly -q
+      - run: >-
+          python -B -m pytest -q tests/component_assembly
+          tests/doc-health/test_pin_shape_adapter.py
+          tests/doc-health/test_tag_hygiene_pinned_targets.py

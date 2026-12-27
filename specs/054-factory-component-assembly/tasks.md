@@ -11,13 +11,13 @@
 ## US2 · Reject inconsistent selections
 
 - [x] T003 [US2] [O] Exercise missing, stale, foreign and nested leaf dependencies (FR-02–04). — files: `tests/component_assembly/test_components.py`
-- [x] T004 [US2] [O] Verify the graph offline and in read-only CI (FR-02–04). — files: `scripts/verify-factory-components.py`, `.github/workflows/factory-components.yml`
+- [x] T004 [US2] [O] Verify the graph offline and in read-only CI (FR-02–04). — files: `scripts/verify-factory-components.py`, `scripts/doc_health/pin_shapes.py`, `tests/doc-health/test_pin_shape_adapter.py`, `tests/doc-health/test_tag_hygiene_pinned_targets.py`, `.github/workflows/factory-components.yml`
 
 ## US3 · Upgrade and restore
 
 - [x] T005 [US3] [O] Document operation, human review and restoration of the first selection (FR-05). — files: `README.md`, `specs/054-factory-component-assembly/quickstart.md`
-- [x] T006 [US3] [O] Add the xMesh assembly after the xMuscle check (FR-01, FR-05). — files: `.gitmodules`, `components/openXmesh`, `contracts/openxmesh-pin.yaml`, `scripts/verify-factory-components.py`
-- [ ] T007 [US3] [O] Add the xMind assembly after the xMesh check (FR-01, FR-05). — files: `.gitmodules`, `components/openXmind`, `contracts/openxmind-pin.yaml`, `scripts/verify-factory-components.py`
+- [x] T006 [US3] [O] Add the xMesh assembly after the xMuscle check (FR-01, FR-05). — files: `.gitmodules`, `components/openXmesh`, `contracts/openxmesh-pin.yaml`, `scripts/verify-factory-components.py`, `scripts/doc_health/pin_shapes.py`, `tests/doc-health/test_pin_shape_adapter.py`
+- [ ] T007 [US3] [O] Add the xMind assembly after the xMesh check (FR-01, FR-05). — files: `.gitmodules`, `components/openXmind`, `contracts/openxmind-pin.yaml`, `scripts/verify-factory-components.py`, `scripts/doc_health/pin_shapes.py`, `tests/doc-health/test_pin_shape_adapter.py`
 
 ## Final verification
 

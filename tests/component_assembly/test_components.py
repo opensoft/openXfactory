@@ -71,10 +71,11 @@ def test_missing_checkout_refuses_even_with_sibling(leaf):
         check.verify_content(path, git(leaf, "rev-parse", "HEAD"), {})
 
 
-@pytest.mark.parametrize("key", ["source_repository", "revision_kind", "submodule_path",
+@pytest.mark.parametrize("key", ["schema_version", "source_repository", "revision_kind",
+                                 "submodule_path", "commit", "digests", "files",
                                  "digest_definition", "kind", "digest_algorithm"])
 def test_pin_metadata_cannot_redirect_selection(tmp_path, key):
-    data = check.metadata("openXmuscle")
+    data = check.document(check.ROOT / "contracts/openxmuscle-pin.yaml")
     data[key] = "foreign"
     path = tmp_path / "selection.yaml"
     path.write_text(yaml.safe_dump(data))
