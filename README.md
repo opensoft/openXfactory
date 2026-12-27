@@ -602,6 +602,12 @@ Every DomainxFactory must validate against the canonical contract:
 
 ## OpenSpec Records
 
+- [Independent factory components](openspec/changes/split-factory-components/proposal.md)
+  · [Ratified 2026-12-27](openspec/changes/split-factory-components/review/ratification.md)
+  · [Public assemblies and checks](openspec/changes/split-factory-components/review/qualification.md)
+  · [Foundry mount merged](https://github.com/opensoft/openXmuscle/pull/1)
+  · Reference stack adoption pending
+
 - [admit-read-only-station-preflight](openspec/changes/admit-read-only-station-preflight/proposal.md)
   — [ratified 2026-12-03](openspec/changes/admit-read-only-station-preflight/review/ratification-2026-12-03.md)
   for scoped realization. Contract review and landing are separate; this

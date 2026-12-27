@@ -1,5 +1,6 @@
 ---
-Status: draft
+Status: ratified
+Ratified: 2026-12-27 by Brett Heap at 332537011 (review/ratification.md)
 Authored: 2026-12-27
 Kind: governance
 code_surface: openxFactory
@@ -48,4 +49,5 @@ on the consuming assemblies. It proposes new gitlinks, product pins, component
 tests and CI review routing. It does not transfer install operations, dispatch,
 credentials or private history. No versioned contract path moves in the pilot.
 The [public scaffolds and offline exercise](review/qualification.md) are complete.
-Approval of this design and changes to the reference stack pins remain open.
+The [owner decision](review/ratification.md) covers the layout and the Foundry mount.
+Reference stack pins require separate review.
