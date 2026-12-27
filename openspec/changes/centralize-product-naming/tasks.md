@@ -12,6 +12,22 @@
 
 ## 3. Verify and publish
 
-- [ ] 3.1 Once a pull request exists, regenerate the sequencing ledger with its actual number using `scripts/validate-sequenced-after.py`. Inspect the generated rows and require `--ledger-diff` to pass before landing.
-- [ ] 3.2 Verify proposal origin, realization declarations, links, rendered diagrams and pinned strict OpenSpec validation. Record results for the exact landing revision, including pre-existing dispositions.
+- [x] 3.1 Once a pull request exists, regenerate the sequencing ledger with its actual number using `scripts/validate-sequenced-after.py`. Inspect the generated rows and require `--ledger-diff` to pass before landing.
+- [x] 3.2 Verify proposal origin, realization declarations, links, rendered diagrams and pinned strict OpenSpec validation. Record results for the exact landing revision, including pre-existing dispositions.
 - [ ] 3.3 After landing, verify review coverage for the new specification before promotion. Refresh archived links, preserve the naming decision and confirm that the lifecycle citation is valid and Interlock remains proposed absent a separate decision.
+
+## Verification for PR #1392
+
+For the revision recording the [PR](https://github.com/opensoft/openXfactory/pull/1392)
+ledger row, the proposal origin, code surface, target release, scope,
+arrival and ledger checks passed. The generated ledger changed only the
+`centralize-product-naming` row. The 291 entries match the corpus.
+
+All five diagrams rendered with titles and descriptions. The link check
+covered 112 local references, 10 pinned GitHub file or tree references
+and three related pull requests. See the [scenario review](review/ratification.md#scenario-review).
+
+Pinned strict validation passed for this change. The full OpenSpec sweep
+reported 166 passes and one previously accepted exception in
+`add-chain-attestation`. The separate document health scan found 13
+origin issues on other proposals. This change modifies none of them.
