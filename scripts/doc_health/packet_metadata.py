@@ -14,6 +14,11 @@ class PacketMetadataError(ValueError):
 class PacketShapeError(PacketMetadataError):
     """A present YAML document has no top-level mapping."""
 
+    def __init__(self, value):
+        self.kind = "an empty document" if value is None else f"a {type(value).__name__}"
+        super().__init__(
+            f"parses as {type(value).__name__} and a change packet is a MAPPING")
+
 
 def read_packet(text: str) -> dict:
     """Resolve top-level extension aliases without changing stored declarations."""
@@ -22,8 +27,7 @@ def read_packet(text: str) -> dict:
     except StrictFrontMatterError as exc:
         raise PacketMetadataError(str(exc)) from exc
     if not isinstance(packet, dict):
-        raise PacketShapeError(
-            f"parses as {type(packet).__name__} and a change packet is a MAPPING")
+        raise PacketShapeError(packet)
     for key in ("origin", "related"):
         alternate = "x-" + key
         if alternate in packet:

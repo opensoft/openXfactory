@@ -431,6 +431,15 @@ def test_migration_recorded_but_removed_is_contested(tmp_path):
     assert "removed after the fact" in f.rule
 
 
+def test_null_origin_on_migrated_packet_is_contested(tmp_path):
+    for key in ("origin", "x-origin"):
+        name = "2026-07-01-add-" + key
+        d = _change(tmp_path, name, f"{key}: null\n", archived=True)
+        [finding] = po.check_change("r", tmp_path, d, frozenset({name}), True)
+        assert finding.severity == ERROR and finding.resolution == CONTESTED
+        assert "origin must be a mapping" in finding.rule
+
+
 def test_unparseable_packet_is_distinct_finding(tmp_path):
     d = _change(tmp_path, "add-j",
                 'origin:\n  reason: broken: colon\n')
