@@ -1,0 +1,159 @@
+"""Build and seal a local upgrade review bundle. Exit zero grants no approval."""
+
+from __future__ import annotations
+
+import argparse
+from collections import Counter
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+import tempfile
+
+from .inventory import compare, digest, git, snapshot
+from .rehearsal import ROOT, SELECTOR, rehearse, save
+
+
+def unique(pairs):
+    value = {}
+    for k, v in pairs:
+        if k in value:
+            raise ValueError(f"Duplicate key {k}")
+        value[k] = v
+    return value
+
+
+def behavior(path, report):
+    if path is None:
+        report["review"].append(["behavior", "Supply domain regression evidence"])
+        return
+    raw = path.read_bytes()
+    data = json.loads(raw, object_pairs_hook=unique)
+    cases = data["cases"]
+    if (data["before"] != report["before"] or data["after"] != report["after"]
+            or not isinstance(cases, dict) or not cases):
+        raise ValueError("Missing behavior vectors or wrong commit pair")
+    polarities = set()
+    for name, case in cases.items():
+        if (not name.strip() or case["kind"] not in ("positive", "negative")
+                or not all(isinstance(case[k], str) and case[k].strip()
+                           for k in ("before", "after", "expected"))):
+            raise ValueError(f"Invalid behavioral vector {name}")
+        polarities.add(case["kind"])
+        if not case["before"] == case["after"] == case["expected"]:
+            report["blocks"].append([name, "Behavior disagrees with expected verdict"])
+    if len(polarities) != 2:
+        raise ValueError("Supply both positive and negative behavioral vectors")
+    report["behavior"] = {"sha256": digest(raw), "cases": cases}
+
+
+def checksums(directory):
+    result = {}
+    for file in sorted(directory.rglob("*")):
+        if file.is_symlink():
+            raise ValueError("Linked evidence is not supported")
+        if file.is_file() and file != directory / "checksums.json":
+            result[file.relative_to(directory).as_posix()] = digest(file.read_bytes())
+    return result
+
+
+def verify(directory):
+    manifest = directory / "checksums.json"
+    if manifest.is_symlink() or checksums(directory) != json.loads(
+            manifest.read_text(), object_pairs_hook=unique):
+        raise ValueError("Evidence differs from checksums.json")
+    report = json.loads((directory / "report.json").read_text())
+    print("Evidence hashes match. Recorded verdict:", report["verdict"])
+    return 0
+
+
+def summarize(out, report):
+    trace = report.pop("trace")
+    save(out / "trace.json", trace)
+    (out / "changes.diff").write_text("".join(report.pop("diff")))
+    counts = Counter(f"{r['kind']} {r['status']}" for r in trace)
+    report["trace_counts"] = dict(counts)
+    verdict = "BLOCKED" if report["blocks"] else "REVIEW" if report["review"] else "CHECKED"
+    report["verdict"] = verdict
+    report["release_authorized"] = False
+    save(out / "report.json", report)
+    lines = ["# OpenSpec migration assurance", "", f"**{verdict}** · Human release decision required.",
+             "", f"Compare `{report['before']}` with `{report['after']}`.",
+             "", "[Full report](report.json) · [Trace](trace.json) · [Corpus diff](changes.diff)",
+             "", "## Technical checks", ""]
+    for label, receipt in report["validation"].items():
+        totals = receipt["totals"]
+        lines.append(f"- {label} · {totals['passed']}/{totals['items']} strict passes, "
+                     f"shared gate exit {receipt['shared_gate']}")
+    lines.append(f"- {len(report['archives'])} active change IDs examined")
+    if "behavior" in report:
+        lines.append(f"- {len(report['behavior']['cases'])} domain regression vectors compared")
+    lines += ["", "## Requirement and scenario trace", ""]
+    lines.extend(f"- {key} · {value}" for key, value in sorted(counts.items()))
+    for section, title in (("blocks", "Blocking findings"), ("review", "Independent review")):
+        lines += ["", f"## {title} ({len(report[section])})", ""]
+        for subject, reason in report[section]:
+            lines.append(f"- {subject} — {reason}")
+    (out / "SUMMARY.md").write_text("\n".join(lines) + "\n")
+    save(out / "checksums.json", checksums(out))
+    print(verdict, len(report["blocks"]), "blocks,", len(report["review"]), "reviews")
+    return {"CHECKED": 0, "REVIEW": 1, "BLOCKED": 1}[verdict]
+
+
+def compare_commits(args):
+    candidate = args.candidate_pin.resolve(strict=True)
+    selected = os.environ.get(SELECTOR)
+    if not selected or Path(selected).resolve(strict=True) != candidate:
+        raise ValueError(f"Operator must select the same diagnostic manifest via {SELECTOR}")
+    repo = args.repo.resolve(strict=True)
+    if Path(git(repo, "rev-parse", "--show-toplevel").decode().strip()).resolve() != repo:
+        raise ValueError("Specify the top-level Git directory")
+    out = args.output.resolve()
+    if any(out.is_relative_to(root) for root in (repo, ROOT, repo / ".git")):
+        raise ValueError("Write evidence outside the factory and target checkouts")
+    identity = git(repo, "config", "--get", "remote.origin.url").decode().strip()
+    slug = re.search(r"[:/]([\w.-]+/[\w.-]+?)(?:\.git)?$", identity)
+    if not slug:
+        raise ValueError("Missing repository identity")
+    out.mkdir(mode=0o700)
+    with tempfile.TemporaryDirectory() as directory:
+        temp = Path(directory)
+        left, right = temp / "original", temp / "revised"
+        a = snapshot(repo, args.before, left)
+        b = snapshot(repo, args.after, right)
+        save(out / "original.json", a)
+        save(out / "revised.json", b)
+        report = compare(a, b, left, right)
+        report.update(schema=1, repository=slug[1], before=a["commit"], after=b["commit"])
+        report["tool"] = {p.relative_to(ROOT).as_posix(): digest(p.read_bytes())
+                          for p in [*Path(__file__).parent.glob("*.py"),
+                                    ROOT / "scripts/assure-openspec-migration.py",
+                                    ROOT / "scripts/install-pinned-openspec-cli.py",
+                                    ROOT / "scripts/validate-openspec-cli-pin.py",
+                                    ROOT / "scripts/doc_health/packet_metadata.py",
+                                    ROOT / "scripts/frontmatter_strict.py"]}
+        behavior(args.behavior, report)
+        rehearse(out, temp, left, right, candidate, slug[1] + ".git", report)
+        return summarize(out, report)
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    commands = parser.add_subparsers(dest="action", required=True)
+    run = commands.add_parser("compare", help="Compare two committed trees and two verified CLIs")
+    run.add_argument("--repo", type=Path, required=True)
+    run.add_argument("--before", required=True)
+    run.add_argument("--after", required=True)
+    run.add_argument("--candidate-pin", type=Path, required=True)
+    run.add_argument("--output", type=Path, required=True, help="Fresh external evidence directory")
+    run.add_argument("--behavior", type=Path, help="Commit-bound regression results JSON")
+    check = commands.add_parser("verify", help="Check evidence integrity only")
+    check.add_argument("directory", type=Path)
+    args = parser.parse_args(argv)
+    try:
+        return verify(args.directory) if args.action == "verify" else compare_commits(args)
+    except (OSError, ValueError, TypeError, KeyError, subprocess.SubprocessError) as exc:
+        print(f"Incomplete assurance run: {exc}", file=sys.stderr)
+        return 2
