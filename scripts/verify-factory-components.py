@@ -11,7 +11,7 @@ import sys
 import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
-DIRECT = ("openXmuscle", "openXmesh",)
+DIRECT = ("openXmuscle", "openXmesh", "openXmind",)
 FOUNDRY = "openXfoundry"
 MUSCLE = "openXmuscle"
 ROLES = ("spec", "code")

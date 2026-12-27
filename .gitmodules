@@ -17,3 +17,6 @@
 [submodule "components/openXmesh"]
 	path = components/openXmesh
 	url = https://github.com/opensoft/openXmesh.git
+[submodule "components/openXmind"]
+	path = components/openXmind
+	url = https://github.com/opensoft/openXmind.git

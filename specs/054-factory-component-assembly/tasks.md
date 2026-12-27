@@ -17,7 +17,7 @@
 
 - [x] T005 [US3] [O] Document operation, human review and restoration of the first selection (FR-05). — files: `README.md`, `specs/054-factory-component-assembly/quickstart.md`
 - [x] T006 [US3] [O] Add the xMesh assembly after the xMuscle check (FR-01, FR-05). — files: `.gitmodules`, `components/openXmesh`, `contracts/openxmesh-pin.yaml`, `scripts/verify-factory-components.py`
-- [ ] T007 [US3] [O] Add the xMind assembly after the xMesh check (FR-01, FR-05). — files: `.gitmodules`, `components/openXmind`, `contracts/openxmind-pin.yaml`, `scripts/verify-factory-components.py`
+- [x] T007 [US3] [O] Add the xMind assembly after the xMesh check (FR-01, FR-05). — files: `.gitmodules`, `components/openXmind`, `contracts/openxmind-pin.yaml`, `scripts/verify-factory-components.py`
 
 ## Final verification
 
