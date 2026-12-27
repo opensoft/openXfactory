@@ -88,6 +88,7 @@ def test_duplicate_key_fails_closed(tmp_path):
     with pytest.raises(ValueError, match="duplicate"):
         check.read_pin(path, "openXmuscle")
 
+
 def test_foreign_url_rejected_even_with_valid_gitlink(leaf):
     git(leaf, "config", "-f", ".gitmodules", "submodule.spec.path", "spec")
     git(leaf, "config", "-f", ".gitmodules", "submodule.spec.url",
@@ -100,11 +101,34 @@ def test_foreign_url_rejected_even_with_valid_gitlink(leaf):
         check.verify_edges(leaf, {"spec": "openXmuscle-spec"})
 
 
-def test_duplicate_parent_selection_outside_components_rejected(leaf):
-    git(leaf, "config", "-f", ".gitmodules", "submodule.other.path", "other")
-    git(leaf, "config", "-f", ".gitmodules", "submodule.other.url",
+@pytest.fixture
+def parent(leaf):
+    # Use all four existing mount paths so this is a valid parent before the edit.
+    mounts = {"openXwallet": "openXwallet", "openXdox": "openXdox", "openDox": "openDox",
+              "installs/omnigent-install": "Omnigent-Install"}
+    rev = git(leaf, "rev-parse", "HEAD")
+    for path, project in mounts.items():
+        git(leaf, "update-index", "--add", "--cacheinfo", f"160000,{rev},{path}")
+        git(leaf, "config", "-f", ".gitmodules", f"submodule.{path}.path", path)
+        git(leaf, "config", "-f", ".gitmodules", f"submodule.{path}.url",
+            f"git@github.com:opensoft/{project}.git")
+    check.verify_edges(leaf, {}, parent=True)
+    return leaf
+
+
+def test_duplicate_parent_selection_outside_components_rejected(parent):
+    git(parent, "config", "-f", ".gitmodules", "submodule.other.path", "other")
+    git(parent, "config", "-f", ".gitmodules", "submodule.other.url",
         "https://github.com/opensoft/openXfoundry.git")
-    old = git(leaf, "rev-parse", "HEAD")
-    git(leaf, "update-index", "--add", "--cacheinfo", f"160000,{old},other")
+    old = git(parent, "rev-parse", "HEAD")
+    git(parent, "update-index", "--add", "--cacheinfo", f"160000,{old},other")
     with pytest.raises(ValueError, match="mounts"):
-        check.verify_edges(leaf, {}, parent=True)
+        check.verify_edges(parent, {}, parent=True)
+
+
+@pytest.mark.parametrize("other", ["openXfoundry", "openXfoundry-code.git", "openXmesh-spec"])
+def test_installer_must_retain_its_own_identity(parent, other):
+    git(parent, "config", "-f", ".gitmodules", "submodule.installs/omnigent-install.url",
+        "https://github.com/opensoft/" + other)
+    with pytest.raises(ValueError, match="omnigent-install"):
+        check.verify_edges(parent, {}, parent=True)
