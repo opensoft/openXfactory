@@ -1,0 +1,12 @@
+schema: spec-driven
+created: 2026-12-25
+origin:
+  kind: ad_hoc
+  id: openXfactory:adhoc:2026-12-25-centralize-product-naming
+  reason: >-
+    Brett Heap requested a single reference for shared xFactory terminology.
+    The original request left two names open. On 2026-12-26 he selected the
+    Foundry for the managed execution platform under xMuscle and requested
+    the definitions and diagrams. Interlock remains proposed for xMesh.
+  proposed_by: Codex at Brett Heap's request
+  proposed_on: 2026-12-25

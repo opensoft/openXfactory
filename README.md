@@ -6,31 +6,21 @@ Shared CLI source-quality maintenance: [feature 048 plan](specs/048-cli-source-q
 
 Canonical repository name: `openXfactory`. Historical records, frozen contract identifiers, and compatibility selectors retain their original spelling.
 
-`openxFactory` documents the open reference stack and domain-neutral xFactory
-layer used by Opensoft domain factory projects.
+This repository provides the open reference stack and canonical contracts for
+the xFactory family.
 
-Use these terms precisely:
-
-- `xFactory` is the top-level product family and aggregation repository.
-- `openxFactory` is the open reference stack and canonical contract source.
-- The `xFactory layer` is the domain-neutral stack composition and workflow
-  governance layer inside `openxFactory` and every DomainxFactory. It defines
-  which stack parts are required for a domain and how work moves through gates,
-  routing, traceability, source authority, memory promotion, credentials, and
-  audit. It also governs memory and knowledge provider bindings, migrations,
-  metering, and bounded context packets for Subject Hermes and Domain
-  Omnigent.
-- **xFactory Foremen** (short name **Formen**) is the management stack for the
-  Domain, Tenant, and Subject layers. Hermes is the current management provider.
-  The [released layer vocabulary](contracts/policies/layer-vocabulary.yaml)
-  defines the Hermes display names and role keys.
-- A `DomainxFactory` is an instantiated domain stack such as `MedxFactory`,
-  `LedgerxFactory`, `OpsxFactory`, `AdxFactory`, or `codexFactory`.
+[**Product naming and terminology**](docs/product-naming-and-terminology.md)
+is the single source of truth for shared terminology and diagrams in the
+[draft naming proposal](openspec/changes/centralize-product-naming/proposal.md).
+Start with [xMind, xMesh and xMuscle](docs/product-naming-and-terminology.md#the-three-parts),
+[the Formen](docs/product-naming-and-terminology.md#mind-and-its-leaders)
+or [the Foundry](docs/product-naming-and-terminology.md#the-foundry).
 
 See [Terminology And Repository Topology](docs/terminology-and-repo-topology.md)
-for the stack, layer, and submodule ownership model.
+for stack and submodule ownership, and the [released layer vocabulary](contracts/policies/layer-vocabulary.yaml)
+for provider labels and machine keys.
 
-It defines reusable contracts for:
+The shared xFactory layer defines contracts for the following functions.
 
 - workflow gates
 - state transitions
@@ -43,24 +33,25 @@ It defines reusable contracts for:
 
 ## Core Boundary
 
-`openxFactory` is domain-neutral, but it is a stack, not only a layer.
+The [architecture overview](docs/product-naming-and-terminology.md#the-three-parts)
+maps management, integration and execution to the shared stack.
 
 ```text
-xFactory Foremen
+xFactory Mind (xMind)
   manages intent, policy, memory, approvals, and governance history across
   the Domain, Tenant, and Subject layers. Hermes is the current provider.
 
-xFactory layer
-  owns stack composition, contracts, gates, traceability, routing, state
+xFactory Mesh (xMesh)
+  connects the stack through contracts, gates, traceability, routing, state
   transitions, memory/knowledge provider governance, and audit.
 
 Domain factory repos
   own domain-specific execution behavior.
 
-Domain Omnigent layers
-  run bounded domain agents under Hermes policy and xFactory layer gates,
-  including expert memory and knowledge DB access through xFactory context
-  packets.
+xFactory Muscle (xMuscle)
+  executes approved work. The Foundry coordinates managed workers through
+  omniGate and Omnigent. Domain agents use approved context packets for
+  expert memory and knowledge access.
 
 External enforcement systems
   enforce final state where applicable.
@@ -69,13 +60,13 @@ External enforcement systems
 Domain examples:
 
 ```text
-codexFactory
+codeXfactory
   uses Omnigent to run coding and engineering agents.
 
-MedxFactory
+medXfactory
   uses Omnigent to run clinical and medical reasoning agents.
 
-OpsxFactory
+opsXfactory
   uses Omnigent to run sysops, devops, and IT administration agents.
 ```
 
@@ -140,6 +131,7 @@ Core domain-neutral docs:
 - [Factory MCP Conformance — Validator and Implementation Records](docs/factory-mcp-conformance.md)
 - [Factory MCP authorization profile: Speckit feature 039](specs/039-factory-mcp-auth-profile/spec.md) (the realization of the ratified `amend-factory-mcp-conformance-auth-profile` (#1274, landed `93d13d6c`): the authorization block a deployed declaration carries, with its RS256 baseline, audience binding and RFC 9728 metadata path; the *Unavailable dependency* scenario narrowed to error-inventory codes; and per-domain error vocabularies. [Plan](specs/039-factory-mcp-auth-profile/plan.md), [research](specs/039-factory-mcp-auth-profile/research.md), [tasks](specs/039-factory-mcp-auth-profile/tasks.md), [verification](specs/039-factory-mcp-auth-profile/verification.md))
 - [Architecture](docs/architecture.md)
+- [Product naming and terminology](docs/product-naming-and-terminology.md) (draft reference and diagrams)
 - [Terminology And Repository Topology](docs/terminology-and-repo-topology.md)
 - [openXdox — Capability Naming Record](docs/openxdox-naming.md) (the neutral review-and-disposition workbench; handle `dox`, surface `doxBench`)
 - [omniWorker — Product And Machine Naming Record](docs/omniworker-naming.md) (the worker-host product; repository `OmniWorker-Install`, machine keys `omniworker`; Cloud PC template `%USERNAME:7%-%RAND:5%`, rendering `Omni001-XEAON` — **amended 2026-09-08, see that record's Amendments § A1**, which supersedes the `CPC-OXF-%USERNAME:7%` this line carried: Windows 365 requires a random `%RAND:y%` segment in every device-name template)
