@@ -21,7 +21,7 @@
 
 ## Final verification
 
-- [ ] T008 [O] Record exact selections, regression and rollback outcomes for review. — files: `specs/054-factory-component-assembly/evidence.md`
+- [x] T008 [O] Record exact selections, regression and rollback outcomes for review. — files: `specs/054-factory-component-assembly/evidence.md`
 - [ ] T009 [O] Confirm human approval, upstream integration and final hosted results before closing the handoff. — files: `openspec/changes/split-factory-components/tasks.md`
 
 T001 precedes the first mount. T003 and T004 qualify that mount before
