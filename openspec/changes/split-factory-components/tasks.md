@@ -6,7 +6,8 @@
 - [x] 1.2 Verify naming and dry-run the four proposed Triads against openRepoShape without reserving public names.
 - [x] 1.3 Record the [owner-authorized staged creation, four public assemblies and offline qualification](review/qualification.md).
 - [ ] 1.4 Resolve the consumer validation differences before any downstream pin upgrade.
-- [ ] 1.5 Validate the packet, regenerate the corpus ledger using the assigned PR number and record review and ratification separately.
+- [x] 1.5 Validate the packet with the pinned CLI. Regenerate the corpus ledger for [PR #1395](https://github.com/opensoft/openXfactory/pull/1395) and confirm only the new row moved.
+- [ ] 1.6 Record independent review and owner ratification separately.
 
 ## 2. Hand off and verify
 
