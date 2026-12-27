@@ -6,7 +6,7 @@ Recorded: 2026-12-27 UTC
 ## Parent selections
 
 Each stage initialized only the selected public assemblies recursively.
-The parent checker and all 16 synthetic tests passed at each stage after
+The parent checker and all 20 component tests passed at each stage after
 the local review fixes. The table records the original admission commits.
 
 | Added assembly | Selected commit | Local admission commit |
@@ -23,7 +23,14 @@ No previous gitlink changed.
 
 ## Local results
 
-- The component, sequencing and manifest suites passed 304 tests together.
+- Component and documentation checks passed 165 cases with xMuscle,
+  170 with xMesh and 175 with xMind. Each new record is checked against
+  the whole-tree pin guard. The tests remove each required member and
+  check that both the documentation adapter and the verifier refuse it.
+- The combined local run passed 888 tests and 75 subtests without skips.
+  It included the component tests, sequencing ledger, manifest digests,
+  review lane with its pinned decision core, pin registrations, pin shapes,
+  pinned targets, submodule owner tokens, target releases and shape pin.
   The component cases include a clean leg with a correct new digest and an
   extra gitlink, a missing mount with a nearby clone, a duplicate pin field,
   an alternate URL and a second selection outside the approved paths.

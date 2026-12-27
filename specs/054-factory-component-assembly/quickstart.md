@@ -5,7 +5,8 @@ From the parent checkout with its locked Python dependencies installed, run
 ```sh
 git submodule update --init --recursive -- components
 python3 -B scripts/verify-factory-components.py
-python3 -B -m pytest -q tests/component_assembly
+python3 -B -m pytest -q tests/component_assembly tests/doc-health/test_pin_shape_adapter.py \
+  tests/doc-health/test_tag_hygiene_pinned_targets.py
 python3 -B scripts/validate-manifest-digests.py
 ```
 
