@@ -456,10 +456,11 @@ def origin_errors(root: Path, directory: Path, *, strict: bool,
     name = directory.name
     packet_file = directory / ".openspec.yaml"
     if packet_file.is_file():
-        packet = load_packet(directory)
-        if packet is None:
+        try:
+            packet = read_packet(packet_file.read_text(encoding="utf-8"))
+        except (OSError, UnicodeError, PacketMetadataError) as exc:
             return [f"{name}: .openspec.yaml does not parse — the origin "
-                    "declaration is unreadable"]
+                    f"declaration is unreadable: {exc}"]
     else:
         packet = None
     origin = (packet or {}).get("origin")
@@ -676,7 +677,7 @@ def load_packet_at(root: Path, revision: str, rel_path: str, *,
     except PacketMetadataError as broken:
         raise FormerIdError(
             f"{identity}: `{rel_path}` at {revision[:12]} does not parse as "
-            f"YAML ({broken.__class__.__name__}), so the lineage it "
+            f"YAML ({broken}), so the lineage it "
             f"ESTABLISHED cannot be read. None is reserved here for a path "
             f"that is genuinely ABSENT: read as one, an unparseable parent "
             f"declaration becomes an EMPTY established list, and a later "
@@ -2306,33 +2307,24 @@ def origin_block_lines(yaml_text: str | None) -> list[str] | None:
         raise SupportError(f"origin retention: invalid packet metadata: {exc}") from exc
     if "origin" not in packet:
         return None
-    rows = _split_keepends(yaml_text)
-    collected: list[str] = []
-    inside = False
-    for body, _ending in rows:
-        if not inside:
-            if re.match(r"""^(?P<quote>["']?)(?:x-)?origin(?P=quote)[ \t]*:""", body):
-                inside = True
-                collected.append(body.rstrip())
+    # Use the actual top-level YAML key, never example text in a scalar.
+    # The strict read above has already refused aliases and duplicate keys.
+    # Never reparse normalized lines: block scalar chomping depends on their
+    # original terminators, and comments may occur between mapping entries.
+    document = yaml.compose(yaml_text, Loader=yaml.SafeLoader)
+    for key, value in document.value:
+        if key.value not in ("origin", "x-origin"):
             continue
-        if not body.strip():
-            collected.append("")
-            continue
-        if body[:1] in (" ", "\t"):
-            collected.append(body.rstrip())
-            continue
-        break
-    while collected and not collected[-1]:
-        collected.pop()
-    if not collected:
-        raise SupportError("origin retention: cannot isolate the origin block")
-    try:
-        isolated = read_packet("\n".join(collected))
-    except PacketMetadataError as exc:
-        raise SupportError("origin retention: incomplete origin block") from exc
-    if isolated.get("origin") != packet["origin"]:
-        raise SupportError("origin retention: incomplete origin declaration")
-    return collected
+        start, end = key.start_mark.index, value.end_mark.index
+        if not document.flow_style:
+            start -= key.start_mark.column
+            if value.flow_style:
+                # The flow mapping ends at '}', before its inline comment.
+                newline = _EOL_RE.search(yaml_text, end)
+                end = newline.start() if newline else len(yaml_text)
+        rows = _split_keepends(yaml_text[start:end].rstrip())
+        return [body.rstrip() for body, _ending in rows]
+    raise SupportError("origin retention: cannot isolate the origin block")
 
 
 def _origin_mapping(yaml_text: str | None) -> dict | None:
@@ -3170,23 +3162,23 @@ def origin_retention_errors(root: Path, directory: Path,
     return errors
 
 
-def write_origin_block(directory: Path, origin: dict,
-                       created: str) -> None:
-    """Append (never rewrite) the origin block to `.openspec.yaml`,
-    creating a minimal packet when none exists. Refuses to overwrite an
-    existing declaration — origins are fixed at creation."""
+def _render_origin_packet(directory: Path, origin: dict, created: str) -> bytes:
+    """Check the entire prospective packet before writing or moving anything."""
     packet_file = directory / ".openspec.yaml"
-    existing = load_packet(directory)
-    if existing is None and packet_file.is_file():
-        raise SupportError(f"{directory.name}: refusing to append to unreadable metadata")
-    if isinstance(existing, dict) and isinstance(existing.get("origin"),
-                                                 dict):
-        raise SupportError(
-            f"{directory.name}: origin already declared; origins are "
-            "immutable — refusing to overwrite")
-    lines = []
-    if not packet_file.is_file():
-        lines.append(f"schema: spec-driven\ncreated: {created}")
+    if packet_file.is_file():
+        prefix = packet_file.read_bytes()
+        try:
+            existing = read_packet(prefix.decode("utf-8"))
+        except (UnicodeError, PacketMetadataError) as exc:
+            raise SupportError(f"{directory.name}: unreadable metadata: {exc}") from exc
+        if "origin" in existing:
+            raise SupportError(
+                f"{directory.name}: origin already declared; origins are "
+                "immutable — refusing to overwrite")
+        if not prefix.endswith((b"\n", b"\r")):
+            prefix += b"\n"
+    else:
+        prefix = f"schema: spec-driven\ncreated: {created}\n".encode("utf-8")
     body = [f"origin:", f"  kind: {origin['kind']}", f"  id: {origin['id']}"]
     if origin["kind"] == "staged":
         body.append(f"  path: {origin['path']}")
@@ -3226,10 +3218,20 @@ def write_origin_block(directory: Path, origin: dict,
                 "`approved_by` + `approved_on` (an approved exception) or "
                 "`proposed_by` + `proposed_on` (an unapproved draft); "
                 "neither pair is complete")
-    prefix = packet_file.read_text(encoding="utf-8").rstrip("\n") + "\n" \
-        if packet_file.is_file() else "\n".join(lines) + "\n"
-    packet_file.write_text(prefix + "\n".join(body) + "\n",
-                           encoding="utf-8")
+    rendered = prefix + ("\n".join(body) + "\n").encode("utf-8")
+    try:
+        packet = read_packet(rendered.decode("utf-8"))
+    except PacketMetadataError as exc:
+        raise SupportError(f"{directory.name}: invalid prospective packet: {exc}") from exc
+    if origin["kind"] == "staged" and packet.get("origin") != origin:
+        raise SupportError(f"{directory.name}: staged origin does not round-trip")
+    return rendered
+
+
+def write_origin_block(directory: Path, origin: dict, created: str) -> None:
+    """Append the validated origin without changing prior packet bytes."""
+    rendered = _render_origin_packet(directory, origin, created)
+    (directory / ".openspec.yaml").write_bytes(rendered)
 
 
 def markdown_target(raw: str) -> tuple[str, str] | None:
@@ -3530,13 +3532,16 @@ def transition(root: Path, change: str, source_arg: str, requested: list[str],
     if existing_packet is None and (packet_dir / ".openspec.yaml").is_file():
         raise SupportError(f"{change}: refusing to replace unreadable packet metadata")
     declared = (existing_packet or {}).get("origin")
+    rendered_packet = None
     if isinstance(declared, dict):
         for field in ("kind", "id", "path"):
-            if declared.get(field) not in (None, origin[field]):
+            if declared.get(field) != origin[field]:
                 raise SupportError(
                     f"declared origin `{field}` ({declared.get(field)!r}) "
                     f"disagrees with the transition source "
                     f"({origin[field]!r}) — origins are immutable")
+    else:
+        rendered_packet = _render_origin_packet(packet_dir, origin, transition_date)
     manifest = {
         "change_id": change,
         "files": entries,
@@ -3571,9 +3576,8 @@ def transition(root: Path, change: str, source_arg: str, requested: list[str],
     (destination / "manifest.yaml").write_text(
         manifest_text(manifest), encoding="utf-8"
     )
-    if not isinstance(declared, dict):
-        write_origin_block(change_dir(root, change, archived), origin,
-                           transition_date)
+    if rendered_packet is not None:
+        (packet_dir / ".openspec.yaml").write_bytes(rendered_packet)
     for directory in sorted(source.rglob("*"), reverse=True):
         if directory.is_dir() and not any(directory.iterdir()):
             directory.rmdir()
@@ -3828,8 +3832,8 @@ def verify(root: Path, change: str | None) -> list[str]:
                             directory / "supporting-docs.manifest.yaml")))
                 except SupportError as exc:
                     errors.append(str(exc))
-        elif change:
-            errors.extend(origin_errors(root, directory, strict=True))
+        else:
+            errors.extend(origin_errors(root, directory, strict=bool(change)))
     misplaced = list((root / "openspec" / "specs").rglob("supporting-docs.tar.gz"))
     errors.extend(f"support bundle under canonical specs: {path}" for path in misplaced)
     return errors

@@ -280,6 +280,49 @@ class ProposalSupportTests(unittest.TestCase):
             self.assertTrue((root / "ideation/staging/topic-a/one.md").exists())
             self.assertFalse((root / "openspec/changes/change-a/supporting-docs").exists())
 
+    def test_invalid_transition_keeps_packet_and_staging_intact(self):
+        for key in ("origin", "x-origin"):
+            for value in ("{kind: staged}", "{kind: staged, id: null, path: null}"):
+                with self.subTest(key=key, value=value):
+                    self._assert_preflight_refusal(f"{key}: {value}\n".encode())
+        # The input alone fits. Only the complete rendered packet is too large.
+        self._assert_preflight_refusal(b"schema: spec-driven\n#" + b"a" * 65500 + b"\n")
+
+    def _assert_preflight_refusal(self, initial):
+        with TemporaryDirectory() as td:
+            root = Path(td)
+            self.fixture(root)
+            d = root / "openspec/changes/change-a"
+            path = d / ".openspec.yaml"
+            path.write_bytes(initial)
+            self.assertIsNotNone(support.load_packet(d))
+            files = {p: p.read_bytes() for p in root.rglob("*") if p.is_file()}
+            for apply in (False, True):
+                with self.assertRaises(support.SupportError):
+                    support.transition(root, "change-a", "ideation/staging/topic-a",
+                                       [], None, "2026-07-09", False, apply)
+                self.assertFalse((d / "supporting-docs").exists())
+                self.assertEqual(files, {p: p.read_bytes() for p in root.rglob("*")
+                                         if p.is_file()})
+
+    def test_writer_checks_packet_size_and_keeps_existing_bytes(self):
+        with TemporaryDirectory() as td:
+            root = Path(td)
+            path = root / ".openspec.yaml"
+            origin = {"kind": "staged", "id": "fixture:staging:item",
+                      "path": "ideation/staging/item"}
+            prefix = b"schema: spec-driven\r\n#"
+            path.write_bytes(prefix + b"a" * 65500 + b"\r\n")
+            before = path.read_bytes()
+            with self.assertRaises(support.SupportError):
+                support.write_origin_block(root, origin, "2026-07-09")
+            self.assertEqual(before, path.read_bytes())
+            smaller = prefix + b"a" * 65000 + b"\r\n\r\n"
+            path.write_bytes(smaller)
+            support.write_origin_block(root, origin, "2026-07-09")
+            self.assertTrue(path.read_bytes().startswith(smaller))
+            self.assertEqual(support.load_packet(root)["origin"], origin)
+
     def test_complete_transition_updates_status_links_and_manifest(self):
         with TemporaryDirectory() as td:
             root = Path(td)
@@ -658,6 +701,7 @@ class ProposalSupportTests(unittest.TestCase):
     def test_archive_wrapper_preserves_bundle(self):
         self._archive_wrapper_preserves_bundle(extension=False)
 
+    @unittest.skipUnless(shutil.which("openspec"), "openspec CLI required")
     def test_extension_archive_wrapper_preserves_bundle(self):
         self._archive_wrapper_preserves_bundle(extension=True)
 
@@ -779,6 +823,7 @@ class ProposalSupportTests(unittest.TestCase):
     def test_archive_wrapper_archives_a_change_that_has_no_supporting_docs(self):
         self._archive_wrapper_archives_a_change_that_has_no_supporting_docs(extension=False)
 
+    @unittest.skipUnless(shutil.which("openspec"), "openspec CLI required")
     def test_extension_archive_wrapper_archives_a_change_that_has_no_supporting_docs(self):
         self._archive_wrapper_archives_a_change_that_has_no_supporting_docs(extension=True)
 
@@ -875,6 +920,7 @@ class ProposalSupportTests(unittest.TestCase):
     def test_final_import_complete_without_a_bundle_is_refused(self):
         self._final_import_complete_without_a_bundle_is_refused(extension=False)
 
+    @unittest.skipUnless(shutil.which("openspec"), "openspec CLI required")
     def test_extension_final_import_complete_without_a_bundle_is_refused(self):
         self._final_import_complete_without_a_bundle_is_refused(extension=True)
 
@@ -1283,6 +1329,53 @@ class OriginRetentionAtArchiveTests(unittest.TestCase):
             directory = self.packet(root)
             self.assertEqual(
                 support.origin_retention_errors(root, directory), [])
+
+    def test_retention_uses_the_top_level_key_not_an_example_in_a_scalar(self):
+        fields = ("{kind: ad_hoc, id: 'fixture:adhoc:2026-09-05-change-r', "
+                  "reason: drafted, approved_by: Authority, approved_on: '2026-09-05'}")
+        for key, other in (("origin", "x-origin"), ("x-origin", "origin")):
+            with self.subTest(key=key), TemporaryDirectory() as td:
+                root = Path(td)
+                memo = f'memo: "example\n{other}: {fields}\nend"\n'
+                d = self.packet(root, origin=memo + f"{key}: {fields}\n")
+                self.assertEqual(support.origin_retention_errors(root, d), [])
+                path = d / ".openspec.yaml"
+                raw = path.read_text(encoding="utf-8")
+                path.write_text(raw.replace(f"\n{key}:", f"\n{other}:"),
+                                encoding="utf-8")
+                self.assertTrue(support.origin_retention_errors(root, d))
+
+    def test_retention_accepts_comments_and_final_block_scalar(self):
+        for key in ("origin", "x-origin"):
+            for style in ("|", ">"):
+                with self.subTest(key=key, style=style), TemporaryDirectory() as td:
+                    root = Path(td)
+                    declaration = self.ORIGIN.split("  approved_by")[0].replace(
+                        "origin:", key + ":", 1)
+                    declaration += ("# approval evidence\n  approved_on: '2026-09-05'\n"
+                                    f"  approved_by: {style}\n    Authority\n")
+                    for suffix in ("", "\n", "\nrelated: []\n"):
+                        self.assertIn("    Authority", support.origin_block_lines(
+                            declaration.rstrip() + suffix))
+                    d = self.packet(root, origin=declaration + "related: []\n")
+                    self.assertEqual(support.origin_retention_errors(root, d), [])
+                    path = d / ".openspec.yaml"
+                    path.write_text(path.read_text(encoding="utf-8").replace(
+                        "    Authority", "    Edited"), encoding="utf-8")
+                    self.assertTrue(support.origin_retention_errors(root, d))
+
+    def test_sweep_checks_unbundled_archived_metadata(self):
+        with TemporaryDirectory() as td:
+            root = Path(td)
+            d = root / "openspec/changes/archive/2026-09-06-change-r"
+            d.mkdir(parents=True)
+            path = d / ".openspec.yaml"
+            path.write_text("schema: spec-driven\n", encoding="utf-8")
+            self.assertEqual(support.verify(root, None), [])
+            path.write_text(self.ORIGIN + "x-origin: {}\n", encoding="utf-8")
+            for change in (None, "change-r"):
+                self.assertIn("both origin and x-origin",
+                              "\n".join(support.verify(root, change)))
 
     def test_extension_readers_keep_evidence_and_link_identity(self):
         from doc_health import proposal_origin

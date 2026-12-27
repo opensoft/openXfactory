@@ -241,17 +241,20 @@ def check_change(repo: str, repo_path: Path, change_dir: Path,
     if meta_path.is_file():
         try:
             meta = read_packet(meta_path.read_text(encoding="utf-8"))
-        except (OSError, PacketMetadataError):
-            # The packet metadata exists but does not parse — a distinct
-            # defect from a missing declaration (the migration itself wrote
-            # one such file; the family caught it).
-            findings.append(Finding(
+        except (OSError, UnicodeError, PacketMetadataError) as exc:
+            # A backfill is recorded evidence. An unreadable replacement needs
+            # the same human disposition as an absent declaration.
+            if change_dir.name in migrated:
+                return [Finding(
+                    ERROR, FAMILY, repo, rel,
+                    f"recorded origin is unreadable after migration: {exc}",
+                    "restore the origin block recorded in the migration evidence",
+                    resolution=CONTESTED)]
+            return [Finding(
                 ERROR, FAMILY, repo, rel,
-                ".openspec.yaml does not parse as YAML — the origin "
-                "declaration is unreadable",
-                "repair the packet metadata (quote scalars containing "
-                "': '), preserving the declared origin text"))
-            return findings
+                f".openspec.yaml does not parse as packet metadata: {exc}",
+                "repair the packet metadata (quote scalars containing ': '), "
+                "preserving the declared origin text")]
     origin = meta.get("origin") if isinstance(meta, dict) else None
 
     if not isinstance(origin, dict):
