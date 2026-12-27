@@ -6,7 +6,8 @@ Recorded: 2026-12-27 UTC
 ## Parent selections
 
 Each stage initialized only the selected public assemblies recursively.
-The parent checker and 13 synthetic tests passed after each addition.
+The parent checker and all 16 synthetic tests passed at each stage after
+the local review fixes. The table records the original admission commits.
 
 | Added assembly | Selected commit | Local admission commit |
 | --- | --- | --- |
@@ -22,10 +23,16 @@ No previous gitlink changed.
 
 ## Local results
 
-- The component, sequencing and manifest suites passed 301 tests together.
+- The component, sequencing and manifest suites passed 304 tests together.
   The component cases include a clean leg with a correct new digest and an
   extra gitlink, a missing mount with a nearby clone, a duplicate pin field,
   an alternate URL and a second selection outside the approved paths.
+- Three redirect cases reproduced a review finding on the original checker.
+  The fixed checker binds each existing mount to its own repository and
+  rejects all three redirects. Existing revision policies remain in force.
+- The initial workflow failed YAML parsing on the pip binary selector.
+  The corrected workflow passes actionlint and preserves the locked install
+  command.
 - All 193 manifest digests verified. The 291-row ledger, code-surface,
   target-release and former-ID checks passed. The pinned OpenSpec corpus
   verifier reported one pre-existing disposition and no new failures.
