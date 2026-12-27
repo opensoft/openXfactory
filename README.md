@@ -81,6 +81,10 @@ OpsxFactory
 
 ## Documentation
 
+[Factory component assemblies](specs/054-factory-component-assembly/spec.md)
+and [checkout, verification and rollback](specs/054-factory-component-assembly/quickstart.md).
+Only assembly roots are direct dependencies. xMuscle selects the Foundry.
+
 Core domain-neutral docs:
 
 - [Omnigate Rings](openspec/changes/add-omnigate-rings/proposal.md)

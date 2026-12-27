@@ -1,0 +1,172 @@
+#!/usr/bin/env python3
+"""Check only the selected public component assemblies and their own dependencies."""
+
+from __future__ import annotations
+
+import hashlib
+from pathlib import Path
+import subprocess
+import sys
+
+import yaml
+
+ROOT = Path(__file__).resolve().parents[1]
+DIRECT = ("openXmuscle",)
+FOUNDRY = "openXfoundry"
+MUSCLE = "openXmuscle"
+ROLES = ("spec", "code")
+
+
+def require(value, message):
+    if not value:
+        raise ValueError(message)
+
+
+def git(root, *args):
+    return subprocess.check_output(["git", "-C", root, *args])
+
+
+def tree_digest(repo, revision):
+    """Hash sorted, unquoted tree entries with the openRepoShape newline rule."""
+    entries = git(repo, "ls-tree", "-rz", revision).split(b"\0")
+    return hashlib.sha256(b"".join(row + b"\n" for row in sorted(entries) if row)).hexdigest()
+
+
+def gitlinks(repo, *, staged=False):
+    args = ("ls-files", "-s", "-z") if staged else ("ls-tree", "-rz", "HEAD")
+    entries = {}
+    for row in git(repo, *args).split(b"\0"):
+        if not row.startswith(b"160000 "):
+            continue
+        meta, path = row.decode().split("\t", 1)
+        _, second, third = meta.split()
+        require(not staged or third == "0", f"{path} has unresolved stages")
+        entries[path] = second if staged else third
+    return entries
+
+
+def verify_leaf(path):
+    links = gitlinks(path)
+    require(not links, f"{path} has unexpected dependency edges {sorted(links)}")
+
+
+def metadata(name):
+    return {"schema_version": 1, "kind": "pinned_contract_manifest",
+            "source_repository": "opensoft/" + name, "submodule_path": "components/" + name,
+            "revision_kind": "commit", "digest_algorithm": "sha256",
+            "digest_definition": "sorted-ls-tree-r-v1"}
+
+
+class UniqueLoader(yaml.SafeLoader):
+    def construct_mapping(self, node, deep=False):
+        mapping = super().construct_mapping(node, deep=deep)
+        require(len(mapping) == len(node.value), "duplicate key in component metadata")
+        return mapping
+
+
+def document(path):
+    require(path.is_file() and not path.is_symlink(), f"Missing regular file {path}")
+    data = yaml.load(path.read_bytes(), Loader=UniqueLoader)
+    require(isinstance(data, dict), f"Expected a mapping in {path}")
+    return data
+
+
+def read_pin(path, name):
+    pin = document(path)
+    for field, expected in metadata(name).items():
+        require(pin.get(field) == expected, f"{path} has unexpected {field}")
+    return pin
+
+
+def verify_content(repo, commit, pin):
+    require(repo.resolve() == repo and (repo / ".git").exists(),
+            f"Initialize {repo} with git submodule update --init --recursive -- components")
+    require(Path(git(repo, "rev-parse", "--show-toplevel").decode().strip()).resolve() == repo,
+            f"{repo} is not an independent checkout")
+    require(pin.get("commit") == commit == git(repo, "rev-parse", "HEAD").decode().strip(),
+            f"{repo} pin, gitlink and checkout commit must agree")
+    require(pin["digests"]["tree_sha256"] == tree_digest(repo, commit),
+            f"{repo} tree digest mismatch")
+    require(not git(repo, "status", "--porcelain", "--ignore-submodules=none"),
+            f"{repo} has uncommitted changes")
+
+
+def verify_edges(repo, expected, *, parent=False):
+    links = gitlinks(repo, staged=parent)
+    raw = git(repo, "config", "--no-includes", "--file", ".gitmodules", "-z", "--list")
+    fields = raw.decode().rstrip("\0").split("\0")
+    if parent:
+        # Existing unrelated dependencies have their own pin gates. A new alias
+        # outside components/ must not turn into a second product selection.
+        existing = {"openXwallet", "openXdox", "openDox", "installs/omnigent-install"}
+        links = {k: v for k, v in links.items() if k not in existing}
+        selected = []
+        for field in fields:
+            key, _, value = field.partition("\n")
+            if key.removeprefix("submodule.").rsplit(".", 1)[0] in existing:
+                require(not value.startswith("components/"), f"Aliased mount {value}")
+                require(not any(value.lower().endswith("/" + n.lower() + ".git")
+                                for n in (*expected.values(), FOUNDRY)), f"Duplicate selection {value}")
+            else:
+                selected.append(field)
+        fields = selected
+    require(links.keys() == expected.keys(), f"{repo} has unexpected or missing component mounts")
+    wanted = []
+    for path, name in expected.items():
+        wanted.extend([f"submodule.{path}.path\n{path}",
+                       f"submodule.{path}.url\nhttps://github.com/opensoft/{name}.git"])
+    require(sorted(fields) == sorted(wanted), f"{repo} has unexpected component URLs or selectors")
+    return links
+
+
+def verify_assembly(parent, name, revision):
+    base = parent / "components" / name
+    pin = read_pin(parent / "contracts" / f"{name.lower()}-pin.yaml", name)
+    verify_content(base, revision, pin)
+    manifest = document(base / "project.yaml")
+    require(manifest["id"] == name.lower() and manifest["visibility"] == "public",
+            f"{name} must be the declared public assembly")
+    products = [FOUNDRY] if name == MUSCLE else []
+    require(manifest["neutral_product_pins"] == products, f"{name} has unexpected dependencies")
+    expected = {role: f"{name}-{role}" for role in ROLES}
+    expected.update({"components/" + product: product for product in products})
+    links = verify_edges(base, expected)
+    for role in ROLES:
+        leaf = base / role
+        role_pin = document(base / "contracts" / f"{role}-pin.yaml")
+        require(role_pin["source_repository"] == f"opensoft/{name}-{role}",
+                f"{name} has a foreign {role} leg")
+        verify_content(leaf, links[role], role_pin)
+        verify_leaf(leaf)
+    for product in products:
+        verify_assembly(base, product, links["components/" + product])
+
+
+def validate_selected(base, name):
+    # Never run the child scripts until the whole selected tree has passed.
+    validators = ["validate-manifest.py", "validate-pins.py"]
+    if name == MUSCLE:
+        validators[-1] = "validate-foundry.py"
+    for validator in validators:
+        subprocess.run([sys.executable, "-B", "scripts/" + validator], cwd=base, check=True)
+
+
+def main():
+    for name in (MUSCLE, "openXmesh", "openXmind", FOUNDRY):
+        path = ROOT / "contracts" / f"{name.lower()}-pin.yaml"
+        require((name in DIRECT) == path.exists(), f"Missing or unexpected selection {path}")
+    expected = {"components/" + name: name for name in DIRECT}
+    links = verify_edges(ROOT, expected, parent=True)
+    for path, name in expected.items():
+        verify_assembly(ROOT, name, links[path])
+    for path, name in expected.items():
+        validate_selected(ROOT / path, name)
+        print(f"Verified {path} at {links[path]}")
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (OSError, KeyError, TypeError, ValueError, yaml.YAMLError,
+            subprocess.CalledProcessError) as exc:
+        sys.exit(f"Component verification failed: {exc}")
