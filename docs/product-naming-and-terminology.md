@@ -1,9 +1,10 @@
 # Product naming and terminology
 
-Status: draft
+Status: ratified
+Ratified by: centralize-product-naming
 Kind: reference
 Repository context: openXfactory
-Proposed by: [centralize-product-naming](../openspec/changes/centralize-product-naming/proposal.md)
+Decision: [Owner ratification](../openspec/changes/centralize-product-naming/review/ratification.md)
 
 Use this page as the **single source of truth for shared xFactory terminology**.
 Link to a section when writing a guide, a diagram or a product description.
@@ -306,6 +307,6 @@ Retain a lookup entry for superseded usage. Keep proposed names clearly
 identified until the owner decides them. Other guides should link to these
 definitions instead of maintaining parallel glossaries.
 
-The owner selected the Foundry's placement. The [documentation change](../openspec/changes/centralize-product-naming/proposal.md)
-remains in review. Preserve ratified technical records and resolve any
-conflict with the owning authority before changing a contract.
+The [ratified proposal](../openspec/changes/centralize-product-naming/proposal.md)
+governs shared naming. Preserve technical records and resolve any conflict
+with the owning authority before changing a contract.

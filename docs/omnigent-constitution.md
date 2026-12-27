@@ -2,22 +2,27 @@
 
 Status: draft
 
-`openxFactory` is domain-neutral and no longer owns an engineering-specific Omnigent/Polly constitution.
+`openXfactory` defines the [shared execution vocabulary](product-naming-and-terminology.md#muscle-and-its-workers).
+Domain factories own their respective execution rules.
 
 ## Neutral Rule
 
-Domain Omnigent layers execute bounded domain work under Hermes policy and openxFactory/xFactory gates.
+Domain Omnigent coordinates bounded xMuscle work under Hermes policy and
+xMesh workflow gates. In [the Foundry](product-naming-and-terminology.md#the-foundry),
+omniGate checks eligibility and Omnigent assigns approved tasks to
+omniWorkers on enrolled omniNodes. The worker returns evidence for review.
+The accountable person and external system retain final authority.
 
 ```text
-Hermes
-  owns intent, policy, approval, memory, and governance history.
+xMind (Hermes)
+  manages intent, policy, approval, memory, and governance history.
 
-openxFactory / xFactory
-  owns contracts, gates, traceability, routing, state transitions,
+xMesh (xFactory layer)
+  governs contracts, gates, traceability, routing, state transitions,
   memory/knowledge provider bindings, and audit.
 
-Domain Omnigent layer
-  executes bounded domain work under the approved contract.
+xMuscle
+  performs approved domain work, including managed Foundry assignments.
 ```
 
 ## Memory And Expert Knowledge
@@ -37,21 +42,21 @@ diagnostics and can never create authoritative expert context.
 
 Engineering-specific Omnigent rules now live in:
 
-- `codeXfactory/codexFactory/docs/engineering-omnigent-constitution.md`
-- `codeXfactory/codexFactory/docs/omnigent-coding-agent-workflow.md`
+- `codeXfactory/codeXfactory/docs/engineering-omnigent-constitution.md`
+- `codeXfactory/codeXfactory/docs/omnigent-coding-agent-workflow.md`
 
 Medical-specific Omnigent rules live in:
 
-- `opensoft/MedxFactory`
+- `MedxSoft/medXfactory`
 
 ## Boundary
 
 ```text
-codexFactory
+codeXfactory
   uses Omnigent to run coding and engineering agents.
 
-MedxFactory
+medXfactory
   uses Omnigent to run clinical and medical reasoning agents.
 ```
 
-`openxFactory` keeps only the domain-neutral authority boundary.
+The [worker archetypes](product-naming-and-terminology.md#worker-roles) describe the tasks these agents perform. Their domain names carry no additional authority.

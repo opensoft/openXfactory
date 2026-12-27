@@ -1,5 +1,6 @@
 ---
-Status: draft
+Status: ratified
+Ratified: 2026-12-27 by Brett Heap at 1c5981e20 (review/ratification.md)
 Authored: 2026-12-25
 Kind: governance
 code_surface: none
@@ -10,7 +11,7 @@ target_release: implemented
 
 ## Why
 
-The [architecture guide](../../../docs/architecture.md#xfactory-foremen) uses
+The [earlier architecture guide](https://github.com/opensoft/openXfactory/blob/19c49da80db290dcd3945565a39735c0dca748d1/docs/architecture.md#xfactory-foremen) used
 “Formen” for the management stack while the
 [engineering dashboard](https://github.com/codeXfactory/codeXfactory/blob/d59bc7e84011a93eb27ddbcc1a8093c382af0884/packages/qa-framework/public/foremen.js#L178)
 uses it for three leaders. Writers also need a consistent way to distinguish
@@ -40,7 +41,8 @@ an execution capability, the platform providing it and a particular worker.
 On 2026-12-26 Brett Heap directed “put the Foundry under xMuscle and make
 this the single source of truth for our terminology.” This supersedes the
 original suggestion to use Foundry for xMind. It selects the platform name
-and its scope. Formal review of the documentation change remains open.
+and its scope. The [ratification record](review/ratification.md) identifies
+the approved revision and the scope of the documentation change.
 
 ## Capabilities
 
