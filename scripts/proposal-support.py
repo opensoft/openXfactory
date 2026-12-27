@@ -38,6 +38,9 @@ _SCRIPTS_DIR = str(Path(__file__).resolve().parent)
 if _SCRIPTS_DIR not in sys.path:
     sys.path.insert(0, _SCRIPTS_DIR)
 from doc_health.pin_sentinels import is_declared_sentinel  # noqa: E402
+from doc_health.packet_metadata import (  # noqa: E402
+    PacketMetadataError, PacketShapeError, read_packet,
+)
 
 try:
     import yaml
@@ -423,10 +426,10 @@ def load_packet(directory: Path) -> dict | None:
     if not packet.is_file():
         return None
     try:
-        data = yaml.safe_load(packet.read_text(encoding="utf-8"))
-    except yaml.YAMLError:
+        data = read_packet(packet.read_text(encoding="utf-8"))
+    except PacketMetadataError:
         return None
-    return data if isinstance(data, dict) else None
+    return data
 
 
 def staging_header_id(folder: Path) -> str | None:
@@ -664,8 +667,13 @@ def load_packet_at(root: Path, revision: str, rel_path: str, *,
             f"passes whatever the commit did to it. Install PyYAML and run "
             f"the gate again")
     try:
-        data = yaml.safe_load(text)
-    except yaml.YAMLError as broken:
+        data = read_packet(text)
+    except PacketShapeError as broken:
+        raise FormerIdError(
+            f"{identity}: `{rel_path}` at {revision[:12]} {broken}, so the "
+            f"lineage it established cannot be read. Absent and unreadable "
+            f"are distinguished by this reader; so are unreadable and EMPTY") from broken
+    except PacketMetadataError as broken:
         raise FormerIdError(
             f"{identity}: `{rel_path}` at {revision[:12]} does not parse as "
             f"YAML ({broken.__class__.__name__}), so the lineage it "
@@ -675,12 +683,6 @@ def load_packet_at(root: Path, revision: str, rel_path: str, *,
             f"commit that REMOVES or REORDERS an entry is then accepted "
             f"against nothing — the append-only rule waved through by a file "
             f"nobody could read") from broken
-    if not isinstance(data, dict):
-        raise FormerIdError(
-            f"{identity}: `{rel_path}` at {revision[:12]} parses as "
-            f"{type(data).__name__} and a change packet is a MAPPING, so the "
-            f"lineage it established cannot be read. Absent and unreadable "
-            f"are distinguished by this reader; so are unreadable and EMPTY")
     return data
 
 
@@ -2296,12 +2298,20 @@ def origin_block_lines(yaml_text: str | None) -> list[str] | None:
     """
     if yaml_text is None:
         return None
+    # Validate even a historical declaration before treating it as absent.
+    # Keep the exact spelling in the frozen block. Aliases affect lookup only.
+    try:
+        packet = read_packet(yaml_text)
+    except PacketMetadataError as exc:
+        raise SupportError(f"origin retention: invalid packet metadata: {exc}") from exc
+    if "origin" not in packet:
+        return None
     rows = _split_keepends(yaml_text)
     collected: list[str] = []
     inside = False
     for body, _ending in rows:
         if not inside:
-            if re.match(r"^origin\s*:", body):
+            if re.match(r"""^(?P<quote>["']?)(?:x-)?origin(?P=quote)[ \t]*:""", body):
                 inside = True
                 collected.append(body.rstrip())
             continue
@@ -2314,7 +2324,15 @@ def origin_block_lines(yaml_text: str | None) -> list[str] | None:
         break
     while collected and not collected[-1]:
         collected.pop()
-    return collected or None
+    if not collected:
+        raise SupportError("origin retention: cannot isolate the origin block")
+    try:
+        isolated = read_packet("\n".join(collected))
+    except PacketMetadataError as exc:
+        raise SupportError("origin retention: incomplete origin block") from exc
+    if isolated.get("origin") != packet["origin"]:
+        raise SupportError("origin retention: incomplete origin declaration")
+    return collected
 
 
 def _origin_mapping(yaml_text: str | None) -> dict | None:
@@ -2322,13 +2340,10 @@ def _origin_mapping(yaml_text: str | None) -> dict | None:
     if yaml_text is None:
         return None
     try:
-        data = yaml.safe_load(yaml_text)
-    except yaml.YAMLError:
+        data = read_packet(yaml_text)
+    except PacketMetadataError:
         return None
-    if not isinstance(data, dict):
-        return None
-    origin = data.get("origin")
-    return origin if isinstance(origin, dict) else None
+    return data.get("origin")
 
 
 def _changed_keys(was: dict | None, now: dict | None) -> list[str]:
@@ -3162,6 +3177,8 @@ def write_origin_block(directory: Path, origin: dict,
     existing declaration — origins are fixed at creation."""
     packet_file = directory / ".openspec.yaml"
     existing = load_packet(directory)
+    if existing is None and packet_file.is_file():
+        raise SupportError(f"{directory.name}: refusing to append to unreadable metadata")
     if isinstance(existing, dict) and isinstance(existing.get("origin"),
                                                  dict):
         raise SupportError(
@@ -3508,7 +3525,10 @@ def transition(root: Path, change: str, source_arg: str, requested: list[str],
     # on the writer's OS.
     origin_rel = source.relative_to(root).as_posix()
     origin = {"kind": "staged", "id": origin_id, "path": origin_rel}
-    existing_packet = load_packet(change_dir(root, change, archived))
+    packet_dir = change_dir(root, change, archived)
+    existing_packet = load_packet(packet_dir)
+    if existing_packet is None and (packet_dir / ".openspec.yaml").is_file():
+        raise SupportError(f"{change}: refusing to replace unreadable packet metadata")
     declared = (existing_packet or {}).get("origin")
     if isinstance(declared, dict):
         for field in ("kind", "id", "path"):

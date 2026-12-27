@@ -82,6 +82,7 @@ except ImportError:  # pragma: no cover
 
 from . import CONTESTED, ERROR, WARNING, Finding, Skip, recorded_rel
 from . import corpus
+from .packet_metadata import PacketMetadataError, read_packet
 from .promotion_fidelity import RATIFIED_OR_BEYOND, declared_standing
 
 FAMILY = "proposal-origin"
@@ -238,8 +239,9 @@ def check_change(repo: str, repo_path: Path, change_dir: Path,
     meta_path = change_dir / ".openspec.yaml"
     meta = None
     if meta_path.is_file():
-        meta = _load_yaml(meta_path)
-        if meta is None:
+        try:
+            meta = read_packet(meta_path.read_text(encoding="utf-8"))
+        except (OSError, PacketMetadataError):
             # The packet metadata exists but does not parse — a distinct
             # defect from a missing declaration (the migration itself wrote
             # one such file; the family caught it).

@@ -656,6 +656,12 @@ class ProposalSupportTests(unittest.TestCase):
 
     @unittest.skipUnless(shutil.which("openspec"), "openspec CLI required")
     def test_archive_wrapper_preserves_bundle(self):
+        self._archive_wrapper_preserves_bundle(extension=False)
+
+    def test_extension_archive_wrapper_preserves_bundle(self):
+        self._archive_wrapper_preserves_bundle(extension=True)
+
+    def _archive_wrapper_preserves_bundle(self, *, extension):
         npm = serve_a_fictional_registry(self)
         with TemporaryDirectory() as td:
             root = Path(td)
@@ -718,6 +724,13 @@ class ProposalSupportTests(unittest.TestCase):
                 "2026-07-09", False, True,
             )
             commit_all(root, "move the support and declare the origin")
+            if extension:
+                metadata = change / ".openspec.yaml"
+                raw = metadata.read_text(encoding="utf-8")
+                self.assertIn("\norigin:", raw)
+                metadata.write_text(raw.replace("\norigin:", "\nx-origin:", 1),
+                                    encoding="utf-8")
+                commit_all(root, "declare extension before ratification")
             ratify(change / "proposal.md")
             commit_all(root, "record the ratification")
             # THE ARCHIVE DATE IS TODAY IN UTC AND NOTHING ELSE (#790): since
@@ -764,6 +777,12 @@ class ProposalSupportTests(unittest.TestCase):
 
     @unittest.skipUnless(shutil.which("openspec"), "openspec CLI required")
     def test_archive_wrapper_archives_a_change_that_has_no_supporting_docs(self):
+        self._archive_wrapper_archives_a_change_that_has_no_supporting_docs(extension=False)
+
+    def test_extension_archive_wrapper_archives_a_change_that_has_no_supporting_docs(self):
+        self._archive_wrapper_archives_a_change_that_has_no_supporting_docs(extension=True)
+
+    def _archive_wrapper_archives_a_change_that_has_no_supporting_docs(self, *, extension):
         """A staged-origin change that legitimately never took its topic with it
         MUST still archive through the sanctioned wrapper.
 
@@ -826,6 +845,13 @@ class ProposalSupportTests(unittest.TestCase):
             # gate reads as the baseline for the declaration above.
             git(root, "init", "-q")
             commit_all(root, "create the packet")
+            if extension:
+                metadata = change / ".openspec.yaml"
+                raw = metadata.read_text(encoding="utf-8")
+                self.assertIn("\norigin:", raw)
+                metadata.write_text(raw.replace("\norigin:", "\nx-origin:", 1),
+                                    encoding="utf-8")
+                commit_all(root, "declare extension before ratification")
             ratify(change / "proposal.md")
             commit_all(root, "record the ratification")
 
@@ -847,6 +873,12 @@ class ProposalSupportTests(unittest.TestCase):
 
     @unittest.skipUnless(shutil.which("openspec"), "openspec CLI required")
     def test_final_import_complete_without_a_bundle_is_refused(self):
+        self._final_import_complete_without_a_bundle_is_refused(extension=False)
+
+    def test_extension_final_import_complete_without_a_bundle_is_refused(self):
+        self._final_import_complete_without_a_bundle_is_refused(extension=True)
+
+    def _final_import_complete_without_a_bundle_is_refused(self, *, extension):
         """`--final-import-complete` records a NotebookLM import for a support
         bundle. With no bundle it records nothing, so it is refused rather than
         silently ignored."""
@@ -895,6 +927,13 @@ class ProposalSupportTests(unittest.TestCase):
             )
             git(root, "init", "-q")
             commit_all(root, "create the packet")
+            if extension:
+                metadata = change / ".openspec.yaml"
+                raw = metadata.read_text(encoding="utf-8")
+                self.assertIn("\norigin:", raw)
+                metadata.write_text(raw.replace("\norigin:", "\nx-origin:", 1),
+                                    encoding="utf-8")
+                commit_all(root, "declare extension before ratification")
             ratify(change / "proposal.md")
             commit_all(root, "record the ratification")
             # assertRaisesRegex, NOT a bare assertRaises (F4): the PRE-fix
@@ -1244,6 +1283,62 @@ class OriginRetentionAtArchiveTests(unittest.TestCase):
             directory = self.packet(root)
             self.assertEqual(
                 support.origin_retention_errors(root, directory), [])
+
+    def test_extension_readers_keep_evidence_and_link_identity(self):
+        from doc_health import proposal_origin
+        for origin_key in ("origin", "x-origin"):
+            for related_key in ("related", "x-related"):
+                with self.subTest(origin_key=origin_key, related_key=related_key), TemporaryDirectory() as td:
+                    root = Path(td)
+                    origin = self.ORIGIN.replace("origin:", origin_key + ":", 1)
+                    directory = self.packet(root, origin=origin)
+                    path = directory / ".openspec.yaml"
+                    with path.open("a", encoding="utf-8") as stream:
+                        stream.write(f"{related_key}: [fixture:change:other]\n"
+                                     "x-extra: {origin: unchanged}\n")
+                    before = path.read_bytes()
+                    packet = support.load_packet(directory)
+                    self.assertEqual(packet["related"], ["fixture:change:other"])
+                    self.assertEqual(packet["x-extra"], {"origin": "unchanged"})
+                    self.assertEqual(support.origin_errors(root, directory, strict=True), [])
+                    self.assertEqual(proposal_origin.check_change(
+                        "fixture", root, directory, frozenset(), False), [])
+                    self.assertEqual(support.origin_retention_errors(root, directory), [])
+                    with self.assertRaises(support.SupportError):
+                        support.write_origin_block(directory, packet["origin"], "2026-09-05")
+                    self.assertEqual(before, path.read_bytes())
+
+    def test_extension_ambiguity_is_a_refusal_even_during_a_sweep(self):
+        from doc_health import proposal_origin
+        for extra in ("x-origin: {}\n", self.ORIGIN, "related: []\nx-related: []\n",
+                      "x-related: []\nx-related: []\n", "other: {id: a, id: b}\n"):
+            with self.subTest(extra=extra), TemporaryDirectory() as td:
+                root = Path(td)
+                directory = self.packet(root, origin=self.ORIGIN + extra)
+                path = directory / ".openspec.yaml"
+                before = path.read_bytes()
+                self.assertTrue(support.origin_errors(root, directory, strict=False))
+                self.assertTrue(proposal_origin.check_change(
+                    "fixture", root, directory, frozenset(), False))
+                with self.assertRaises(support.SupportError):
+                    support.origin_block_lines(path.read_text(encoding="utf-8"))
+                with self.assertRaises(support.SupportError):
+                    support.write_origin_block(directory, {}, "2026-09-05")
+                self.assertEqual(path.read_bytes(), before)
+
+    def test_extension_retention_preserves_the_ratified_spelling_and_lines(self):
+        for spelling, other in (("origin:", "x-origin:"), ("x-origin:", "origin:")):
+            with self.subTest(spelling=spelling), TemporaryDirectory() as td:
+                root = Path(td)
+                directory = self.packet(root, origin=self.ORIGIN.replace("origin:", spelling, 1))
+                path = directory / ".openspec.yaml"
+                raw = path.read_text(encoding="utf-8")
+                for edited in (raw.replace(spelling, other, 1),
+                               raw.replace("ratified prose", "edited prose"),
+                               raw.replace("    Fixture Authority,", "    Fixture Authority,\n    "),
+                               "schema: spec-driven\n"):
+                    path.write_text(edited, encoding="utf-8")
+                    self.assertTrue(support.origin_retention_errors(root, directory))
 
     def test_the_resolved_ratifying_commit_is_the_one_that_flipped_the_header(self):
         """ANTI-VACUITY. A gate that resolved the wrong commit would compare
