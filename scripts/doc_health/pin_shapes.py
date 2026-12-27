@@ -41,10 +41,8 @@ arbitrary trees — a fixture tree, an aggregate of repositories, a `--single-re
 run over an arbitrary checkout, an added `contracts/evil-pin.yaml` — where no pin
 verifier has run at all.
 
-THE SHAPE IS THE KEY, NOT THE `revision_kind`. Two of the five records on
-`origin/main` declare `revision_kind: commit` and are complete on different
-member sets, so a table keyed on the revision kind alone would refuse a valid
-record this repository ships.
+File lists and whole-tree digests both occur on commit pins. The adapter
+must check the shape of each record as well as its revision kind.
 """
 
 from __future__ import annotations
@@ -416,6 +414,7 @@ class Member:
 
 _OPENXWALLET = "scripts/verify-openxwallet-pin.py"
 _OPENREPOSHAPE = "scripts/validate-openreposhape-pin.py"
+_COMPONENTS = "scripts/verify-factory-components.py"
 _OPENDOX = "scripts/verify-opendox-pin.py"
 _OPENXDOX = "scripts/verify-openxdox-pin.py"
 _OPENSPEC_CLI = "scripts/validate-openspec-cli-pin.py"
@@ -520,22 +519,28 @@ SHAPE_B = Shape(
     required=(
         Member(("submodule_path",), _is_text,
                (Citation(_OPENDOX, 215, guard="_submodule_path"),
-                Citation(_OPENXDOX, 257, guard="_submodule_path"))),
+                Citation(_OPENXDOX, 257, guard="_submodule_path"),
+                Citation(_COMPONENTS, 67, guard="guard_pin"))),
         Member(("revision_kind",), _exactly(COMMIT_REVISION_KIND),
                (Citation(_OPENDOX, 226, guard="_pinned_commit"),
-                Citation(_OPENXDOX, 276, guard="_pinned_commit"))),
+                Citation(_OPENXDOX, 276, guard="_pinned_commit"),
+                Citation(_COMPONENTS, 68, guard="guard_pin"))),
         Member(("commit",), _is_commit,
                (Citation(_OPENDOX, 234, guard="_pinned_commit"),
-                Citation(_OPENXDOX, 284, guard="_pinned_commit"))),
+                Citation(_OPENXDOX, 284, guard="_pinned_commit"),
+                Citation(_COMPONENTS, 69, guard="guard_pin"))),
         Member(("digest_algorithm",), _exactly(DIGEST_ALGORITHM),
                (Citation(_OPENDOX, 246, guard="_pinned_tree_digest"),
-                Citation(_OPENXDOX, 307, guard="_pinned_tree_digest"))),
+                Citation(_OPENXDOX, 307, guard="_pinned_tree_digest"),
+                Citation(_COMPONENTS, 71, guard="guard_pin"))),
         Member(("digest_definition",), _exactly(DIGEST_DEFINITION),
                (Citation(_OPENDOX, 253, guard="_pinned_tree_digest"),
-                Citation(_OPENXDOX, 314, guard="_pinned_tree_digest"))),
+                Citation(_OPENXDOX, 314, guard="_pinned_tree_digest"),
+                Citation(_COMPONENTS, 72, guard="guard_pin"))),
         Member(("digests",), _is_digests_mapping,
                (Citation(_OPENDOX, 262, guard="_pinned_tree_digest"),
-                Citation(_OPENXDOX, 322, guard="_pinned_tree_digest")),
+                Citation(_OPENXDOX, 322, guard="_pinned_tree_digest"),
+                Citation(_COMPONENTS, 73, guard="guard_pin")),
                nested="tree_sha256"),
     ))
 
@@ -617,6 +622,7 @@ TRACKED_VERIFIERS: dict[str, str] = {
     "openreposhape": _OPENREPOSHAPE,
     "opendox": _OPENDOX,
     "openxdox": _OPENXDOX,
+    "openxmuscle": _COMPONENTS,
     "openspec-cli": _OPENSPEC_CLI,
 }
 

@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import hashlib
 from pathlib import Path
+import re
 import subprocess
 import sys
 
@@ -17,9 +18,13 @@ MUSCLE = "openXmuscle"
 ROLES = ("spec", "code")
 
 
+class PinRefusal(ValueError):
+    """A component selection failed admission."""
+
+
 def require(value, message):
     if not value:
-        raise ValueError(message)
+        raise PinRefusal(message)
 
 
 def git(root, *args):
@@ -50,11 +55,27 @@ def verify_leaf(path):
     require(not links, f"{path} has unexpected dependency edges {sorted(links)}")
 
 
-def metadata(name):
-    return {"schema_version": 1, "kind": "pinned_contract_manifest",
-            "source_repository": "opensoft/" + name, "submodule_path": "components/" + name,
-            "revision_kind": "commit", "digest_algorithm": "sha256",
-            "digest_definition": "sorted-ls-tree-r-v1"}
+def guard_pin(pin):
+    """Validate the whole-tree pin without consulting a checkout."""
+    require(type(pin.get("schema_version")) is int and pin["schema_version"] == 1,
+            "unexpected schema_version")
+    require(pin.get("kind") == "pinned_contract_manifest", "unexpected kind")
+    source = pin.get("source_repository")
+    names = {f"opensoft/{name}": name for name in (*DIRECT, FOUNDRY)}
+    require(isinstance(source, str) and source in names, "unexpected source_repository")
+    name = names[source]
+    require(pin.get("submodule_path") == f"components/{name}", "unexpected submodule_path")
+    require(pin.get("revision_kind") == "commit", "unexpected revision_kind")
+    commit = pin.get("commit")
+    require(isinstance(commit, str) and re.fullmatch("[0-9a-f]{40}", commit), "invalid commit")
+    require(pin.get("digest_algorithm") == "sha256", "unexpected digest_algorithm")
+    require(pin.get("digest_definition") == "sorted-ls-tree-r-v1", "unexpected digest_definition")
+    digests = pin.get("digests")
+    digest = digests.get("tree_sha256") if isinstance(digests, dict) else None
+    require(isinstance(digest, str) and re.fullmatch("[0-9a-f]{64}", digest),
+            "invalid digests.tree_sha256")
+    require("files" not in pin, "unexpected files in whole-tree pin")
+    return name
 
 
 class UniqueLoader(yaml.SafeLoader):
@@ -73,8 +94,10 @@ def document(path):
 
 def read_pin(path, name):
     pin = document(path)
-    for field, expected in metadata(name).items():
-        require(pin.get(field) == expected, f"{path} has unexpected {field}")
+    try:
+        require(guard_pin(pin) == name, f"expected source_repository opensoft/{name}")
+    except PinRefusal as exc:
+        raise PinRefusal(f"{path}: {exc}") from exc
     return pin
 
 
