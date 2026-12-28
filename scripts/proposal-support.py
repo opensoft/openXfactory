@@ -39,7 +39,7 @@ if _SCRIPTS_DIR not in sys.path:
     sys.path.insert(0, _SCRIPTS_DIR)
 from doc_health.pin_sentinels import is_declared_sentinel  # noqa: E402
 from doc_health.packet_metadata import (  # noqa: E402
-    PacketMetadataError, PacketShapeError, read_packet,
+    PacketMetadataError, PacketShapeError, packet_text, read_packet,
 )
 
 try:
@@ -417,7 +417,7 @@ ADHOC_ID_RE = re.compile(r"^[A-Za-z0-9_.-]+:adhoc:[A-Za-z0-9][A-Za-z0-9-]*$")
 # both sides.
 APPROVAL_FIELDS = ("approved_by", "approved_on")
 DRAFTING_FIELDS = ("proposed_by", "proposed_on")
-STAGING_HEADER_RE = re.compile(r"^Staging ID:\s*`?([^`\s]+)`?\s*$", re.M)
+STAGING_HEADER_RE = re.compile(r"^Staging ID:([^\r\n]*)", re.M)
 
 
 def load_packet(directory: Path) -> dict | None:
@@ -426,7 +426,7 @@ def load_packet(directory: Path) -> dict | None:
     if not packet.is_file():
         return None
     try:
-        data = read_packet(packet.read_text(encoding="utf-8"))
+        data = read_packet(packet_text(packet))
     except PacketMetadataError:
         return None
     return data
@@ -442,7 +442,12 @@ def staging_header_id(folder: Path) -> str | None:
         except OSError:
             continue
         if match:
-            return match.group(1)
+            # Preserve a malformed declaration for preflight. Only absence
+            # permits a derived ID. Never consume the next line as an ID.
+            value = match.group(1).strip()
+            if len(value) >= 2 and value.startswith("`") and value.endswith("`"):
+                return value[1:-1]
+            return value
     return None
 
 
@@ -457,7 +462,7 @@ def origin_errors(root: Path, directory: Path, *, strict: bool,
     packet_file = directory / ".openspec.yaml"
     if packet_file.is_file():
         try:
-            packet = read_packet(packet_file.read_text(encoding="utf-8"))
+            packet = read_packet(packet_text(packet_file))
         except (OSError, UnicodeError, PacketMetadataError) as exc:
             return [f"{name}: .openspec.yaml does not parse — the origin "
                     f"declaration is unreadable: {exc}"]
@@ -1244,7 +1249,12 @@ def git_show_text(root: Path, revision: str, rel_path: str) -> str | None:
     )
     if result.returncode != 0:
         return None
-    return result.stdout.decode("utf-8", "replace")
+    # Never compare an invented replacement character as ratification evidence.
+    errors = "strict" if rel_path.endswith("/.openspec.yaml") else "replace"
+    try:
+        return result.stdout.decode("utf-8", errors)
+    except UnicodeDecodeError:
+        return None  # the tree probe distinguishes an unreadable blob from absence
 
 
 def _pairing_rows(root: Path, revision: str, rel: str) -> list[str] | None:
@@ -2297,8 +2307,27 @@ def origin_block_lines(yaml_text: str | None) -> list[str] | None:
     normalized away and nothing else is — an origin block that was reflowed,
     re-indented, or re-quoted after ratification is a changed declaration.
     """
+    return _origin_record(yaml_text)[0]
+
+
+def _declaration_end(text: str, value) -> int:
+    """Stop at the last child, not at the next top-level key's leading comments."""
+    # The block mapping end mark can be on the next sibling. Descend only in
+    # block collections. A flow collection owns its closing bracket.
+    while not isinstance(value, yaml.ScalarNode) and not value.flow_style and value.value:
+        last = value.value[-1]
+        value = last[1] if isinstance(value, yaml.MappingNode) else last
+    end = value.end_mark.index
+    if value.end_mark.column == 0:
+        return end  # a block scalar already consumed its final line ending
+    newline = _EOL_RE.search(text, end)
+    return newline.start() if newline else len(text)
+
+
+def _origin_record(yaml_text: str | None) -> tuple[list[str] | None, dict | None]:
+    """Freeze both spelling/layout and values, including scalar chomping."""
     if yaml_text is None:
-        return None
+        return None, None
     # Validate even a historical declaration before treating it as absent.
     # Keep the exact spelling in the frozen block. Aliases affect lookup only.
     try:
@@ -2306,7 +2335,7 @@ def origin_block_lines(yaml_text: str | None) -> list[str] | None:
     except PacketMetadataError as exc:
         raise SupportError(f"origin retention: invalid packet metadata: {exc}") from exc
     if "origin" not in packet:
-        return None
+        return None, None
     # Use the actual top-level YAML key, never example text in a scalar.
     # The strict read above has already refused aliases and duplicate keys.
     # Never reparse normalized lines: block scalar chomping depends on their
@@ -2318,13 +2347,22 @@ def origin_block_lines(yaml_text: str | None) -> list[str] | None:
         start, end = key.start_mark.index, value.end_mark.index
         if not document.flow_style:
             start -= key.start_mark.column
-            if value.flow_style:
-                # The flow mapping ends at '}', before its inline comment.
-                newline = _EOL_RE.search(yaml_text, end)
-                end = newline.start() if newline else len(yaml_text)
+            end = _declaration_end(yaml_text, value)
         rows = _split_keepends(yaml_text[start:end].rstrip())
-        return [body.rstrip() for body, _ending in rows]
+        return [body.rstrip() for body, _ending in rows], packet["origin"]
     raise SupportError("origin retention: cannot isolate the origin block")
+
+
+def _historical_origin(root: Path, revision: str, rel: str,
+                       identity: str) -> tuple[list[str] | None, dict | None]:
+    """Preserve the historical-read refusal category for invalid metadata."""
+    text = _text_at(root, revision, rel, identity=identity)
+    try:
+        return _origin_record(text)
+    except SupportError as exc:
+        raise OriginRetentionError(
+            f"REFUSE {_READ_UNAVAILABLE}: {identity}: CANNOT RUN. "
+            f"Cannot parse {revision[:12]}:{rel}: {exc}") from exc
 
 
 def _origin_mapping(yaml_text: str | None) -> dict | None:
@@ -2811,28 +2849,26 @@ def _accept_declaration_problems(root: Path, change: str, entry: dict,
     # acceptance authorised, and the baseline moved to the accepted mutation,
     # on a checkout that could not read the ratification at all. (Copilot, PR
     # #1038 `PRRT_kwDOTAvnrs6iG9vA`.)
-    at_mutation_text = _text_at(root, mutation_at, rel, identity=change)
-    at_mutation = origin_block_lines(at_mutation_text)
+    at_mutation, mutation_map = _historical_origin(root, mutation_at, rel, change)
     if at_mutation is None:
         return [f"{where} names a `mutation_at` ({mutation_at[:12]}) at "
                 f"which {rel} declares no origin, so there is no declaration "
                 f"to accept"]
     ratified_rel = packet_yaml_at(root, ratified_at, identities) or fallback
-    at_ratification_text = _text_at(root, ratified_at, ratified_rel,
-                                    identity=change)
-    if origin_block_lines(at_ratification_text) == at_mutation:
+    ratified, ratified_map = _historical_origin(root, ratified_at, ratified_rel, change)
+    if (ratified, ratified_map) == (at_mutation, mutation_map):
         return [f"{where} accepts {mutation_at[:12]}, whose origin "
                 f"declaration is IDENTICAL to the ratified one; the entry "
                 f"disposes nothing"]
-    measured = _changed_keys(_origin_mapping(at_ratification_text),
-                             _origin_mapping(at_mutation_text))
+    measured = _changed_keys(ratified_map, mutation_map)
     declared = sorted(entry["changed_keys"])
     if declared != measured:
         return [f"{where} declares `changed_keys` {declared or '[]'}, but "
                 f"the diff from {ratified_at[:12]} to {mutation_at[:12]} "
                 f"touches {measured or '[]'} — an acceptance covers exactly "
                 f"the keys it names"]
-    if now_lines != at_mutation:
+    now_map = _origin_mapping(now_text)
+    if (now_lines, now_map) != (at_mutation, mutation_map):
         # THE KEYS BEYOND THE ACCEPTED DECLARATION, NAMED HERE AND NOT ONLY
         # DIFFED (Copilot, round 2 on PR #891). The headline finding above
         # this one compares the tree to the RATIFICATION and so names the
@@ -2840,8 +2876,7 @@ def _accept_declaration_problems(root: Path, change: str, entry: dict,
         # does NOT move on a record whose predicate failed. This line is the
         # subtraction the operator actually needs: what this packet moves
         # that no disposition covers.
-        beyond = _changed_keys(_origin_mapping(at_mutation_text),
-                               _origin_mapping(now_text))
+        beyond = _changed_keys(mutation_map, now_map)
         detail = "\n".join(difflib.unified_diff(
             at_mutation, now_lines,
             fromfile=f"{mutation_at[:12]}:{rel}",
@@ -3042,13 +3077,14 @@ def origin_retention_errors(root: Path, directory: Path,
     # answering None, which this function reads as "declares no origin" and
     # prints as NOT COMPARABLE. A gate that goes quiet on exactly the packets
     # this mechanism exists for is the defect wearing the fix's clothes.
-    was_text = _text_at(root, revision, packet_yaml_of(baseline_proposal),
-                        identity=baseline_identity)
-    was = origin_block_lines(was_text)
+    was, was_map = _historical_origin(
+        root, revision, packet_yaml_of(baseline_proposal), baseline_identity)
     packet_file = directory / ".openspec.yaml"
-    now_text = (packet_file.read_text(encoding="utf-8")
-                if packet_file.is_file() else None)
-    now = origin_block_lines(now_text)
+    try:
+        now_text = packet_text(packet_file) if packet_file.is_file() else None
+    except (OSError, UnicodeError, PacketMetadataError) as exc:
+        raise SupportError(f"{change}: unreadable packet metadata: {exc}") from exc
+    now, now_map = _origin_record(now_text)
     if was is None:
         # NO BASELINE IS NOT A MUTATION, and this arm is measured rather than
         # assumed. Four of the thirty-five active changes on `main` at the time
@@ -3070,7 +3106,7 @@ def origin_retention_errors(root: Path, directory: Path,
     errors: list[str] = []
     channel: list[str] = []
     accepted: AcceptedOriginMutation | None = None
-    if now is not None and now != was:
+    if now is not None and (now, now_map) != (was, was_map):
         # THE RECORD IS CONSULTED ONLY WHERE THERE IS A MUTATION TO DISPOSE,
         # and an acceptance MOVES THE BASELINE rather than switching the
         # comparison off: `was` becomes the ACCEPTED declaration and every arm
@@ -3091,19 +3127,16 @@ def origin_retention_errors(root: Path, directory: Path,
             # carries now — but a move that also edits the origin is exactly
             # the laundering case, and there the mutation commit is the one
             # under the FORMER id.
-            was_text = _text_at(
+            was, was_map = _historical_origin(
                 root, revision, packet_yaml_at(root, revision, identities)
-                or f"openspec/changes/{change}/.openspec.yaml",
-                identity=change)
-            was = origin_block_lines(was_text)
+                or f"openspec/changes/{change}/.openspec.yaml", change)
     if now is None:
         errors.append(
             f"origin retention: {change}: the origin declaration present at "
             f"the ratifying commit {short}{under} is GONE from the packet "
             "being archived")
-    elif now != was:
-        keys = _changed_keys(_origin_mapping(was_text),
-                             _origin_mapping(now_text))
+    elif (now, now_map) != (was, was_map):
+        keys = _changed_keys(was_map, now_map)
         detail = "\n".join(difflib.unified_diff(
             was, now,
             fromfile=f"{short}:{packet_yaml_of(baseline_proposal)}",
@@ -3125,7 +3158,7 @@ def origin_retention_errors(root: Path, directory: Path,
     # the superseded ratified declaration would refuse a manifest that is
     # correct, and not measuring at all would drop an arm the requirement
     # names.
-    was_map = _origin_mapping(was_text) or {}
+    was_map = was_map or {}
     manifest_path = support_manifest(directory)
     if manifest_path is not None:
         try:
@@ -3166,10 +3199,11 @@ def _render_origin_packet(directory: Path, origin: dict, created: str) -> bytes:
     """Check the entire prospective packet before writing or moving anything."""
     packet_file = directory / ".openspec.yaml"
     if packet_file.is_file():
-        prefix = packet_file.read_bytes()
         try:
-            existing = read_packet(prefix.decode("utf-8"))
-        except (UnicodeError, PacketMetadataError) as exc:
+            text = packet_text(packet_file)
+            existing = read_packet(text)
+            prefix = text.encode("utf-8")
+        except (OSError, UnicodeError, PacketMetadataError) as exc:
             raise SupportError(f"{directory.name}: unreadable metadata: {exc}") from exc
         if "origin" in existing:
             raise SupportError(
@@ -3516,7 +3550,11 @@ def transition(root: Path, change: str, source_arg: str, requested: list[str],
     # is the staging documents' own `Staging ID:` header; the folder name is
     # the fallback for topics that predate the header convention.
     header_id = staging_header_id(source)
-    origin_id = header_id or f"{root.name}:staging:{source.name}"
+    origin_id = (f"{root.name}:staging:{source.name}" if header_id is None
+                 else header_id)
+    if not STAGED_ID_RE.fullmatch(origin_id):
+        raise SupportError(f"{change}: malformed durable origin id {origin_id!r} "
+                           "for kind staged")
     # POSIX SPELLING, not `str(PurePath)`. The origin path is a MACHINE-READABLE
     # RECORD other tools split on `/` — `generator._declared_origin_staging`
     # resolves the demote's destination topic from it, and doc-health's
