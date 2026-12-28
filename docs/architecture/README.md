@@ -4,7 +4,7 @@ Status: draft
 Kind: reference
 Repository context: openXfactory
 
-Seven diagrams explain the whole system, from the big picture down to one job. Read them
+Eight diagrams explain the whole system, from the big picture down to one job. Read them
 in order, or open the one you need.
 
 | Diagram | Shows |
@@ -15,6 +15,7 @@ in order, or open the one you need.
 | [An omniWorker and its parts](omniworker.md) | Where each part of a lasting worker is kept. |
 | [One job from request to result](job-lifecycle.md) | The order of checks, and who makes each one. |
 | [Which repo owns what](repo-map.md) | Where to make a change. |
+| [Inside xMesh](inside-xmesh.md) | How conversation, approved work and memory stay separate. |
 | [Inside xMind](inside-xmind.md) | A proposal for changing its approval service or AI reviewers. |
 
 These pages explain the design. They do not approve or change it. Contracts and
