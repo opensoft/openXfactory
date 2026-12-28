@@ -1,0 +1,10 @@
+schema: spec-driven
+created: 2026-12-28
+origin:
+  kind: ad_hoc
+  id: openXfactory:adhoc:2026-12-28-make-approval-service-replaceable
+  reason: >-
+    Hermes powers xMind today and may be replaced later. Brett Heap asked for a
+    plug and play adapter, with the approval service as the second of two parts.
+  proposed_by: Claude at Brett Heap's request
+  proposed_on: 2026-12-28

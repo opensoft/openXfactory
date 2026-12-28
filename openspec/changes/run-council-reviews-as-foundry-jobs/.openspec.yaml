@@ -1,0 +1,10 @@
+schema: spec-driven
+created: 2026-12-28
+origin:
+  kind: ad_hoc
+  id: openXfactory:adhoc:2026-12-28-run-council-reviews-as-foundry-jobs
+  reason: >-
+    Brett Heap asked for the engine behind xMind to be replaceable and chose to
+    start with the AI reviewers, with each review run as a Foundry job.
+  proposed_by: Claude at Brett Heap's request
+  proposed_on: 2026-12-28
