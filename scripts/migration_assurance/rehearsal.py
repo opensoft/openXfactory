@@ -11,8 +11,8 @@ import subprocess
 import sys
 import tempfile
 
-from ..frontmatter_strict import strict_load
-from .inventory import digest
+from ..frontmatter_strict import StrictFrontMatterError, strict_load
+from .inventory import digest, unique
 
 ROOT = Path(__file__).resolve().parents[2]
 PIN = ROOT / "contracts/openspec-cli-pin.yaml"
@@ -29,12 +29,21 @@ def save(path, data):
 def pair(candidate: Path):
     pins = {}
     for name, source in [("baseline", PIN), ("candidate", candidate)]:
+        if source.is_symlink() or not source.is_file():
+            raise ValueError(f"Expected a regular manifest without a linked leaf: {source}")
         text = source.read_bytes()
-        manifest = strict_load(text.decode(), str(source))
+        try:
+            manifest = strict_load(text.decode(), str(source))
+        except (StrictFrontMatterError, AttributeError, LookupError, OverflowError,
+                RecursionError) as exc:
+            raise ValueError(f"Invalid {name} pin: {exc}") from exc
         if not isinstance(manifest, dict) or not ARTIFACT_FIELDS <= manifest.keys():
             raise ValueError(f"Incomplete locked pin: {source}")
-        lock = source.parent / manifest["lockfile"]
-        if lock.is_symlink() or lock.parent.resolve() != source.parent.resolve():
+        leaf = manifest["lockfile"]
+        if not isinstance(leaf, str) or Path(leaf).name != leaf:
+            raise ValueError("The dependency lock must be a sibling of the manifest")
+        lock = source.parent / leaf
+        if lock.is_symlink() or not lock.is_file():
             raise ValueError("The dependency lock must be a sibling of the manifest")
         fixed = {k: v for k, v in manifest.items() if k not in ARTIFACT_FIELDS}
         if name == "baseline":
@@ -79,68 +88,131 @@ def install(out, temp, name, source, pin):
     return cli, env
 
 
+def _expected_items(tree):
+    """Mirror --all discovery, including nested capabilities and scaffolded changes."""
+    expected = {("change", name) for name in active(tree)}
+    specs = tree / "openspec/specs"
+    for path in specs.rglob("*/spec.md"):
+        capability = path.parent.relative_to(specs)
+        if path.is_file() and not any(p.startswith(".") for p in capability.parts):
+            expected.add(("spec", capability.as_posix()))
+    return expected
+
+
+def _item_result(item, out):
+    kind, name, valid = item["type"], item["id"], item["valid"]
+    if (kind not in ("change", "spec") or not isinstance(name, str)
+            or not name.strip() or not isinstance(valid, bool)):
+        raise ValueError(f"Invalid validation item in {out}")
+    return kind, name, valid
+
+
 def validate(out, tree, cli, env):
+    expected = _expected_items(tree)
     result = invoke(out, [cli, "validate", "--all", "--strict", "--json"], tree, env)
-    body = json.loads(result.stdout)
+    body = json.loads(result.stdout, object_pairs_hook=unique)
     totals = body["summary"]["totals"]
-    failed = sorted([item["type"], item["id"]] for item in body["items"] if not item["valid"])
-    if (not totals["items"] or totals["items"] != len(body["items"])
-            or totals["failed"] != len(failed)
-            or totals["passed"] + totals["failed"] != totals["items"]
-            or result.returncode != int(bool(failed))):
-        raise ValueError(f"Unexpected strict validation result in {out.name}")
-    return {"exit": result.returncode, "totals": totals, "failed": failed}
+    items = body["items"]
+    if not isinstance(items, list) or not isinstance(totals, dict):
+        raise ValueError(f"Malformed validation receipt in {out}")
+    seen, failed, problems = set(), [], []
+    for item in items:
+        kind, name, valid = _item_result(item, out)
+        if (kind, name) in seen:
+            problems.append(f"Duplicate {kind}/{name}")
+        if item.get("skipped"):
+            problems.append(f"Skipped {kind}/{name}")
+        seen.add((kind, name))
+        if not valid:
+            failed.append([kind, name])
+    counts = {"items": len(items), "passed": len(items) - len(failed), "failed": len(failed)}
+    if (any(type(totals.get(k)) is not int or totals[k] != n for k, n in counts.items())
+            or type(result.returncode) is not int or result.returncode != int(bool(failed))):
+        raise ValueError(f"Unexpected strict validation result in {out}")
+    if not items or totals.get("skipped") or body.get("skipped"):
+        problems.append("Empty or skipped strict validation")
+    problems.extend(f"Missing {kind}/{name}" for kind, name in sorted(expected - seen))
+    problems.extend(f"Unexpected {kind}/{name}" for kind, name in sorted(seen - expected))
+    return {"exit": result.returncode, "totals": totals, "failed": sorted(failed),
+            "items": sorted(seen), "coverage_errors": problems}
 
 
-def files(root):
+def _regular_files(root):
+    """Reject links and special files. Surface unreadable directories as incomplete."""
+    pending = [root]
+    while pending:
+        with os.scandir(pending.pop()) as entries:
+            for entry in entries:
+                path = Path(entry.path)
+                if entry.is_dir(follow_symlinks=False):
+                    pending.append(path)
+                    continue
+                if not entry.is_file(follow_symlinks=False):
+                    raise ValueError(f"Unexpected entry in rehearsal output: {path}")
+                yield path
+
+
+def _hashes(root, promoted=None):
+    """Read each regular file once, retaining canonical bytes only for archive diffs."""
     result = {}
-    for path in root.rglob("*"):
-        if path.is_symlink():
-            raise ValueError("Unexpected link in archive output")
-        if path.is_file():
-            result[path.relative_to(root).as_posix()] = path.read_bytes()
+    for path in _regular_files(root):
+        data = path.read_bytes()
+        key = path.relative_to(root).as_posix()
+        result[key] = digest(data)
+        if promoted is not None and key.startswith("openspec/specs/"):
+            promoted[key.removeprefix("openspec/specs/")] = data
     return result
 
 
-def preserved_files(root, ignored):
-    """Outside the addressed change and canonical specs, every byte is protected."""
-    result = {}
-    for path in root.rglob("*"):
-        if path.is_symlink():
-            raise ValueError("Unexpected link in archive output")
-        if (path.is_file() and not path.is_relative_to(root / "specs")
-                and not path.is_relative_to(ignored)):
-            result[path.relative_to(root).as_posix()] = digest(path.read_bytes())
-    return result
+def _split_hashes(hashes, packet):
+    """Canonical specs may change, the packet may move, all other files are frozen."""
+    unrelated, contents = {}, {}
+    for path, value in hashes.items():
+        if path.startswith(packet + "/"):
+            contents[path[len(packet) + 1:]] = value
+        elif not path.startswith("openspec/specs/"):
+            unrelated[path] = value
+    return unrelated, contents
 
 
-def archive(out, tree, name, cli, env):
+def _archive_folder(name, payload):
+    # Match proposal-support.archive_directory_name: already dated IDs keep their date.
+    prefix = r"\d{4}-\d{2}-\d{2}-"
+    pattern = re.escape(name) if re.match(prefix, name) else prefix + re.escape(name)
+    folder = payload["archivedAs"]
+    if payload["change"] != name or not re.fullmatch(pattern, folder):
+        raise ValueError(f"Unverifiable archive destination for {name}")
+    return folder
+
+
+def archive(out, tree, name, cli, env, initial=None):
     """Each change starts from an independent copy, even after a refusal."""
+    if initial is None:
+        initial = _hashes(tree)
     with tempfile.TemporaryDirectory() as work:
         root = Path(work)
         shutil.copytree(tree / "openspec", root / "openspec")
         current = root / "openspec/changes" / name
-        previous = files(current)
-        preserved = preserved_files(root / "openspec", current)
         result = invoke(out / "archive", [cli, "archive", name, "--yes", "--json"], root, env)
         receipt = {"exit": result.returncode}
         if result.returncode:
             return receipt, {}
-        payload = json.loads(result.stdout)["archive"]
-        folder = payload["archivedAs"]
-        if (payload["change"] != name or current.exists()
-                or not re.fullmatch(r"\d{4}-\d\d-\d\d-" + re.escape(name), folder)):
-            raise ValueError(f"Unverifiable archive destination for {name}")
+        payload = json.loads(result.stdout, object_pairs_hook=unique)["archive"]
+        folder = _archive_folder(name, payload)
         moved = root / "openspec/changes/archive" / folder
-        if not moved.is_dir() or (tree / "openspec/changes/archive" / folder).exists():
+        collision = tree / "openspec/changes/archive" / folder
+        if current.exists() or not moved.is_dir() or collision.exists():
             raise ValueError(f"Missing or colliding archive destination for {name}")
-        packet = files(moved)
-        receipt["unrelated_drift"] = preserved != preserved_files(root / "openspec", moved)
+        promoted = {}
+        final = _hashes(root, promoted)
+        preserved, previous = _split_hashes(initial, current.relative_to(root).as_posix())
+        remaining, packet = _split_hashes(final, moved.relative_to(root).as_posix())
+        receipt["unrelated_drift"] = preserved != remaining
         receipt["packet_drift"] = sorted(
             k for k in previous.keys() | packet.keys() if previous.get(k) != packet.get(k))
+        receipt["canonical"] = {k: final["openspec/specs/" + k] for k in promoted}
         receipt["post_archive"] = validate(out / "post", root, cli, env)
-        promoted = files(root / "openspec/specs")
-        receipt["canonical"] = {k: digest(v) for k, v in promoted.items()}
+        receipt["validation_drift"] = final != _hashes(root)
         return receipt, promoted
 
 
@@ -163,13 +235,33 @@ def archive_diff(left, right, target):
 
 def active(tree):
     changes = tree / "openspec/changes"
-    names = {p.name for p in changes.iterdir() if p.is_dir() and p.name != "archive"} if changes.exists() else set()
+    if not changes.is_dir():
+        return set()
+    names = {p.name for p in changes.iterdir()
+             if p.is_dir() and p.name != "archive" and not p.name.startswith(".")}
     if any(not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*", name) for name in names):
         raise ValueError("Unsupported active change id")
     return names
 
 
-def rehearse_archive(name, out, left, right, tools, report):
+def _archive_findings(report, name, label, result):
+    if result["exit"]:
+        report["blocks"].append([name, f"{label} archive refused"])
+        return
+    for field, detail in (("unrelated_drift", "altered unrelated history or customizations"),
+                          ("packet_drift", "altered the archived packet"),
+                          ("validation_drift", "post-archive validation modified its input")):
+        if result.get(field):
+            report["blocks"].append([name, f"{label} {detail}"])
+    post = result["post_archive"]
+    for error in post.get("coverage_errors", []):
+        report["blocks"].append([name, f"{label} post-archive coverage: {error}"])
+    if post["exit"]:
+        queue = "review" if label == "original" else "blocks"
+        report[queue].append([name, f"{label} post-archive strict failure"])
+
+
+def rehearse_archive(name, out, left, right, tools, report, snapshots=None):
     dest = out / "archives" / name
     rows = report["archives"][name] = {}
     outputs = {}
@@ -178,16 +270,10 @@ def rehearse_archive(name, out, left, right, tools, report):
     for label, tree, version in cases:
         if not (tree / "openspec/changes" / name).is_dir():
             continue
-        result, outputs[label] = archive(dest / label, tree, name, *tools[version])
+        initial = snapshots[tree] if snapshots is not None else None
+        result, outputs[label] = archive(dest / label, tree, name, *tools[version], initial)
         rows[label] = result
-        if result["exit"]:
-            report["blocks"].append([name, f"{label} archive refused"])
-        elif result["unrelated_drift"]:
-            report["blocks"].append([name, f"{label} altered unrelated history or customizations"])
-        elif result["packet_drift"]:
-            report["blocks"].append([name, f"{label} altered the archived packet"])
-        elif label != "original" and result["post_archive"]["exit"]:
-            report["blocks"].append([name, f"{label} post-archive strict failure"])
+        _archive_findings(report, name, label, result)
     for a, b in (("original", "revised"), ("revised", "candidate")):
         if a not in rows or b not in rows or rows[a]["exit"] or rows[b]["exit"]:
             continue
@@ -200,34 +286,66 @@ def rehearse_archive(name, out, left, right, tools, report):
             report[key].append([name, f"Compare {a} and {b} canonical archive outputs"])
 
 
+def _validation_runs(location, tree, initial, source, identity, cli, env):
+    """Raw and shared checks each get a fresh materialization of the same input."""
+    with tempfile.TemporaryDirectory() as work:
+        raw = Path(work)
+        shutil.copytree(tree / "openspec", raw / "openspec")
+        receipt = validate(location / "raw", raw, cli, env)
+        receipt["raw_drift"] = initial != _hashes(raw)
+    with tempfile.TemporaryDirectory() as work:
+        shared = Path(work)
+        shutil.copytree(tree / "openspec", shared / "openspec")
+        gate_env = dict(env, GIT_CONFIG_COUNT="1", GIT_CONFIG_KEY_0="remote.origin.url",
+                        GIT_CONFIG_VALUE_0=identity)
+        gate = invoke(location / "shared", [
+            sys.executable, ROOT / "scripts/validate-openspec-cli-pin.py",
+            "--repo", shared, "--pin", source, "--all", "--no-cache",
+        ], shared, gate_env)
+        if type(gate.returncode) is not int:
+            raise ValueError(f"Incomplete shared gate in {location}")
+        receipt["shared_gate"] = gate.returncode
+        receipt["shared_drift"] = initial != _hashes(shared)
+    return receipt
+
+
+def _validation_findings(report, label, name, receipt):
+    for error in receipt.get("coverage_errors", ["Missing validation coverage receipt"]):
+        report["blocks"].append([label, f"{name} validation coverage: {error}"])
+    for run in ("raw", "shared"):
+        if receipt[run + "_drift"]:
+            report["blocks"].append([label, f"{name} {run} validation modified its input"])
+    gate = receipt["shared_gate"]
+    # Only an ordinary validation failure is expected on the unconverted
+    # candidate corpus. Pin refusals and interrupted runs invalidate the check.
+    expected = (label == "original" and name == "candidate"
+                and receipt["exit"] == 1 and gate == 1)
+    if gate and not expected:
+        report["blocks"].append([label, f"{name} shared gate exit {gate}"])
+    if label == "revised" and name == "candidate" and receipt["exit"]:
+        report["blocks"].append([label, "Candidate has raw strict failures"])
+    elif receipt["exit"] and not gate:
+        report["review"].append([label, f"{name} gate used existing dispositions"])
+
+
 def rehearse(out, temp, left, right, candidate, identity, report):
     pins = report["pins"] = pair(candidate)
+    snapshots = {tree: _hashes(tree) for tree in (left, right)}
     tools = {}
     report["validation"] = {}
     for name, source in (("baseline", PIN), ("candidate", candidate)):
-        cli, env = tools[name] = install(out, temp, name, source, pins[name])
+        tools[name] = install(out, temp, name, source, pins[name])
         for label, tree in (("original", left), ("revised", right)):
             location = out / "validation" / label / name
-            receipt = validate(location / "raw", tree, cli, env)
-            gate_env = dict(env, GIT_CONFIG_COUNT="1", GIT_CONFIG_KEY_0="remote.origin.url",
-                            GIT_CONFIG_VALUE_0=identity)
-            gate = invoke(location / "shared", [
-                sys.executable, ROOT / "scripts/validate-openspec-cli-pin.py",
-                "--repo", tree, "--pin", source, "--all", "--no-cache",
-            ], tree, gate_env)
-            receipt["shared_gate"] = gate.returncode
+            receipt = _validation_runs(
+                location, tree, snapshots[tree], source, identity, *tools[name])
             report["validation"][f"{label}_{name}"] = receipt
-            if gate.returncode and (label == "revised" or name == "baseline"
-                                     or not receipt["exit"]):
-                report["blocks"].append([label, f"{name} shared gate exit {gate.returncode}"])
-            if label == "revised" and name == "candidate" and receipt["exit"]:
-                report["blocks"].append([label, "Candidate has raw strict failures"])
-            elif receipt["exit"] and not gate.returncode:
-                report["review"].append([label, f"{name} gate used existing dispositions"])
+            _validation_findings(report, label, name, receipt)
     report["archives"] = {}
-    if not active(left) and not active(right):
+    changes = active(left) | active(right)
+    if not changes:
         report["review"].append(["archives", "No active changes to rehearse"])
-    for change in sorted(active(left) | active(right)):
-        rehearse_archive(change, out, left, right, tools, report)
+    for change in sorted(changes):
+        rehearse_archive(change, out, left, right, tools, report, snapshots)
     if pair(candidate) != pins:
         raise ValueError("A pin or lock changed during rehearsal")

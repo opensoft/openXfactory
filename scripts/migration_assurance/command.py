@@ -12,17 +12,8 @@ import subprocess
 import sys
 import tempfile
 
-from .inventory import compare, digest, git, snapshot
+from .inventory import compare, digest, git, snapshot, unique
 from .rehearsal import ROOT, SELECTOR, rehearse, save
-
-
-def unique(pairs):
-    value = {}
-    for k, v in pairs:
-        if k in value:
-            raise ValueError(f"Duplicate key {k}")
-        value[k] = v
-    return value
 
 
 def behavior(path, report):
@@ -102,12 +93,24 @@ def summarize(out, report):
     return {"CHECKED": 0, "REVIEW": 1, "BLOCKED": 1}[verdict]
 
 
+def candidate_source(path: Path, repo: Path) -> Path:
+    """Resolve trusted parent aliases without following the selected leaf."""
+    source = path.parent.resolve(strict=True) / path.name
+    if source.is_symlink() or not source.is_file():
+        raise ValueError("Select a regular candidate manifest without a linked leaf")
+    if source.is_relative_to(repo):
+        raise ValueError("Select the candidate manifest outside the target checkout")
+    return source
+
+
 def compare_commits(args):
-    candidate = args.candidate_pin.resolve(strict=True)
-    selected = os.environ.get(SELECTOR)
-    if not selected or Path(selected).resolve(strict=True) != candidate:
-        raise ValueError(f"Operator must select the same diagnostic manifest via {SELECTOR}")
     repo = args.repo.resolve(strict=True)
+    selected = os.environ.get(SELECTOR)
+    if not selected:
+        raise ValueError(f"Operator must select a diagnostic manifest via {SELECTOR}")
+    candidate = candidate_source(Path(selected), repo)
+    if candidate_source(args.candidate_pin, repo) != candidate:
+        raise ValueError(f"Operator must select the same diagnostic manifest via {SELECTOR}")
     if Path(git(repo, "rev-parse", "--show-toplevel").decode().strip()).resolve() != repo:
         raise ValueError("Specify the top-level Git directory")
     out = args.output.resolve()
@@ -132,6 +135,8 @@ def compare_commits(args):
                                     ROOT / "scripts/assure-openspec-migration.py",
                                     ROOT / "scripts/install-pinned-openspec-cli.py",
                                     ROOT / "scripts/validate-openspec-cli-pin.py",
+                                    ROOT / "scripts/doc_health/corpus.py",
+                                    ROOT / "scripts/doc_health/lines.py",
                                     ROOT / "scripts/doc_health/packet_metadata.py",
                                     ROOT / "scripts/frontmatter_strict.py"]}
         behavior(args.behavior, report)

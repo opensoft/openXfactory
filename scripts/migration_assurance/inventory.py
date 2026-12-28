@@ -9,7 +9,19 @@ import subprocess
 from collections import Counter
 from pathlib import Path, PurePosixPath
 
+from ..doc_health.corpus import STATUS_SCAN_LINES, parse_status
+from ..doc_health.lines import join_rows, split_keepends
 from ..doc_health.packet_metadata import PacketMetadataError, read_packet
+
+
+def unique(pairs):
+    """Reject duplicate JSON fields in validation receipts and operator evidence."""
+    value = {}
+    for k, v in pairs:
+        if k in value:
+            raise ValueError(f"Duplicate key {k}")
+        value[k] = v
+    return value
 
 
 def digest(data: bytes) -> str:
@@ -66,8 +78,15 @@ def snapshot(repo: Path, ref: str, dest: Path) -> dict:
 SPEC = re.compile(r"openspec/(?:changes/[^/]+/)?specs/.+/spec\.md$")
 PACKET = re.compile(r"openspec/changes/([^/]+)/(.+)$")
 HEADER = re.compile(r"^(### Requirement|#### Scenario):\s*(.+?)\s*$")
+OPERATION = re.compile(r"^##\s+(ADDED|MODIFIED|REMOVED|RENAMED)\s+Requirements\s*$", re.I)
+AUTHORITY = re.compile(
+    r"^(?:(?:ratified|approved|reviewed|ratification|approval|reviewers?)"
+    r"(?:[ _-](?:by|on|date|record|evidence|link))?[ \t]*:|"
+    r"Status:[ \t]*(?:ratified|approved|standard|superseded|retired)\b|"
+    r"\[(?:Ratification|Approval) record\]\()", re.I,
+)
 FENCE = re.compile(r"^ {0,3}(\x60{3,}|~{3,})")
-TASK = re.compile(r"^\s*[-*+]\s+\[([ xX])\]\s+(.+?)\s*$")
+TASK = re.compile(r"^\s*[-*+]\s+\[([ xX])\](.*)$")
 SIGNALS = re.compile(
     r"\b(?:SHALL(?: NOT)?|MUST(?: NOT)?|SHOULD(?: NOT)?|MAY(?: NOT)?|"
     r"never|only|unless|without|all|each|every|any|human|independent|"
@@ -79,7 +98,7 @@ SIGNALS = re.compile(
 def visible_lines(text):
     """Ignore headings and checkboxes inside fenced examples, including nested fences."""
     fence = ""
-    for number, line in enumerate(text.splitlines(), 1):
+    for number, (line, _) in enumerate(split_keepends(text), 1):
         if fence:
             if re.fullmatch(r" {0,3}" + fence[0] + "{%d,}" % len(fence) + r"\s*", line):
                 fence = ""
@@ -94,7 +113,8 @@ def sections(text: str) -> dict:
     rows = {}
     requirement = ""
     current = None
-    lines = text.splitlines(keepends=True)
+    operation = None
+    lines = split_keepends(text)
     for number, line in visible_lines(text):
         if not re.match(r"^#{1,4}\s", line):
             continue
@@ -103,6 +123,9 @@ def sections(text: str) -> dict:
             current = None
         if re.match(r"^#{1,3}\s", line):
             requirement = ""
+        if re.match(r"^#{1,2}\s", line):
+            heading = OPERATION.fullmatch(line)
+            operation = heading[1].upper() if heading else None
         match = HEADER.fullmatch(line)
         if not match:
             continue
@@ -115,22 +138,36 @@ def sections(text: str) -> dict:
             current = (requirement, match[2])
         if current in rows:
             raise ValueError(f"Duplicate heading on line {number}: {current}")
-        rows[current] = {"line": number, "end": len(lines)}
+        rows[current] = {"line": number, "end": len(lines), "operation": operation}
     for row in rows.values():
-        body = "".join(lines[row["line"] - 1:row["end"]])
+        body = join_rows(lines[row["line"] - 1:row["end"]])
         row["sha256"] = digest(body.encode())
         row["signals"] = dict(Counter(m[0].casefold() for m in SIGNALS.finditer(body)))
     return rows
 
 
 def tasks(text):
-    return [(match[1].lower(), match[2]) for _, line in visible_lines(text)
+    # A bare "- [ ]" still holds the governed archive wrapper.
+    return [(match[1].lower(), match[2].strip()) for _, line in visible_lines(text)
             if (match := TASK.match(line))]
+
+
+def tasks_preserved(old, new):
+    original = tasks(old)
+    if not original or original != tasks(new):
+        return False
+    # The governed wrapper scans raw, column-zero markers even in examples.
+    # A formatting-only edit must not change its decision either.
+    def held(text):
+        return any(line.startswith("- [ ]") for line, _ in split_keepends(text))
+
+    return held(old) == held(new)
 
 
 def trace(path, old, new, report):
     try:
-        before, after = sections(old), sections(new)
+        before = sections(old)
+        after = before if old == new else sections(new)
     except ValueError as exc:
         report["blocks"].append([path, str(exc)])
         return
@@ -143,7 +180,7 @@ def trace(path, old, new, report):
             status = "missing"
         elif not a:
             status = "added"
-        elif a["sha256"] == b["sha256"]:
+        elif a["sha256"] == b["sha256"] and a["operation"] == b["operation"]:
             status = "unchanged"
         else:
             status = "edited"
@@ -154,20 +191,44 @@ def trace(path, old, new, report):
             report["blocks"].append([path, f"Missing {kind}: {key[1] or key[0]}"])
         elif status != "unchanged":
             reason = f"{status} {kind}: {key[1] or key[0]}"
+            prior_operation = a["operation"] if a else None
+            if prior_operation != b["operation"]:
+                reason += f" (operation {prior_operation} to {b['operation']})"
+                if b["operation"] == "REMOVED" or not b["operation"]:
+                    report["blocks"].append([path, reason])
+                    continue
             if a and a["signals"] != b["signals"]:
                 reason += " (obligation, authority, literal or quantity signals differ)"
             report["review"].append([path, reason])
 
 
+def approval_records(text: str) -> list[str]:
+    """Keep citation paragraphs, including wrapped reviewer, date and evidence lines."""
+    records = []
+    continuation = 0
+    for number, line in visible_lines(text):
+        if AUTHORITY.match(line.lstrip()) or (
+                number == continuation and line.strip()
+                and not line.startswith(("#", "---")) and not TASK.match(line)):
+            records.append(line)
+            continuation = number + 1
+    return records
+
+
 def draft(text: str) -> bool:
-    statuses = re.findall(r"(?im)^status:[ \t]*(.*)$", text)
-    return (len(statuses) == 1 and statuses[0].strip().casefold() == "draft"
-            and not re.search(r"(?im)^(ratified|approved)(?: by)?:", text))
+    """Only a unique, visible lifecycle header can establish a draft."""
+    statuses = [(number, line) for number, line in visible_lines(text)
+                if line.casefold().startswith("status:")]
+    if len(statuses) != 1 or statuses[0][0] > STATUS_SCAN_LINES:
+        return False
+    status = parse_status(statuses[0][1])
+    return (status or "").casefold() == "draft" and not approval_records(text)
 
 
-def metadata(path, old, new, editable, report):
+def metadata(path, old, new, editable, report, *, new_packet=False):
     try:
-        prior = read_packet(old) if old else None
+        # None denotes an absent Git path. Empty content is a broken prior record.
+        prior = read_packet(old) if old is not None else None
         revised = read_packet(new)
     except PacketMetadataError as exc:
         report["blocks"].append([path, f"Invalid packet metadata: {exc}"])
@@ -176,7 +237,12 @@ def metadata(path, old, new, editable, report):
         report["blocks"].append([path, "Approval-bound or unclassified metadata changed"])
     if not revised.get("origin"):
         report["blocks"].append([path, "Missing provenance"])
-    if prior is not None:
+    if prior is None:
+        if not new_packet:
+            report["blocks"].append([path, "Existing packet has no metadata to project"])
+        if {"approved_by", "approved_on"} & revised.get("origin", {}).keys():
+            report["blocks"].append([path, "New origin asserts approval without prior evidence"])
+    else:
         # A decoded equality alone could mask comments, scalar types or reflow.
         projected = re.sub(r"(?m)^(origin|related)(?=[ \t]*:)", r"x-\1", old)
         if prior != revised or new != projected:
@@ -217,6 +283,8 @@ def compare(before, after, left: Path, right: Path):
         report["diff"].extend(difflib.unified_diff(
             old.splitlines(True), new.splitlines(True), "a/" + path, "b/" + path))
         report["review"].append([path, "Inspect full file diff including text outside headings"])
+        if path.endswith(".md") and approval_records(old) != approval_records(new):
+            report["blocks"].append([path, "Ratification or approval evidence changed"])
         if not packet:
             continue
         proposal = PurePosixPath("openspec", "changes", packet[1], "proposal.md")
@@ -225,9 +293,10 @@ def compare(before, after, left: Path, right: Path):
         if not editable:
             report["review"].append([path, "Existing authority or status needs independent review"])
         if packet[2] == ".openspec.yaml":
-            metadata(path, old, new, editable, report)
+            metadata(path, old if path in a else None, new, editable, report,
+                     new_packet=not (left / proposal.parent).exists())
         elif packet[2] == "tasks.md":
-            if path in a and (not tasks(old) or tasks(old) != tasks(new)):
+            if path in a and not tasks_preserved(old, new):
                 report["blocks"].append([path, "Unverifiable tasks or changed task identity or state"])
         elif packet[2] in ("proposal.md", "design.md"):
             if path in a or not editable:
