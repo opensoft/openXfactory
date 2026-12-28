@@ -9,10 +9,10 @@ omniGate decides where a job runs. The machine's own omniManager must then colle
 ```mermaid
 flowchart TB
     accTitle: Inside the Foundry
-    accDescr: An approved job reaches omniGate, which reserves capacity and sends a launch request through a replaceable launcher. omniManager on the chosen omniNode redeems the permit and starts openBot or a fixed command. The Enrollment Broker supplies leases.
-    job["Approved job<br/>from xMesh"]
+    accDescr: An approved job names one ring. omniGate checks the ring and the risk, reserves capacity and sends a launch request through a replaceable launcher. omniManager on the chosen omniNode redeems the permit and starts openBot or a fixed command. The Enrollment Broker supplies leases.
+    job["Approved job<br/>Names one ring"]
     subgraph foundry["The Foundry"]
-        gate["omniGate<br/>Place and permit<br/>planned"]
+        gate["omniGate<br/>Checks ring and risk<br/>Picks the node<br/>planned"]
         launcher["Launcher<br/>Replaceable<br/>draft"]
         subgraph node["omniNode · one of many"]
             manager["omniManager<br/>Checks before start<br/>planned"]
@@ -45,8 +45,25 @@ flowchart TB
 [What the colors mean](README.md#status-labels)
 
 - **omniGate chooses the node.** The launcher only delivers the request, so it can be replaced without changing where work goes.
+- **Every job belongs to one ring.** A ring is an approved source of work with its own
+  members, terms and data limits. A node takes work only from rings its owner has joined and
+  selected. A factory that uses only its own machines has one private ring.
+- **Risk sets the isolation.** The table below shows the three levels. omniGate uses only
+  nodes tested for the level a job needs.
 - **The permit works once.** If approval is withdrawn before the node redeems it, nothing starts.
 - **Some machines need another check.** A governed host must also pass the clearing boundary.
 - **Privileged repair of a node is separate.** It needs its own approval and an emptied node.
+
+## Isolation levels
+
+These levels are a draft. Fixed rules set the level from the job's rights, code, data,
+network access and credentials. If no rule fits, the Domain, Tenant and Subject management
+teams each choose a level, and the highest one applies.
+
+| Level | The job runs in |
+| --- | --- |
+| 1 | A container |
+| 2 | WSL under its own Windows account |
+| 3 | A virtual machine that is deleted afterwards |
 
 [All diagrams](README.md) · Next: [Inside a job](inside-a-job.md)

@@ -16,7 +16,7 @@ sequenceDiagram
     participant M as omniManager
     participant B as openBot
     H->>G: Approved job
-    G->>G: Check worker, reserve node
+    G->>G: Check ring, worker and risk, reserve node
     G->>L: Launch request, no inputs
     L->>M: Deliver to that node
     M->>G: Redeem one-time permit

@@ -40,6 +40,8 @@ flowchart TB
 
 - **The job is one kind or the other.** The approved work order says which sandbox it uses. The agent cannot switch.
 - **safeBot** starts from the open source code of OpenSandbox. openBot and dangerBot are our own designs.
+- **The sandbox matches the risk.** A standard job needs at least isolation level 1, and a
+  privileged one needs level 2 or 3. See [isolation levels](inside-the-foundry.md#isolation-levels).
 - **Administrator rights stay in the sandbox.** dangerBot does not give the agent rights on the machine.
 
 [All diagrams](README.md) · Next: [An omniWorker and its parts](omniworker.md)
