@@ -34,6 +34,7 @@ def test_candidate_bytes():
     # can be additions. Edits, renames and deletions still fail.
     assert git(ROOT, "diff", "--name-status", "--no-renames",
                BASE, "HEAD", "--", "contracts").splitlines() == [
+        "A\tcontracts/openxmesh-pin.yaml",
         "A\tcontracts/openxmuscle-pin.yaml",
     ]
     for marker in ("duplicate-execution", "replayed-evidence", "missing-required-check"):

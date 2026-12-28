@@ -84,7 +84,7 @@ RECORDS = _records()
 EXPECTED_SHAPES = {
     "openxwallet": "a", "openreposhape": "a",
     "opendox": "b", "openxdox": "b", "openspec-cli": "c",
-    "openxmuscle": "b",
+    "openxmesh": "b", "openxmuscle": "b",
 }
 
 
@@ -156,7 +156,7 @@ def test_table_covers_the_measured_guard_and_citation_split():
         entries += len(rows)
         guarded += sum(1 for _m, _s, c in rows if c.guard)
         cited += sum(1 for _m, _s, c in rows if c.guard is None)
-    assert (entries, guarded, cited) == (35, 33, 2)
+    assert (entries, guarded, cited) == (41, 39, 2)
 
 
 def test_each_records_own_shape_is_the_one_the_measurement_named():
@@ -239,6 +239,7 @@ def test_record_leg_covers_the_measured_non_table_members():
         measured[pin_id] = sorted(m for m in record
                                   if m != "kind" and m not in table)
     assert measured == {
+        "openxmesh": ["schema_version", "source_repository"],
         "openxmuscle": ["schema_version", "source_repository"],
         "openxwallet": ["carve_commit", "contract_bundle_tag",
                         "digest_algorithm", "digest_source",
@@ -258,7 +259,7 @@ def test_record_leg_covers_the_measured_non_table_members():
                          "tarball", "verify_pin"],
     }
     assert [len(names) for names in measured.values()] .count(0) == 0
-    assert sum(len(names) for names in measured.values()) == 40
+    assert sum(len(names) for names in measured.values()) == 42
 
 
 def test_record_leg_the_kind_discriminator_is_exempt_and_in_no_table():

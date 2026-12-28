@@ -16,7 +16,7 @@
 ## US3 · Upgrade and restore
 
 - [x] T005 [US3] [O] Document operation, human review and restoration of the first selection (FR-05). — files: `README.md`, `specs/054-factory-component-assembly/quickstart.md`
-- [ ] T006 [US3] [O] Add the xMesh assembly after the xMuscle check (FR-01, FR-05). — files: `.gitmodules`, `components/openXmesh`, `contracts/openxmesh-pin.yaml`, `scripts/verify-factory-components.py`, `scripts/doc_health/pin_shapes.py`, `tests/doc-health/test_pin_shape_adapter.py`
+- [x] T006 [US3] [O] Add the xMesh assembly after the xMuscle check (FR-01, FR-05). — files: `.gitmodules`, `components/openXmesh`, `contracts/openxmesh-pin.yaml`, `scripts/verify-factory-components.py`, `scripts/doc_health/pin_shapes.py`, `tests/doc-health/test_pin_shape_adapter.py`, `scripts/doc_health/pin_class.py`, `tests/doc-health/test_sentinel_vocabulary.py`, `tests/headless_profile/test_provisional_candidate.py`
 - [ ] T007 [US3] [O] Add the xMind assembly after the xMesh check (FR-01, FR-05). — files: `.gitmodules`, `components/openXmind`, `contracts/openxmind-pin.yaml`, `scripts/verify-factory-components.py`, `scripts/doc_health/pin_shapes.py`, `tests/doc-health/test_pin_shape_adapter.py`
 
 ## Final verification
