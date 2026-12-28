@@ -1,0 +1,11 @@
+schema: spec-driven
+created: 2026-12-27
+origin:
+  kind: ad_hoc
+  id: openXfactory:adhoc:2026-12-27-define-worker-identity-and-learning
+  reason: >-
+    Brett Heap asked for the worker rules to move out of the local
+    define-foundry-orchestration draft into their own local draft, after the
+    ratified component layout gave the Foundry its own repositories.
+  proposed_by: Claude at Brett Heap's request
+  proposed_on: 2026-12-27
