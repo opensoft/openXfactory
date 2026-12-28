@@ -602,6 +602,12 @@ Every DomainxFactory must validate against the canonical contract:
 
 ## OpenSpec Records
 
+- [Independent factory components](openspec/changes/split-factory-components/proposal.md)
+  · [Ratified 2026-12-27](openspec/changes/split-factory-components/review/ratification.md)
+  · [Public assemblies and checks](openspec/changes/split-factory-components/review/qualification.md)
+  · [Foundry mount merged](https://github.com/opensoft/openXmuscle/pull/1)
+  · Reference stack adoption pending
+
 - [add-omninode-classification](openspec/changes/add-omninode-classification/proposal.md)
   — draft, not ratified. Names capacity machines omniNode and records owner, use and
   administrator for each. [Design](openspec/changes/add-omninode-classification/design.md) ·
