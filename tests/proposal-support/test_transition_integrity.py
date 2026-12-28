@@ -258,6 +258,26 @@ class TransitionIntegrityTests(unittest.TestCase):
             self.assertFalse(self.packet.exists())
             self.assertFalse(self.support.exists())
 
+    def test_save_through_open_handle_during_last_output_hash_restores_saved_text(self):
+        with TemporaryDirectory() as td:
+            self.fixture(Path(td))
+            source = self.source / "a.md"
+            self.packet.write_bytes(SCHEMA)
+            digest = support.sha256_file
+            with source.open("ab", buffering=0) as editor:
+                def save(path):
+                    if path == self.support / "nested/b.md":
+                        editor.write(b"new work\n")
+                    return digest(path)
+
+                with patch.object(support, "sha256_file", side_effect=save):
+                    with self.assertRaisesRegex(support.SupportError, "staging source changed"):
+                        self.transition()
+            self.assertEqual(self.staging_bytes(),
+                             {**self.original, source: self.original[source] + b"new work\n"})
+            self.assertEqual(self.packet.read_bytes(), SCHEMA)
+            self.assertFalse(self.support.exists())
+
     @unittest.skipUnless(sys.platform.startswith("linux"), "Linux no-replace fallback")
     def test_without_hard_links_publish_complete_independent_files_and_refuse_collisions(self):
         for collision in (False, True):
@@ -335,6 +355,85 @@ class TransitionIntegrityTests(unittest.TestCase):
                 self.assertEqual(self.staging_bytes(), self.original)
                 self.assertFalse(self.support.exists())
                 self.assertFalse(list(self.root.rglob(".transition-*")))
+
+    def test_rollback_keeps_the_separator_for_a_concurrent_append(self):
+        for ending in (b"", b"\n", b"\r\n"):
+            with self.subTest(ending=ending), TemporaryDirectory() as td:
+                self.fixture(Path(td))
+                self.packet.write_bytes(SCHEMA.rstrip() + ending)
+                publish = support._publish_private
+
+                def append(temp, path):
+                    publish(temp, path)
+                    if path == self.packet and path.read_bytes().endswith(STAGED):
+                        with path.open("ab") as current:
+                            current.write(RELATED)
+
+                with patch.object(support, "_publish_private", side_effect=append):
+                    with self.assertRaisesRegex(support.SupportError, "metadata changed"):
+                        self.transition()
+                self.assertEqual(self.packet.read_bytes(),
+                                 SCHEMA.rstrip() + (ending or b"\n") + RELATED)
+                self.assertEqual(support.read_packet(self.packet.read_text())["related"],
+                                 ["concurrent"])
+                self.assertEqual(self.staging_bytes(), self.original)
+                self.assertFalse(self.support.exists())
+
+    def test_cleanup_failure_never_reverts_only_part_of_a_committed_transition(self):
+        for fault in ("prior packet", "lock", "second source"):
+            with self.subTest(fault=fault), TemporaryDirectory() as td:
+                self.fixture(Path(td))
+                self.packet.write_bytes(SCHEMA)
+                unlink = Path.unlink
+                remove = support._remove_generated
+
+                def refuse_unlink(path, *args, **kwargs):
+                    if path.name == "original":
+                        if fault == "prior packet" and path.read_bytes() == SCHEMA:
+                            raise PermissionError(fault)
+                        if fault == "second source" and path.parent.parent == self.source / "nested":
+                            raise PermissionError(fault)
+                    unlink(path, *args, **kwargs)
+
+                def refuse_lock(path, *args):
+                    if fault == "lock" and path.name == ".openspec.yaml.lock":
+                        raise PermissionError(fault)
+                    remove(path, *args)
+
+                with patch.object(Path, "unlink", refuse_unlink), \
+                        patch.object(support, "_remove_generated", side_effect=refuse_lock):
+                    with self.assertRaisesRegex(support.SupportError,
+                                                "publication committed.*" + fault):
+                        self.transition()
+                self.assertEqual(self.packet.read_bytes(), SCHEMA + STAGED)
+                self.assertEqual(support.verify_active_support(self.change), [])
+                for source in self.original:
+                    self.assertFalse(source.exists())
+                self.assertEqual((self.change / ".openspec.yaml.lock").exists(), fault == "lock")
+
+    @unittest.skipUnless(os.name == "posix", "writes to an open unlinked inode")
+    def test_late_save_at_cleanup_is_recoverable_after_publication(self):
+        for phase in ("before cleanup", "during unlink"):
+            with self.subTest(phase=phase), TemporaryDirectory() as td:
+                self.fixture(Path(td))
+                source = self.source / "a.md"
+                unlink = Path.unlink
+                with source.open("ab", buffering=0) as editor:
+                    def save(path, *args, **kwargs):
+                        parent = self.source / "nested" if phase == "before cleanup" else self.source
+                        if path.name == "original" and path.parent.parent == parent:
+                            editor.write(b"late edit\n")
+                        unlink(path, *args, **kwargs)
+
+                    with patch.object(Path, "unlink", save):
+                        with self.assertRaisesRegex(support.SupportError,
+                                                    "publication committed") as failure:
+                            self.transition()
+                recovered, = self.source.glob(".transition-*/original")
+                self.assertIn(str(recovered), str(failure.exception))
+                self.assertEqual(recovered.read_bytes(), self.original[source] + b"late edit\n")
+                self.assertEqual(support.verify_active_support(self.change), [])
+                self.assertTrue(self.packet.read_bytes().endswith(STAGED))
 
     def test_short_write_is_never_published_and_can_be_retried(self):
         for prefix, before in ((b"{", None), (SCHEMA, SCHEMA), (b"schema:", None)):

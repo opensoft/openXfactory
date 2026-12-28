@@ -712,6 +712,85 @@ class ProposalSupportTests(unittest.TestCase):
                 snapshot.write_bytes(snapshot.read_bytes() + b"changed")
                 self.assert_staging_checks(root, directory, False)
 
+    def test_packaged_partial_move_verifies_embedded_evidence(self):
+        for key in ("origin", "x-origin"):
+            with self.subTest(key=key), TemporaryDirectory() as td:
+                root = Path(td)
+                self.fixture(root)
+                directory = root / "openspec/changes/change-a"
+                (directory.parent / "archive").mkdir()
+                topic = root / "ideation/staging/topic-a"
+                header = "Staging ID: fixture:staging:topic-a"
+                (topic / "one.md").write_text(f"Status: staged\n{header}\n")
+                (directory / ".openspec.yaml").write_text(
+                    f"{key}:\n  kind: staged\n  id: fixture:staging:topic-a\n"
+                    "  path: ideation/staging/topic-a\n")
+                support.transition(root, "change-a", "ideation/staging/topic-a",
+                                   ["one.md"], None, "2026-07-09", False, True)
+                self.assert_staging_checks(root, directory, True)
+                receipt = support.package(root, "change-a", "2026-07-09", False, False, True)
+                self.assert_staging_checks(root, directory, True)
+                outer = directory / "supporting-docs.manifest.yaml"
+                original = outer.read_bytes()
+                for damaged in (dict(receipt, source_revision="different"),
+                                dict(receipt, files=receipt["files"][:-1])):
+                    outer.write_text(json.dumps(damaged))
+                    self.assert_staging_checks(root, directory, False)
+                outer.write_bytes(original)
+                (topic / "two.md").write_text("Staging ID: fixture:staging:other\n")
+                self.assert_staging_checks(root, directory, False)
+                (topic / "two.md").write_text("Status: record\n")
+                bundle = directory / "supporting-docs.tar.gz"
+                bundle.write_bytes(bundle.read_bytes() + b"damaged")
+                self.assert_staging_checks(root, directory, False)
+                with self.assertRaisesRegex(support.SupportError, "bundle checksum mismatch"):
+                    support.archive_change(root, "change-a", "2026-07-09", False, True)
+                # A subsequent move of the remaining topic must not hide
+                # a damaged package from the archive retry.
+                topic.rename(topic.with_name("moved"))
+                self.assert_staging_checks(root, directory, False)
+
+    def test_partial_move_records_headerless_derivation_independent_of_checkout(self):
+        with TemporaryDirectory() as td:
+            root = Path(td) / "original"
+            self.fixture(root)
+            (root / "openspec/changes/archive").mkdir()
+            manifest = support.transition(root, "change-a", "ideation/staging/topic-a",
+                                          ["one.md"], None, "2026-07-09", False, True)
+            self.assertEqual(manifest["headerless_staging_repository"], "original")
+            moved = root.rename(root.with_name("ci"))
+            directory = moved / "openspec/changes/change-a"
+            self.assert_staging_checks(moved, directory, True)
+            path = directory / "supporting-docs/manifest.yaml"
+            original = path.read_bytes()
+            # An old partial manifest alone cannot attest to absent headers.
+            del manifest["headerless_staging_repository"]
+            path.write_text(json.dumps(manifest))
+            self.assert_staging_checks(moved, directory, False)
+            manifest["headerless_staging_repository"] = "ci"
+            path.write_text(json.dumps(manifest))
+            self.assert_staging_checks(moved, directory, False)
+            path.write_bytes(original)
+            support.package(moved, "change-a", "2026-07-10", False, False, True)
+            self.assert_staging_checks(moved, directory, True)
+
+    def test_removing_remaining_header_does_not_authorize_directory_fallback(self):
+        with TemporaryDirectory() as td:
+            root = Path(td) / "fixture"
+            self.fixture(root)
+            directory = root / "openspec/changes/change-a"
+            (directory.parent / "archive").mkdir()
+            live = root / "ideation/staging/topic-a/two.md"
+            live.write_text("Staging ID: fixture:staging:topic-a\n")
+            manifest = support.transition(root, "change-a", "ideation/staging/topic-a",
+                                          ["one.md"], None, "2026-07-09", False, True)
+            self.assertNotIn("headerless_staging_repository", manifest)
+            self.assert_staging_checks(root, directory, True)
+            live.write_text("Staging ID: fixture:staging:other\n")
+            self.assert_staging_checks(root, directory, False)
+            live.write_text("Status: record\n")
+            self.assert_staging_checks(root, directory, False)
+
     def test_fenced_staging_examples_leave_real_conflicts_visible(self):
         with TemporaryDirectory() as td:
             root = Path(td)
@@ -804,7 +883,11 @@ class ProposalSupportTests(unittest.TestCase):
     def test_extension_archive_wrapper_preserves_bundle(self):
         self._archive_wrapper_preserves_bundle(extension=True)
 
-    def _archive_wrapper_preserves_bundle(self, *, extension):
+    @unittest.skipUnless(shutil.which("openspec"), "openspec CLI required")
+    def test_archive_wrapper_retries_after_packaging_a_partial_move(self):
+        self._archive_wrapper_preserves_bundle(extension=True, prepackaged=True)
+
+    def _archive_wrapper_preserves_bundle(self, *, extension, prepackaged=False):
         npm = serve_a_fictional_registry(self)
         with TemporaryDirectory() as td:
             root = Path(td)
@@ -850,6 +933,10 @@ class ProposalSupportTests(unittest.TestCase):
             (topic / "source.md").write_text(
                 "# Source\n\nStatus: staged\nKind: reference\n"
             )
+            if prepackaged:
+                (topic / "source.md").write_text(
+                    "Status: staged\nStaging ID: fixture:staging:topic-a\n")
+                (topic / "remaining.md").write_text("Status: record\n")
             # A REPOSITORY, because the archive gate's origin baseline is
             # git history (`release-realization` § "Origin retention at
             # archive"): the declaration the packet carried at the commit that
@@ -863,7 +950,8 @@ class ProposalSupportTests(unittest.TestCase):
             git(root, "init", "-q")
             commit_all(root, "create the packet and stage the topic")
             support.transition(
-                root, "change-a", "ideation/staging/topic-a", [], None,
+                root, "change-a", "ideation/staging/topic-a",
+                ["source.md"] if prepackaged else [], None,
                 "2026-07-09", False, True,
             )
             commit_all(root, "move the support and declare the origin")
@@ -888,6 +976,9 @@ class ProposalSupportTests(unittest.TestCase):
             # reason, and a fixture that did not would be asserting something
             # weaker than the property under test.
             archive_date = support.utc_today()
+            if prepackaged:
+                support.package(root, "change-a", archive_date, False, False, True)
+                self.assertEqual(support.verify(root, "change-a"), [])
             support.archive_change(
                 root, "change-a", archive_date, False, True
             )
@@ -1515,6 +1606,22 @@ class OriginRetentionAtArchiveTests(unittest.TestCase):
                     with self.assertRaisesRegex(support.OriginRetentionError,
                                                 "origin-retention-read-unavailable"):
                         support.origin_retention_errors(root, directory)
+
+    def test_flow_retention_owns_indentation_and_notes_but_not_sibling_commas(self):
+        for key in ("origin", "x-origin"):
+            with self.subTest(key=key):
+                prefix = "{schema: spec-driven,\n  " + key + ": {kind: staged, id: "
+                base = prefix + "'fixture:staging:topic', path: ideation/staging/topic}"
+                sibling = "former_ids: [previous]"
+                frozen = support.origin_block_lines(base + "\n}\n")
+                for suffix in (", " + sibling + "}\n", ",\n  " + sibling + "\n}\n"):
+                    self.assertEqual(support.origin_block_lines(base + suffix), frozen)
+                nested = base.replace("\n  ", "\n    ")
+                self.assertNotEqual(support.origin_block_lines(nested + "\n}\n"), frozen)
+                annotated = support.origin_block_lines(base + " # QA only\n}\n")
+                self.assertNotEqual(annotated, frozen)
+                self.assertEqual(support.origin_block_lines(
+                    base + ", # QA only\n  " + sibling + "\n}\n"), annotated)
 
     def test_retention_includes_flow_and_explicit_key_approval_notes(self):
         for key in ("origin", "x-origin"):

@@ -83,7 +83,8 @@ except ImportError:  # pragma: no cover
 from . import CONTESTED, ERROR, WARNING, Finding, Skip, recorded_rel
 from . import corpus
 from .packet_metadata import (
-    STAGED_ID_RE, PacketMetadataError, packet_text, read_packet, verified_staging_id,
+    STAGED_ID_RE, PacketMetadataError, has_packaged_support, packet_text, read_packet,
+    verified_staging_id,
 )
 from .promotion_fidelity import RATIFIED_OR_BEYOND, declared_standing
 
@@ -132,7 +133,7 @@ def _read(path: Path) -> str:
 def _load_yaml(path: Path):
     try:
         return yaml.safe_load(path.read_text(encoding="utf-8"))
-    except (OSError, yaml.YAMLError):
+    except (OSError, UnicodeError, yaml.YAMLError):
         return None
 
 
@@ -188,11 +189,12 @@ def _staging_header_matches(repo_path: Path, origin_path: str,
                             manifest: dict | None) -> bool | None:
     """A vanished topic is legal history. A live one needs a unique ID."""
     folder = Path(repo_path) / origin_path
-    if not folder.is_dir():
+    live = folder.is_dir()
+    if not live and not has_packaged_support(change_dir):
         return None
     try:
-        return verified_staging_id(
-            repo_path, folder, change_dir, manifest, origin) == origin.get("id")
+        header = verified_staging_id(folder, change_dir, manifest, origin)
+        return header == origin.get("id") if live else None
     except PacketMetadataError:
         return False
 
@@ -424,7 +426,7 @@ def check_change(repo: str, repo_path: Path, change_dir: Path,
                 if linked is False:
                     findings.append(Finding(
                         ERROR, FAMILY, repo, rel,
-                        f"staging folder {opath!r} still exists but no "
+                        f"staging evidence for {opath!r} is invalid or no "
                         f"document carries `Staging ID: {oid}` unambiguously",
                         "restore the staging-header linkage or record the "
                         "folder's move"))
