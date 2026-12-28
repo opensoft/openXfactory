@@ -8,16 +8,23 @@ python3 -B scripts/verify-factory-components.py
 python3 -B -m pytest -q tests/component_assembly tests/doc-health/test_pin_shape_adapter.py \
   tests/doc-health/test_tag_hygiene_pinned_targets.py
 python3 -B -m pytest -q tests/component_assembly/foundry_parity.py
+python3 -B -m pytest -q tests/component_assembly/muscle_parity.py
 python3 -B scripts/validate-manifest-digests.py
 ```
 
-Run the explicit parity test after the graph check. It requires the
+Run both parity tests after the graph check. The first requires the
 Foundry selected by [xMuscle](../../components/openXmuscle)
 and checks the synthetic inputs, expectations and both pairs of readers.
 All four must reproduce 144 observations across 40 families and 90 variants.
 To install or use the offline evaluator without the reference stack, follow
 the [standalone guide](https://github.com/opensoft/openXfoundry#offline-managed-attempts).
 No operational access or domain contract upgrade is required.
+
+The second verifies the selected xMuscle worker table and all 43 examples
+against the reference Python and Node interpreters. It compares the
+independent duplicate submission with the managed transfer and checks
+that revoking delivery prevents work. For offline use without openXfactory,
+follow the [xMuscle guide](https://github.com/opensoft/openXmuscle#run-a-worker-simulation).
 
 For an upgrade, review the child assembly first. Change its gitlink and
 complete selection pin together. Repeat the checks in a clean checkout.
