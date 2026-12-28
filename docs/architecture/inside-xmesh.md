@@ -14,7 +14,7 @@ flowchart TB
     people["People, apps<br/>and agents"]
     mind["xMind<br/>Decides"]
     subgraph mesh["xMesh"]
-        subgraph agent["openAgent · conversation"]
+        subgraph agent["<a href='https://github.com/opensoft/openXfactory/blob/main/docs/architecture/openagent.md' target='_parent'>openAgent</a> · conversation"]
             rooms["agentRooms<br/>Messages and members<br/>testing"]
             tower["agentTower<br/>Finds the session<br/>testing"]
             ids["ID registry<br/>Who each agent is<br/>draft"]
@@ -37,6 +37,15 @@ flowchart TB
     class rooms,tower test
     class ids,memory draft
     class people,mind,session,muscle,stores out
+    click mind href "https://github.com/opensoft/openXfactory/blob/main/docs/architecture/inside-xmind.md" "Open: Inside xMind"
+    click muscle href "https://github.com/opensoft/openXfactory/blob/main/docs/architecture/inside-xmuscle.md" "Open: Inside xMuscle"
+    click ids href "https://github.com/opensoft/openXfactory/blob/main/docs/architecture/omniworker.md" "Open: An omniWorker and its parts"
+    click rooms href "https://github.com/opensoft/openXfactory/blob/main/docs/architecture/openagent.md" "Open: Inside openAgent"
+    click tower href "https://github.com/opensoft/openXfactory/blob/main/docs/architecture/openagent.md" "Open: Inside openAgent"
+    click session href "https://github.com/opensoft/openXfactory/blob/main/docs/architecture/openagent.md" "Open: Inside openAgent"
+    click gates href "https://github.com/opensoft/openXfactory/blob/main/docs/architecture/workflow-gates.md" "Open: The workflow gates"
+    click memory href "https://github.com/opensoft/openXfactory/blob/main/docs/architecture/memory-gateway.md" "Open: The Memory Gateway"
+    click stores href "https://github.com/opensoft/openXfactory/blob/main/docs/architecture/memory-gateway.md" "Open: The Memory Gateway"
     classDef use fill:#e3f3e6,stroke:#347345,color:#173b21
     classDef test fill:#e7efff,stroke:#4767ad,color:#142c5c
     classDef draft fill:#fff0da,stroke:#a46621,color:#60370b
@@ -45,7 +54,7 @@ flowchart TB
     style agent fill:#ffffff,stroke:#999999,color:#333333
 ```
 
-[What the colors mean](README.md#status-labels)
+Click a box to open its diagram, where it has one. [What the colors mean](README.md#status-labels)
 
 ## The three paths
 
@@ -66,4 +75,4 @@ The [openAgent architecture](https://github.com/opensoft/openAgent-spec/blob/mai
 and the [Memory Gateway architecture](../customer-memory-gateway-architecture.md) have the
 detail.
 
-[All diagrams](README.md)
+[All diagrams](README.md) · Next: [Inside openAgent](openagent.md)

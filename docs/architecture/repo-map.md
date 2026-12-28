@@ -34,6 +34,17 @@ flowchart TB
     class x,ref use
     class mind,mesh,muscle,foundry,agent,bot,safe,danger test
     class gate plan
+    click x href "https://github.com/opensoft/openXfactory/blob/main/docs/architecture/full-system.md" "Open: The full system"
+    click ref href "https://github.com/opensoft/openXfactory/blob/main/docs/architecture/full-system.md" "Open: The full system"
+    click mind href "https://github.com/opensoft/openXfactory/blob/main/docs/architecture/inside-xmind.md" "Open: Inside xMind"
+    click mesh href "https://github.com/opensoft/openXfactory/blob/main/docs/architecture/inside-xmesh.md" "Open: Inside xMesh"
+    click muscle href "https://github.com/opensoft/openXfactory/blob/main/docs/architecture/inside-xmuscle.md" "Open: Inside xMuscle"
+    click foundry href "https://github.com/opensoft/openXfactory/blob/main/docs/architecture/inside-the-foundry.md" "Open: Inside the Foundry"
+    click agent href "https://github.com/opensoft/openXfactory/blob/main/docs/architecture/openagent.md" "Open: Inside openAgent"
+    click gate href "https://github.com/opensoft/openXfactory/blob/main/docs/architecture/omnigate.md" "Open: Inside omniGate"
+    click bot href "https://github.com/opensoft/openXfactory/blob/main/docs/architecture/inside-a-job.md" "Open: Inside a job"
+    click safe href "https://github.com/opensoft/openXfactory/blob/main/docs/architecture/sandboxes.md" "Open: The sandboxes: safeBot and dangerBot"
+    click danger href "https://github.com/opensoft/openXfactory/blob/main/docs/architecture/sandboxes.md" "Open: The sandboxes: safeBot and dangerBot"
     classDef use fill:#e3f3e6,stroke:#347345,color:#173b21
     classDef test fill:#e7efff,stroke:#4767ad,color:#142c5c
     classDef draft fill:#fff0da,stroke:#a46621,color:#60370b
@@ -41,7 +52,7 @@ flowchart TB
     classDef out fill:#ffffff,stroke:#777777,color:#333333
 ```
 
-[What the colors mean](README.md#status-labels)
+Click a box to open its diagram, where it has one. [What the colors mean](README.md#status-labels)
 
 | To change | Go to |
 | --- | --- |
@@ -58,4 +69,4 @@ the repository exists but its product is not in regular use. The
 sets the solid arrows. It mounts openXfactory's other dependencies too, which are left
 out here.
 
-[All diagrams](README.md)
+[All diagrams](README.md) · Next: [Inside xMind](inside-xmind.md)

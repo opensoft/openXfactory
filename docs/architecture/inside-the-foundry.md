@@ -33,6 +33,12 @@ flowchart TB
     class launcher,command draft
     class bot,broker test
     class job out
+    click job href "https://github.com/opensoft/openXfactory/blob/main/docs/architecture/job-lifecycle.md" "Open: One job from request to result"
+    click gate href "https://github.com/opensoft/openXfactory/blob/main/docs/architecture/omnigate.md" "Open: Inside omniGate"
+    click launcher href "https://github.com/opensoft/openXfactory/blob/main/docs/architecture/job-lifecycle.md" "Open: One job from request to result"
+    click manager href "https://github.com/opensoft/openXfactory/blob/main/docs/architecture/job-lifecycle.md" "Open: One job from request to result"
+    click bot href "https://github.com/opensoft/openXfactory/blob/main/docs/architecture/inside-a-job.md" "Open: Inside a job"
+    click broker href "https://github.com/opensoft/openXfactory/blob/main/docs/architecture/access-and-keys.md" "Open: Access and keys"
     classDef use fill:#e3f3e6,stroke:#347345,color:#173b21
     classDef test fill:#e7efff,stroke:#4767ad,color:#142c5c
     classDef draft fill:#fff0da,stroke:#a46621,color:#60370b
@@ -42,7 +48,7 @@ flowchart TB
     style node fill:#fafafa,stroke:#999999,color:#333333
 ```
 
-[What the colors mean](README.md#status-labels)
+Click a box to open its diagram, where it has one. [What the colors mean](README.md#status-labels)
 
 - **omniGate chooses the node.** The launcher only delivers the request, so it can be replaced without changing where work goes.
 - **Every job belongs to one ring.** A ring is an approved source of work with its own
@@ -66,4 +72,4 @@ teams each choose a level, and the highest one applies.
 | 2 | WSL under its own Windows account |
 | 3 | A virtual machine that is deleted afterwards |
 
-[All diagrams](README.md) · Next: [Inside a job](inside-a-job.md)
+[All diagrams](README.md) · Next: [Inside omniGate](omnigate.md)

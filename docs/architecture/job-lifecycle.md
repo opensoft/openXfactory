@@ -34,9 +34,12 @@ sequenceDiagram
     end
 ```
 
+Open a part: [xMind](inside-xmind.md) · [omniGate](omnigate.md) ·
+[launcher and omniManager](inside-the-foundry.md) · [openBot](inside-a-job.md)
+
 - **xMind makes the decisions.** Hermes is the engine it runs on today.
 - **Inputs come last.** The machine receives them only after the second approval check.
 - **Uncertain work is held.** If nobody can prove how an attempt ended, it isn't retried automatically.
 - **Using the result is a separate decision.** The domain factory makes it after the outcome is recorded.
 
-[All diagrams](README.md) · Next: [Which repo owns what](repo-map.md)
+[All diagrams](README.md) · Next: [Inside a job](inside-a-job.md)

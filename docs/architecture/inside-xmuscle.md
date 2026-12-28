@@ -15,7 +15,7 @@ flowchart TB
     mind["xMind<br/>Approves work"]
     gates["xMesh workflow gates<br/>Send work, collect evidence<br/>in use"]
     subgraph muscle["xMuscle"]
-        subgraph managed["The Foundry · omniGate runs it"]
+        subgraph managed["<a href='https://github.com/opensoft/openXfactory/blob/main/docs/architecture/inside-the-foundry.md' target='_parent'>The Foundry</a> · omniGate runs it"]
             omni["omniGate<br/>Picks the machine<br/>planned"]
             nodes["omniNodes<br/>Run agents and commands<br/>draft"]
         end
@@ -37,6 +37,12 @@ flowchart TB
     class nodes draft
     class omni plan
     class mind,domain out
+    click mind href "https://github.com/opensoft/openXfactory/blob/main/docs/architecture/inside-xmind.md" "Open: Inside xMind"
+    click gates href "https://github.com/opensoft/openXfactory/blob/main/docs/architecture/workflow-gates.md" "Open: The workflow gates"
+    click omni href "https://github.com/opensoft/openXfactory/blob/main/docs/architecture/omnigate.md" "Open: Inside omniGate"
+    click nodes href "https://github.com/opensoft/openXfactory/blob/main/docs/architecture/inside-the-foundry.md" "Open: Inside the Foundry"
+    click checks href "https://github.com/opensoft/openXfactory/blob/main/docs/architecture/workflow-gates.md" "Open: The workflow gates"
+    click lanes href "https://github.com/opensoft/openXfactory/blob/main/docs/architecture/worker-lanes.md" "Open: The worker lanes"
     classDef use fill:#e3f3e6,stroke:#347345,color:#173b21
     classDef test fill:#e7efff,stroke:#4767ad,color:#142c5c
     classDef draft fill:#fff0da,stroke:#a46621,color:#60370b
@@ -47,7 +53,7 @@ flowchart TB
     style others fill:#ffffff,stroke:#999999,color:#333333
 ```
 
-[What the colors mean](README.md#status-labels)
+Click a box to open its diagram, where it has one. [What the colors mean](README.md#status-labels)
 
 ## Which part does the work?
 
@@ -68,4 +74,4 @@ Ask who manages the run, not what kind of work it is.
 
 See [Inside the Foundry](inside-the-foundry.md) for how it picks a machine and limits a job.
 
-[All diagrams](README.md)
+[All diagrams](README.md) · Next: [Inside the Foundry](inside-the-foundry.md)

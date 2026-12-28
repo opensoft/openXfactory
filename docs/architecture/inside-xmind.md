@@ -42,6 +42,12 @@ flowchart TB
     class aport,rport,foundry draft
     class anext,rnext plan
     class mesh out
+    click mesh href "https://github.com/opensoft/openXfactory/blob/main/docs/architecture/inside-xmesh.md" "Open: Inside xMesh"
+    click teams href "https://github.com/opensoft/openXfactory/blob/main/docs/architecture/management-teams.md" "Open: The management teams"
+    click aport href "https://github.com/opensoft/openXfactory/blob/main/docs/architecture/approval-service.md" "Open: The approval service"
+    click hermes href "https://github.com/opensoft/openXfactory/blob/main/docs/architecture/approval-service.md" "Open: The approval service"
+    click records href "https://github.com/opensoft/openXfactory/blob/main/docs/architecture/approval-service.md" "Open: The approval service"
+    click foundry href "https://github.com/opensoft/openXfactory/blob/main/docs/architecture/inside-the-foundry.md" "Open: Inside the Foundry"
     classDef use fill:#e3f3e6,stroke:#347345,color:#173b21
     classDef test fill:#e7efff,stroke:#4767ad,color:#142c5c
     classDef draft fill:#fff0da,stroke:#a46621,color:#60370b
@@ -52,7 +58,7 @@ flowchart TB
     style review fill:#ffffff,stroke:#999999,color:#333333
 ```
 
-[What the colors mean](README.md#status-labels)
+Click a box to open its diagram, where it has one. [What the colors mean](README.md#status-labels)
 
 - **Reviewers advise.** An opinion counts only after the approval service checks its
   signature and the policy.
@@ -64,4 +70,4 @@ flowchart TB
   next one.
 - **Failure means wait.** If either part is unavailable, nothing is approved by default.
 
-[All diagrams](README.md)
+[All diagrams](README.md) · Next: [The management teams](management-teams.md)

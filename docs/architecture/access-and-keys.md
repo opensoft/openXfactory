@@ -18,7 +18,7 @@ flowchart TB
         enroll["Enrollment Broker<br/>May this machine work?<br/>built, not live"]
         cred["Credential broker<br/>May this job use a key?<br/>rules agreed"]
     end
-    subgraph node["omniNode"]
+    subgraph node["<a href='https://github.com/opensoft/openXfactory/blob/main/docs/architecture/inside-the-foundry.md' target='_parent'>omniNode</a>"]
         manager["omniManager<br/>Starts the job<br/>planned"]
         keys["Key broker in openBot<br/>Adds the key to calls<br/>testing"]
         agent["Agent<br/>Never sees the key<br/>testing"]
@@ -37,6 +37,12 @@ flowchart TB
     class wallet,cred draft
     class manager plan
     class mind,vault,model out
+    click mind href "https://github.com/opensoft/openXfactory/blob/main/docs/architecture/inside-xmind.md" "Open: Inside xMind"
+    click wallet href "https://github.com/opensoft/openXfactory/blob/main/docs/architecture/omniworker.md" "Open: An omniWorker and its parts"
+    click enroll href "https://github.com/opensoft/openXfactory/blob/main/docs/architecture/inside-the-foundry.md" "Open: Inside the Foundry"
+    click manager href "https://github.com/opensoft/openXfactory/blob/main/docs/architecture/inside-the-foundry.md" "Open: Inside the Foundry"
+    click keys href "https://github.com/opensoft/openXfactory/blob/main/docs/architecture/inside-a-job.md" "Open: Inside a job"
+    click agent href "https://github.com/opensoft/openXfactory/blob/main/docs/architecture/inside-a-job.md" "Open: Inside a job"
     classDef test fill:#e7efff,stroke:#4767ad,color:#142c5c
     classDef draft fill:#fff0da,stroke:#a46621,color:#60370b
     classDef plan fill:#f2f2f2,stroke:#777777,color:#333333,stroke-dasharray:4 3
@@ -45,7 +51,7 @@ flowchart TB
     style node fill:#fafafa,stroke:#999999,color:#333333
 ```
 
-[What the colors mean](README.md#status-labels)
+Click a box to open its diagram, where it has one. [What the colors mean](README.md#status-labels)
 
 This is the proposed design. The enrollment rules are ratified. The rules for a key broker
 and for worker wallets are still drafts.
@@ -73,4 +79,4 @@ allow that. The key broker is the planned replacement for agent work.
 
 See the [credential access model](../credential-access-model.md) for the full rules.
 
-[All diagrams](README.md)
+[All diagrams](README.md) · Next: [Inside xMuscle](inside-xmuscle.md)
