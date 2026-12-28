@@ -1,0 +1,10 @@
+schema_version: 1
+kind: pinned_contract_manifest
+source_repository: opensoft/openXmuscle
+submodule_path: components/openXmuscle
+commit: 1966e74d72f29ca41fa826ef6619ed3489001781
+revision_kind: commit
+digest_algorithm: sha256
+digest_definition: sorted-ls-tree-r-v1
+digests:
+  tree_sha256: 454d3e0152000df5a3147fabc656a6606c1c3e852c400c56dc39fada3131f497
