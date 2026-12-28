@@ -4,7 +4,7 @@ Status: draft
 Kind: reference
 Repository context: openXfactory
 
-Nine diagrams explain the whole system, from the big picture down to one job. Read them
+Ten diagrams explain the whole system, from the big picture down to one job. Read them
 in order, or open the one you need.
 
 | Diagram | Shows |
@@ -17,6 +17,7 @@ in order, or open the one you need.
 | [Which repo owns what](repo-map.md) | Where to make a change. |
 | [Inside xMesh](inside-xmesh.md) | How conversation, approved work and memory stay separate. |
 | [Inside xMuscle](inside-xmuscle.md) | The Foundry beside the other engines that do work. |
+| [Access and keys](access-and-keys.md) | How workers, machines and jobs get limited access. |
 | [Inside xMind](inside-xmind.md) | A proposal for changing its approval service or AI reviewers. |
 
 These pages explain the design. They do not approve or change it. Contracts and
