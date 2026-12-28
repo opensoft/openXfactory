@@ -3,7 +3,7 @@
 - [ ] 1.1 Review the [enrollment requirement](specs/worker-enrollment-broker/spec.md) and the [Rings requirement](specs/omnigate-rings/spec.md) with the enrollment, Rings, omniGate and clearing owners. Confirm that no enrolled host or ring member has to change.
 - [ ] 1.2 Review it together with the [temporary host record](../define-foundry-orchestration/design.md#the-temporary-host-record) in the Foundry draft. Verify that the two match before either is accepted.
 - [ ] 1.3 Compare both modified requirements with the ratified ones again. Confirm that all ratified text and scenarios are still there.
-- [ ] 1.4 When a PR exists, generate its sequencing ledger rows with the real PR number, inspect the diff and require `scripts/validate-sequenced-after.py . --ledger-diff` to pass. Add the `README.md` record. Verify strict validation with the pinned CLI on that revision.
+- [x] 1.4 When a PR exists, generate its sequencing ledger rows with the real PR number, inspect the diff and require `scripts/validate-sequenced-after.py . --ledger-diff` to pass. Add the `README.md` record. Verify strict validation with the pinned CLI on that revision.
 - [ ] 1.5 Record the owner's decision on that exact revision. Approve no temporary host record before then.
 
 ## 2. Hand off the behavior

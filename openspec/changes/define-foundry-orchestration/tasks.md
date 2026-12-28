@@ -4,7 +4,7 @@
 - [ ] 1.2 Confirm the division of work with the domain, omniGate, enrollment, Hermes, clearing and worker owners. Record remaining conflicts and block incompatible changes.
 - [ ] 1.3 Confirm that the [settled questions](design.md#settled-questions) cover what the build needs. Leave none to be settled during implementation.
 - [ ] 1.4 Record the state of each [dependency](design.md#dependencies-on-other-decisions) as accepted, changed or refused. Verify that this change still holds for any that were refused. Treat the worker draft as decided together with this one.
-- [ ] 1.5 When a PR exists, generate its sequencing ledger row with the real PR number, inspect the diff and require `scripts/validate-sequenced-after.py . --ledger-diff` to pass. Verify strict validation with the pinned CLI on that revision.
+- [x] 1.5 When a PR exists, generate its sequencing ledger row with the real PR number, inspect the diff and require `scripts/validate-sequenced-after.py . --ledger-diff` to pass. Verify strict validation with the pinned CLI on that revision.
 - [ ] 1.6 Record the owner's decision on that exact revision. After ratification, link one openXfactory Spec Kit feature and map every scenario to its implementation and evidence.
 - [ ] 1.7 Review this draft together with the [worker draft](../define-worker-identity-and-learning/proposal.md). Verify that the two match. The owner decides both together, on one revision.
 - [ ] 1.8 Write the escape tests for the [isolation levels](design.md#match-the-isolation-to-the-risk) and have the Foundry owner approve them. Start with level 1, which the first workstation needs. The rules for each level and the 30-day limit are settled. Record the decision and its date.

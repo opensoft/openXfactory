@@ -606,6 +606,14 @@ Every DomainxFactory must validate against the canonical contract:
 
 ## OpenSpec Records
 
+- [define-foundry-orchestration](openspec/changes/define-foundry-orchestration/proposal.md)
+  and [define-worker-identity-and-learning](openspec/changes/define-worker-identity-and-learning/proposal.md)
+  — draft [PR #1404](https://github.com/opensoft/openXfactory/pull/1404) for omniGate, start permits, isolation levels and digital workers. Decided together. Not ratified.
+- [add-temporary-host-record](openspec/changes/add-temporary-host-record/proposal.md)
+  — draft [PR #1404](https://github.com/opensoft/openXfactory/pull/1404) for one time-limited exception to the lease rule and the Rings boundary rule. Not ratified.
+- [add-broker-held-model-credential](openspec/changes/add-broker-held-model-credential/proposal.md)
+  — draft [PR #1404](https://github.com/opensoft/openXfactory/pull/1404) that lets a key broker hold a model key. Not ratified.
+
 - [Independent factory components](openspec/changes/split-factory-components/proposal.md)
   · [Ratified 2026-12-27](openspec/changes/split-factory-components/review/ratification.md)
   · [Public assemblies and checks](openspec/changes/split-factory-components/review/qualification.md)
