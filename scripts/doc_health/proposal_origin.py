@@ -82,7 +82,9 @@ except ImportError:  # pragma: no cover
 
 from . import CONTESTED, ERROR, WARNING, Finding, Skip, recorded_rel
 from . import corpus
-from .packet_metadata import PacketMetadataError, packet_text, read_packet
+from .packet_metadata import (
+    STAGED_ID_RE, PacketMetadataError, packet_text, read_packet, staging_header_id,
+)
 from .promotion_fidelity import RATIFIED_OR_BEYOND, declared_standing
 
 FAMILY = "proposal-origin"
@@ -96,9 +98,7 @@ FAMILY = "proposal-origin"
 # never a regression-gate break.
 CONTRACT_DATE = "2026-08-07"
 
-STAGED_ID_RE = re.compile(r"^[A-Za-z0-9_.-]+:staging:[a-z0-9][a-z0-9-]*$")
 ADHOC_ID_RE = re.compile(r"^[A-Za-z0-9_.-]+:adhoc:[A-Za-z0-9][A-Za-z0-9-]*$")
-_STAGING_HEADER_RE = re.compile(r"^Staging ID:\s*`?([^`\s]+)`?\s*$", re.M)
 
 # The two pairs an `ad_hoc` origin can carry. APPROVAL is the pair the origin
 # contract has always required and it is UNCHANGED — still required in full
@@ -185,17 +185,14 @@ def _git_path_exists(repo_path: Path, revision: str, rel_path: str) -> bool | No
 
 def _staging_header_matches(repo_path: Path, origin_path: str,
                             origin_id: str) -> bool | None:
-    """For an ACTIVE staged-origin change whose staging folder still exists:
-    does any document in it carry the matching `Staging ID:`? None when the
-    folder is gone (legal post-transition history)."""
+    """A vanished topic is legal history. A live one needs a unique ID."""
     folder = Path(repo_path) / origin_path
     if not folder.is_dir():
         return None
-    for doc in sorted(folder.glob("*.md")):
-        m = _STAGING_HEADER_RE.search(_read(doc))
-        if m and m.group(1) == origin_id:
-            return True
-    return False
+    try:
+        return staging_header_id(folder) == origin_id
+    except PacketMetadataError:
+        return False
 
 
 def _declared_standing(change_dir: Path) -> str | None:
@@ -426,7 +423,7 @@ def check_change(repo: str, repo_path: Path, change_dir: Path,
                     findings.append(Finding(
                         ERROR, FAMILY, repo, rel,
                         f"staging folder {opath!r} still exists but no "
-                        f"document carries `Staging ID: {oid}`",
+                        f"document carries `Staging ID: {oid}` unambiguously",
                         "restore the staging-header linkage or record the "
                         "folder's move"))
     return findings

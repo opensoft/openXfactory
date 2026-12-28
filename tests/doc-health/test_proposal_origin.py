@@ -320,6 +320,33 @@ def test_manifest_disagreement_is_contested_mutation(tmp_path):
     assert "post-ratification mutation" in mism[0].rule
 
 
+@pytest.mark.parametrize("key", ["origin", "x-origin"])
+@pytest.mark.parametrize(("headers", "accepted"), [
+    (["repo:staging:topic-a (fragment 2)", "repo:staging:topic-a"], True),
+    (["`repo:staging:topic-a`", "repo:staging:topic-a (fragment 2)"], True),
+    (["repo:staging:topic-a (fragment 2)"], False),
+    (["repo:staging:other (fragment 2)", "repo:staging:topic-a"], False),
+    (["repo:staging:topic-a", "repo:staging:other"], False),
+    (["\nrepo:staging:topic-a"], False),
+    (["`repo:staging:topic-a"], False),
+])
+def test_topic_id_is_consistent_across_documents(tmp_path, key, headers, accepted):
+    folder = tmp_path / "ideation/staging/topic-a"
+    folder.mkdir(parents=True)
+    for name, value in zip(("drive-membrane", "topic-a"), headers):
+        (folder / (name + ".md")).write_text(f"# {name}\nStaging ID: {value}\n")
+    packet = _change(tmp_path, "add-a", STAGED.replace("origin:", key + ":", 1))
+    assert (not support.origin_errors(tmp_path, packet, strict=True)) == accepted
+    assert (not po.check_change("repo", tmp_path, packet, frozenset(), False)) == accepted
+
+
+@pytest.mark.parametrize("value", ["!!bool typo", "!!int ''", "!!timestamp typo"])
+def test_bad_typed_yaml_is_a_finding_in_the_sweep(tmp_path, value):
+    d = _change(tmp_path, "add-typed", f"x-origin: {{approved_on: {value}}}\n", archived=True)
+    assert po.check_change("repo", tmp_path, d, frozenset(), False)[0].severity == ERROR
+    assert any("unreadable" in error for error in support.verify(tmp_path, None))
+
+
 def test_staging_header_linkage_checked_for_active(tmp_path):
     folder = tmp_path / "ideation" / "staging" / "topic-a"
     folder.mkdir(parents=True)
