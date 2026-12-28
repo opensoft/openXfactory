@@ -154,6 +154,9 @@ def verify_edges(repo, expected, *, parent=False):
     return links
 
 
+MOUNT_PREFIX = "components/"
+
+
 def verify_assembly(parent, name, revision):
     base = parent / "components" / name
     pin = read_pin(parent / "contracts" / f"{name.lower()}-pin.yaml", name)
@@ -164,7 +167,7 @@ def verify_assembly(parent, name, revision):
     products = [FOUNDRY] if name == MUSCLE else []
     require(manifest["neutral_product_pins"] == products, f"{name} has unexpected dependencies")
     expected = {role: f"{name}-{role}" for role in ROLES}
-    expected.update({"components/" + product: product for product in products})
+    expected.update({MOUNT_PREFIX + product: product for product in products})
     links = verify_edges(base, expected)
     for role in ROLES:
         leaf = base / role
@@ -174,7 +177,7 @@ def verify_assembly(parent, name, revision):
         verify_content(leaf, links[role], role_pin)
         verify_leaf(leaf)
     for product in products:
-        verify_assembly(base, product, links["components/" + product])
+        verify_assembly(base, product, links[MOUNT_PREFIX + product])
 
 
 def validate_selected(base, name):
@@ -190,7 +193,7 @@ def main():
     for name in (MUSCLE, "openXmesh", "openXmind", FOUNDRY):
         path = ROOT / "contracts" / f"{name.lower()}-pin.yaml"
         require((name in DIRECT) == path.exists(), f"Missing or unexpected selection {path}")
-    expected = {"components/" + name: name for name in DIRECT}
+    expected = {MOUNT_PREFIX + name: name for name in DIRECT}
     links = verify_edges(ROOT, expected, parent=True)
     for path, name in expected.items():
         verify_assembly(ROOT, name, links[path])
