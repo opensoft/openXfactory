@@ -81,6 +81,10 @@ OpsxFactory
 
 ## Documentation
 
+[Factory component assemblies](specs/054-factory-component-assembly/spec.md)
+and [checkout, verification and rollback](specs/054-factory-component-assembly/quickstart.md).
+Only assembly roots are direct dependencies. xMuscle selects the Foundry.
+
 Core domain-neutral docs:
 
 - [Omnigate Rings](openspec/changes/add-omnigate-rings/proposal.md)
@@ -605,6 +609,12 @@ Every DomainxFactory must validate against the canonical contract:
 - [Read provenance extensions](openspec/changes/read-openspec-provenance-extensions/proposal.md)
   — [Feature 052](specs/052-openspec-provenance-readers/spec.md) is a draft.
   It adds compatible readers while retaining the current CLI pin and writer format.
+
+- [Independent factory components](openspec/changes/split-factory-components/proposal.md)
+  · [Ratified 2026-12-27](openspec/changes/split-factory-components/review/ratification.md)
+  · [Public assemblies and checks](openspec/changes/split-factory-components/review/qualification.md)
+  · [Foundry mount merged](https://github.com/opensoft/openXmuscle/pull/1)
+  · Reference stack adoption pending
 
 - [admit-read-only-station-preflight](openspec/changes/admit-read-only-station-preflight/proposal.md)
   — [ratified 2026-12-03](openspec/changes/admit-read-only-station-preflight/review/ratification-2026-12-03.md)

@@ -1238,6 +1238,19 @@ PIN_CLASS: tuple[PinMember, ...] = (
              "declares two direct upstreams, openDox and openXdox, rather "
              "than reading openDox's commit only through openXdox's own pin.",
     ),
+    PinMember(
+        id="openxmuscle-pin-product-commit",
+        paths=("contracts/openxmuscle-pin.yaml",),
+        key="commit",
+        key_form="field",
+        generator="authored with the assembly pin (feature 054)",
+        reproduction=MEASURED,
+        locality=CROSS_REPOSITORY,
+        presence=CURRENT,
+        note="The commit belongs to opensoft/openXmuscle. "
+             "scripts/verify-factory-components.py verifies the assembly "
+             "gitlink, checkout and tree digest at components/openXmuscle.",
+    ),
     # ---- the pinned decision core: executable governance, not a bundle -----
     # `contracts/review-lane-pin.yaml` (feature 025-openxfactory-review-lane-caller)
     # pins the codexFactory commit whose Merge Master decision core judges this
