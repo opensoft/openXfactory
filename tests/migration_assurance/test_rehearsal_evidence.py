@@ -14,11 +14,11 @@ PROPOSAL = Path("openspec/changes") / CHANGE / "proposal.md"
 SPEC = Path("openspec/specs/area/launch/spec.md")
 
 
-def _response(items):
+def _response(items, **fields):
     failed = sum(row["valid"] is False for row in items)
     totals = {"items": len(items), "failed": failed, "passed": len(items) - failed}
     return SimpleNamespace(returncode=int(bool(failed)),
-                           stdout=json.dumps({"items": items, "summary": {"totals": totals}}))
+                           stdout=json.dumps(dict(items=items, summary={"totals": totals}, **fields)))
 
 
 @pytest.fixture
@@ -33,7 +33,8 @@ def run(tmp_path, monkeypatch):
     monkeypatch.setattr(rehearsal, "pair", lambda *_: {"baseline": {}, "candidate": {}})
     monkeypatch.setattr(rehearsal, "install", lambda *_: ("openspec", {}))
 
-    def execute(*, change_rows=None, gate=0, drift=None, extra_spec=False):
+    def execute(*, change_rows=None, gate=0, drift=None, extra_spec=False,
+                archived_spec=None, root_for=None):
         if extra_spec:
             extra = right / "openspec/specs/extra/spec.md"
             extra.parent.mkdir()
@@ -58,6 +59,10 @@ def run(tmp_path, monkeypatch):
                 calls.append(cli)
                 moved = cwd / "openspec/changes/archive" / CHANGE
                 (cwd / PROPOSAL.parent).rename(moved)
+                if archived_spec:
+                    path = cwd / archived_spec
+                    path.parent.mkdir(parents=True, exist_ok=True)
+                    path.write_text("new canonical obligation")
                 if cli == "candidate" and drift == "packet":
                     (moved / "proposal.md").write_text("changed")
                 if cli == "candidate" and drift == "history":
@@ -72,7 +77,8 @@ def run(tmp_path, monkeypatch):
                 rows.append(dict(type="spec", id="extra", valid=True))
             if change_rows:
                 change_rows(stage, cli, label, rows)
-            return _response(rows)
+            root = root_for(stage, cwd) if root_for else {"path": str(cwd.resolve())}
+            return _response(rows, root=root)
 
         monkeypatch.setattr(rehearsal, "invoke", invoke)
         report = {"blocks": [], "review": []}
@@ -93,6 +99,42 @@ def test_distinct_inventories_allow_same_id_in_different_types(run):
         assert original["items"] == [("change", CHANGE), ("spec", CHANGE), ("spec", "area/launch")]
         assert revised["items"] == original["items"] + [("spec", "extra")]
     assert report["archives"][CHANGE]["candidate"]["post_archive"]["totals"]["items"] == 3
+
+
+@pytest.mark.parametrize("when", ["raw", "post"])
+@pytest.mark.parametrize("bad_root", [None, [], {}, {"path": 1}, {"path": "."},
+                                     {"path": "/different/checkout"}])
+def test_validation_root_must_name_its_disposable_tree(run, when, bad_root):
+    def root_for(stage, cwd):
+        return bad_root if stage == when else {"path": str(cwd.resolve())}
+
+    with pytest.raises(ValueError, match="Unverifiable validation root"):
+        run(root_for=root_for)
+
+
+UNCOVERED = ["openspec/specs/spec.md", "openspec/specs/.hidden/spec.md",
+             "openspec/specs/area/.hidden/child/spec.md"]
+
+
+@pytest.mark.parametrize("path", UNCOVERED)
+def test_uncovered_canonical_spec_alongside_nested_capability(tmp_path, monkeypatch, path):
+    for target in (tmp_path / path, tmp_path / SPEC):
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text("canonical obligation")
+    # A receipt without an optional root still has to account for every path.
+    response = _response([dict(type="spec", id="area/launch", valid=True)])
+    monkeypatch.setattr(rehearsal, "invoke", lambda *_: response)
+    receipt = rehearsal.validate(tmp_path, tmp_path, "openspec", {})
+    assert receipt["coverage_errors"] == [f"Uncovered canonical spec {path}"]
+
+
+@pytest.mark.parametrize("path", UNCOVERED)
+def test_matching_archive_outputs_cannot_hide_new_uncovered_spec(run, path):
+    # No input inventory or output diff can see a gap shared by all three runs.
+    report = run(archived_spec=path)
+    assert report["blocks"] == [
+        [CHANGE, f"{label} post-archive coverage: Uncovered canonical spec {path}"]
+        for label in ("original", "revised", "candidate")]
 
 
 @pytest.mark.parametrize("cli", ["baseline", "candidate"])

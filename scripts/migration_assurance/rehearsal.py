@@ -120,14 +120,19 @@ def install(out, temp, name, source, pin):
 
 
 def _expected_items(tree):
-    """Mirror --all discovery, including nested capabilities and scaffolded changes."""
+    """Include every canonical spec, even files introduced by an archive."""
     expected = {("change", name) for name in active(tree)}
+    problems = []
     specs = tree / "openspec/specs"
-    for path in specs.rglob("*/spec.md"):
+    for path in specs.rglob("spec.md"):
+        if not path.is_file():
+            continue
         capability = path.parent.relative_to(specs)
-        if path.is_file() and not any(p.startswith(".") for p in capability.parts):
+        if not capability.parts or any(part.startswith(".") for part in capability.parts):
+            problems.append(f"Uncovered canonical spec {path.relative_to(tree).as_posix()}")
+        else:
             expected.add(("spec", capability.as_posix()))
-    return expected
+    return expected, sorted(problems)
 
 
 def _item_result(item, out):
@@ -146,14 +151,19 @@ def _item_result(item, out):
 
 
 def validate(out, tree, cli, env):
-    expected = _expected_items(tree)
+    expected, problems = _expected_items(tree)
     result = invoke(out, [cli, "validate", "--all", "--strict", "--json"], tree, env)
     body = json.loads(result.stdout, object_pairs_hook=unique)
+    # CLI versions that report a root must have validated this disposable tree.
+    if "root" in body:
+        root = body["root"]
+        if not isinstance(root, dict) or root.get("path") != str(tree.resolve()):
+            raise ValueError(f"Unverifiable validation root in {out}")
     totals = body["summary"]["totals"]
     items = body["items"]
     if not isinstance(items, list) or not isinstance(totals, dict):
         raise ValueError(f"Malformed validation receipt in {out}")
-    seen, failed, problems = set(), [], []
+    seen, failed = set(), []
     for item in items:
         kind, name, valid = _item_result(item, out)
         if (kind, name) in seen:
