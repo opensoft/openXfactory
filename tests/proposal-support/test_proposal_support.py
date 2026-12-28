@@ -288,10 +288,30 @@ class ProposalSupportTests(unittest.TestCase):
         # The input alone fits. Only the complete rendered packet is too large.
         self._assert_preflight_refusal(b"schema: spec-driven\n#" + b"a" * 65500 + b"\n")
 
-    def _assert_preflight_refusal(self, initial):
+    def test_malformed_staging_header_refuses_before_any_move(self):
+        invalid = "NOT-A-STAGING-ID"
+        for key in (None, "origin", "x-origin"):
+            with self.subTest(key=key):
+                initial = "schema: spec-driven\n"
+                if key:
+                    # Even matching the bad ID does not make it a valid origin.
+                    initial += (f"{key}:\n  kind: staged\n  id: {invalid}\n"
+                                "  path: ideation/staging/topic-a\n")
+                self._assert_preflight_refusal(initial.encode(), staging_id=invalid)
+
+        for value in ("", "two tokens", "`fixture:staging:topic-a"):
+            with self.subTest(value=value):
+                self._assert_preflight_refusal(b"schema: spec-driven\n", staging_id=value)
+
+    def _assert_preflight_refusal(self, initial, *, staging_id=None):
         with TemporaryDirectory() as td:
             root = Path(td)
             self.fixture(root)
+            if staging_id is not None:
+                source = root / "ideation/staging/topic-a/one.md"
+                source.write_bytes(f"Staging ID: {staging_id}\n".encode()
+                                   + source.read_bytes())
+                self.assertEqual(support.staging_header_id(source.parent), staging_id)
             d = root / "openspec/changes/change-a"
             path = d / ".openspec.yaml"
             path.write_bytes(initial)
@@ -1364,6 +1384,22 @@ class OriginRetentionAtArchiveTests(unittest.TestCase):
                         "    Authority", "    Edited"), encoding="utf-8")
                     self.assertTrue(support.origin_retention_errors(root, d))
 
+    def test_sibling_comment_is_outside_the_frozen_declaration(self):
+        for key in ("origin", "x-origin"):
+            with self.subTest(key=key), TemporaryDirectory() as td:
+                root = Path(td)
+                origin = self.ORIGIN.replace("origin:", key + ":", 1).replace(
+                    "  approved_on:", "# internal note\n  approved_on:")
+                directory = self.packet(
+                    root, origin=origin.rstrip() + "  # inline note\nrelated: []\n")
+                self.mutate(directory, "related: []", "# Cross-references\nrelated: []")
+                self.assertEqual(support.origin_retention_errors(root, directory), [])
+                for comment in ("internal note", "inline note"):
+                    with self.subTest(comment=comment):
+                        self.mutate(directory, comment, "changed note")
+                        self.assertTrue(support.origin_retention_errors(root, directory))
+                        self.mutate(directory, "changed note", comment)
+
     def test_sweep_checks_unbundled_archived_metadata(self):
         with TemporaryDirectory() as td:
             root = Path(td)
@@ -1641,6 +1677,42 @@ class OriginRetentionAtArchiveTests(unittest.TestCase):
             self.assertIn("openspec/origin-dispositions.yaml", result.stderr)
             for field in support.ORIGIN_DISPOSITION_KEYS:
                 self.assertIn(field, result.stderr)
+
+    def test_ambiguous_historical_packet_and_live_shape_have_distinct_exits(self):
+        with TemporaryDirectory() as td:
+            root = Path(td)
+            extra = "x-origin: {kind: staged}\n"
+            directory = self.packet(root, origin=self.ORIGIN + extra)
+            revision = self.sha(root)
+            command = [sys.executable, str(SCRIPT), str(root), "archive",
+                       "change-r", "--yes"]
+            live = subprocess.run(command, capture_output=True, text=True)
+            self.assertEqual(live.returncode, 1, live.stderr)
+            self.assertNotIn("Traceback", live.stderr)
+
+            # Repair only the live packet. The ratifying blob is still ambiguous.
+            self.mutate(directory, extra, "")
+            historical = subprocess.run(command, capture_output=True, text=True)
+            self.assertEqual(historical.returncode, 2, historical.stderr)
+            self.assertNotIn("Traceback", historical.stderr)
+            self.assertIn("CANNOT RUN", historical.stderr)
+            self.assertIn("openspec/changes/change-r/.openspec.yaml", historical.stderr)
+            self.assertIn(revision[:12], historical.stderr)
+
+    def test_non_utf8_ratification_packet_cannot_be_repaired_by_replacement(self):
+        with TemporaryDirectory() as td:
+            root = Path(td)
+            directory = self.packet(root, ratified=False)
+            packet = directory / ".openspec.yaml"
+            valid = packet.read_bytes()
+            packet.write_bytes(valid + b"# \xff\n")
+            ratify(directory / "proposal.md")
+            commit_all(root, "ratify with unreadable metadata")
+            packet.write_bytes(valid)
+            with self.assertRaises(support.OriginRetentionError) as refusal:
+                support.origin_retention_errors(root, directory)
+            self.assertIn(self.sha(root)[:12], str(refusal.exception))
+            self.assertIn(".openspec.yaml", str(refusal.exception))
 
     def test_every_arm_of_the_gate_exits_2_not_only_the_mutation(self):
         """THE EXIT STATUS IS THE GATE'S, NOT THE MUTATION'S. `not ratified`
@@ -3606,6 +3678,27 @@ class OriginRetentionAtArchiveTests(unittest.TestCase):
             # the OTHER change's entry is not reported as a defect of this one
             self.assertNotIn("origin disposition:", refused)
             self.assertNotIn("change-z", refused)
+
+    def test_block_scalar_newlines_need_their_own_disposition(self):
+        for key in ("origin", "x-origin"):
+            for style in ("|+", ">+"):
+                with self.subTest(key=key, style=style), TemporaryDirectory() as td:
+                    root = Path(td)
+                    origin = self.ORIGIN.split("  approved_by")[0].replace(
+                        "origin:", key + ":", 1)
+                    origin += ("  approved_on: '2026-09-05'\n"
+                               f"  approved_by: {style}\n    Authority\n")
+                    # In keep mode each newline is part of the scalar value.
+                    directory, ratified, mutated = self.mutated_packet(
+                        root, origin, "Authority\n", "Authority\n\n")
+                    self.assertEqual(support.load_packet(directory)["origin"]["approved_by"],
+                                     "Authority\n\n")
+                    self.assertIn("approved_by", self.refusal(root, directory))
+                    self.write_record(root, self.accept_entry("change-r", ratified, mutated))
+                    self.assertEqual(support.origin_retention_errors(root, directory), [])
+
+                    self.mutate(directory, "Authority\n\n", "Authority\n\n\n")
+                    self.assertIn("approved_by", self.refusal(root, directory))
 
     def test_an_accepted_mutation_does_not_license_the_next_one(self):
         """ANTI-VACUITY, AND THE REASON THIS IS NOT A BYPASS. An acceptance

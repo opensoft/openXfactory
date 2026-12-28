@@ -82,7 +82,7 @@ except ImportError:  # pragma: no cover
 
 from . import CONTESTED, ERROR, WARNING, Finding, Skip, recorded_rel
 from . import corpus
-from .packet_metadata import PacketMetadataError, read_packet
+from .packet_metadata import PacketMetadataError, packet_text, read_packet
 from .promotion_fidelity import RATIFIED_OR_BEYOND, declared_standing
 
 FAMILY = "proposal-origin"
@@ -240,7 +240,7 @@ def check_change(repo: str, repo_path: Path, change_dir: Path,
     meta = None
     if meta_path.is_file():
         try:
-            meta = read_packet(meta_path.read_text(encoding="utf-8"))
+            meta = read_packet(packet_text(meta_path))
         except (OSError, UnicodeError, PacketMetadataError) as exc:
             # A backfill is recorded evidence. An unreadable replacement needs
             # the same human disposition as an absent declaration.

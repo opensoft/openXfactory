@@ -1274,17 +1274,9 @@ class FailClosedTests(unittest.TestCase):
             self):
         """THE RANGE ARM'S READ MUST FAIL AS CLOSED AS THE CORPUS ARM'S.
 
-        `load_packet` decodes a manifest ON DISK strictly and only catches
-        `YAMLError`, so the corpus arm refuses non-UTF-8 bytes as "could not
-        be read at all" (the test above). `support.git_show_text` decodes
-        history with `errors="replace"` and NEVER raises, so a check asking
-        the STRING it returns "does it contain U+FFFD" cannot tell an
-        invalid byte sequence that got replaced from a genuine U+FFFD the
-        source legitimately carries — an EARLIER version of this fix asked
-        exactly that, and Copilot's sharper reading is why `declared_at`
-        instead reads the RAW BYTES itself (`_git_show_bytes`, never
-        `git_show_text`) and decodes them strictly, the same call
-        `load_packet` makes on disk. (Copilot, PR #1039.)
+        The corpus and retention readers reject corrupt packet bytes.
+        The range arm reads the blob independently and needs to preserve
+        the same distinction between corrupt bytes and a real U+FFFD.
         """
         with TemporaryDirectory() as td:
             root = new_repo(Path(td))
@@ -1296,14 +1288,8 @@ class FailClosedTests(unittest.TestCase):
             broken = commit_all(root, "corrupt the manifest with invalid "
                                       "UTF-8 bytes")
 
-            # PRECONDITION: `git_show_text` is lossy and does not raise —
-            # the defect this check exists to close is real without it.
             rel = "openspec/changes/change-r/.openspec.yaml"
-            shown = support.git_show_text(root, broken, rel)
-            self.assertIsNotNone(shown)
-            self.assertIn("�", shown)
-            # …and the RAW bytes this arm reads instead still carry the
-            # invalid sequence `git_show_text` silently replaced.
+            self.assertIsNone(support.git_show_text(root, broken, rel))
             raw = fia._git_show_bytes(root, broken, rel)
             with self.assertRaises(UnicodeDecodeError):
                 raw.decode("utf-8")
@@ -1325,6 +1311,7 @@ class FailClosedTests(unittest.TestCase):
                 MANIFEST + "# a genuine � is valid UTF-8\n",
                 encoding="utf-8")
             genuine = commit_all(root, "a manifest with a real U+FFFD")
+            self.assertIn("\ufffd", support.git_show_text(root, genuine, rel))
             self.assertEqual(
                 fia.declared_at(root, genuine, "openspec/changes/change-r",
                                 "change-r"),

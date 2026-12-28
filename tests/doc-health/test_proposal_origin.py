@@ -431,6 +431,46 @@ def test_migration_recorded_but_removed_is_contested(tmp_path):
     assert "removed after the fact" in f.rule
 
 
+@pytest.mark.parametrize("key", ["origin", "x-origin"])
+@pytest.mark.parametrize("migrated", [False, True])
+def test_invalid_date_is_a_packet_finding(tmp_path, key, migrated):
+    name = "add-date"
+    text = f"{key}: {{kind: ad_hoc, approved_on: 2026-13-01}}\n"
+    d = _change(tmp_path, name, text)
+    records = frozenset({name}) if migrated else frozenset()
+    [finding] = po.check_change("r", tmp_path, d, records, False)
+    assert finding.severity == ERROR
+    if migrated:
+        assert finding.resolution == CONTESTED
+    else:
+        assert "does not parse" in finding.rule
+    assert support.load_packet(d) is None
+    assert "unreadable" in support.origin_errors(tmp_path, d, strict=True)[0]
+
+
+@pytest.mark.parametrize("key", ["origin", "x-origin"])
+@pytest.mark.parametrize("ending", ["\r\n", "\n"])
+def test_packet_limit_measures_file_bytes_before_newline_handling(tmp_path, key, ending):
+    d = _change(tmp_path, "add-size")
+    path = d / ".openspec.yaml"
+    prefix = STAGED.replace("origin:", key + ":").replace("\n", ending).encode()
+    prefix += "# café".encode()
+    for size in (65536, 65538):
+        raw = prefix.ljust(size, b"x")
+        path.write_bytes(raw)
+        live = support.origin_errors(tmp_path, d, strict=True)
+        health = po.check_change("r", tmp_path, d, frozenset(), False)
+        if size == 65536:
+            assert not live
+            assert not health
+            assert support.load_packet(d) == support.read_packet(raw.decode())
+        else:
+            with pytest.raises(support.PacketMetadataError):
+                support.read_packet(raw.decode())
+            assert support.load_packet(d) is None
+            assert "ceiling" in live[0] and "ceiling" in health[0].rule
+
+
 def test_null_origin_on_migrated_packet_is_contested(tmp_path):
     for key in ("origin", "x-origin"):
         name = "2026-07-01-add-" + key
