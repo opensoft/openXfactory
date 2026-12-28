@@ -43,7 +43,8 @@ from doc_health.pin_sentinels import is_declared_sentinel  # noqa: E402
 from doc_health.packet_metadata import (  # noqa: E402
     CHANGE_ID_RE, FORMER_IDS_KEY, RESERVED_CHANGE_ID, former_id_problems,
     STAGED_ID_RE, PacketMetadataError, PacketShapeError, packet_text, read_packet,
-    has_packaged_support, staging_header_id, verified_bundle_members, verified_staging_id,
+    check_transition_lineage, has_packaged_support, staging_header_id,
+    verified_bundle_members, verified_staging_id,
 )
 
 try:
@@ -3680,6 +3681,8 @@ def transition(root: Path, change: str, source_arg: str, requested: list[str],
     packet_dir = change_dir(root, change, archived)
     packet = packet_dir / ".openspec.yaml"
     before, existing_packet = _packet_before_write(packet)
+    if has_packaged_support(packet_dir):
+        raise SupportError(f"{change}: packaged support already exists")
     destination = packet_dir / "supporting-docs"
     reject_symlinks(destination / "manifest.yaml")
     if (destination / "manifest.yaml").exists():
@@ -3830,6 +3833,21 @@ def transition(root: Path, change: str, source_arg: str, requested: list[str],
                 reject_symlinks(output)
                 if not output.is_file() or sha256_file(output) != digest:
                     raise SupportError(f"support checksum mismatch: {output}")
+        if remaining:
+            # Reconstruct the original topic from live documents and
+            # verified snapshots. Compare actual headers before applying
+            # any legacy fallback, including changes from absent to set.
+            evidence = manifest.copy()
+            evidence.pop("headerless_staging_repository", None)
+            try:
+                current = verified_staging_id(source, packet_dir, evidence, origin)
+            except PacketMetadataError as exc:
+                raise SupportError(f"{change}: {exc}") from exc
+            if current != header_id:
+                raise SupportError(f"{change}: staging ID changed during transition")
+        # A later checksum or header read can race with an editor save
+        # to an earlier output. Recheck before relinquishing rollback.
+        check_outputs()
         # An editor may still have an earlier inode open while we hash
         # a later output. Recheck every claim after all the output reads.
         for path in selected:
@@ -3851,21 +3869,6 @@ def transition(root: Path, change: str, source_arg: str, requested: list[str],
                 outputs[target] = _write_generated(target, rendered[path], undo, mode)
             outputs[manifest_path] = _write_generated(manifest_path, manifest_bytes, undo)
             _commit_origin_packet(packet, before, rendered_packet, publication, check_publication)
-            if remaining:
-                # Reconstruct the original topic from live documents and
-                # verified snapshots. Compare actual headers before applying
-                # any legacy fallback, including changes from absent to set.
-                evidence = manifest.copy()
-                evidence.pop("headerless_staging_repository", None)
-                try:
-                    current = verified_staging_id(source, packet_dir, evidence, origin)
-                except PacketMetadataError as exc:
-                    raise SupportError(f"{change}: {exc}") from exc
-                if current != header_id:
-                    raise SupportError(f"{change}: staging ID changed during transition")
-            # A later checksum or header read can race with an editor save
-            # to an earlier output. Recheck before relinquishing rollback.
-            check_outputs()
     except OSError as exc:
         raise SupportError(f"{change}: cannot move support: {exc}") from exc
     return manifest
@@ -3989,7 +3992,14 @@ def package(root: Path, change: str, packaged_at: str, archived: bool,
     support = directory / "supporting-docs"
     if not support.is_dir():
         raise SupportError(f"supporting-docs folder not found: {support}")
+    if has_packaged_support(directory):
+        raise SupportError(f"{change}: packaged support already exists")
     active_manifest = load_manifest(support / "manifest.yaml")
+    if not archived:
+        try:
+            check_transition_lineage(directory, active_manifest, load_packet(directory))
+        except PacketMetadataError as exc:
+            raise SupportError(str(exc)) from exc
     if active_manifest.get("notebook_workspace") and not final_import_complete:
         raise SupportError("final NotebookLM source import is not recorded")
     errors = verify_active_support(directory)
@@ -4018,10 +4028,13 @@ def package(root: Path, change: str, packaged_at: str, archived: bool,
     action = "PACKAGE" if apply else "WOULD PACKAGE"
     print(f"{action} {support} ({len(files)} files)")
     if apply:
-        (directory / "supporting-docs.tar.gz").write_bytes(bundle)
-        (directory / "supporting-docs.manifest.yaml").write_text(
-            manifest_text(archive_manifest), encoding="utf-8"
-        )
+        # Never overwrite a package published after preflight. Remove only
+        # our own unmodified outputs if the other destination is occupied.
+        with ExitStack() as undo:
+            _write_generated(directory / "supporting-docs.tar.gz", bundle, undo)
+            _write_generated(directory / "supporting-docs.manifest.yaml",
+                             manifest_text(archive_manifest).encode("utf-8"), undo)
+            undo.pop_all()
         shutil.rmtree(support)
     return archive_manifest
 
