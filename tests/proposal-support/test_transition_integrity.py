@@ -345,6 +345,33 @@ class TransitionIntegrityTests(unittest.TestCase):
                 self.assertEqual(self.staging_bytes(), self.original)
                 self.assertEqual(self.packet.read_bytes(), SCHEMA)
 
+    def test_snapshot_save_during_source_recheck_or_retirement_keeps_both_versions(self):
+        for phase in ("staging source changed", "original changed during cleanup"):
+            with self.subTest(phase=phase), TemporaryDirectory() as td:
+                self.fixture(Path(td))
+                snapshot = self.support / "source-snapshots/a.md"
+                source = self.source / "a.md"
+                check = support._check_contents
+
+                def save(path, data, reason):
+                    if reason == phase and path.parent.parent == self.source / "nested":
+                        snapshot.write_bytes(b"new snapshot")
+                    check(path, data, reason)
+
+                with patch.object(support, "_check_contents", side_effect=save):
+                    with self.assertRaises(support.SupportError) as failure:
+                        self.transition()
+                self.assertEqual(snapshot.read_bytes(), b"new snapshot")
+                if phase == "staging source changed":
+                    self.assertIn("support file changed", str(failure.exception))
+                    self.assertEqual(self.staging_bytes(), self.original)
+                    self.assertFalse(self.packet.exists())
+                else:
+                    self.assertIn("publication committed", str(failure.exception))
+                    recovered, = self.source.glob(".transition-*/original")
+                    self.assertIn(str(recovered), str(failure.exception))
+                    self.assertEqual(recovered.read_bytes(), self.original[source])
+
     def test_replacing_a_checked_snapshot_with_equal_bytes_preserves_the_new_inode(self):
         with TemporaryDirectory() as td:
             self.fixture(Path(td))
@@ -469,6 +496,25 @@ class TransitionIntegrityTests(unittest.TestCase):
                 self.assertEqual(self.packet.read_bytes(), SCHEMA + expected)
                 self.assertEqual(self.staging_bytes(), self.original)
                 self.assertFalse(self.support.exists())
+
+    def test_package_refuses_inconsistent_partial_evidence_before_removal(self):
+        for live in (True, False):
+            with self.subTest(live=live), TemporaryDirectory() as td:
+                self.fixture(Path(td))
+                self.packet.write_bytes(SCHEMA)
+                manifest = support.transition(self.root, "add-test", "ideation/staging/topic",
+                                              ["nested/b.md"], None, "2026-07-09", False, True)
+                manifest["files"][0]["source_path"] = "ideation/staging/other/nested/b.md"
+                target = self.support / "manifest.yaml"
+                target.write_text(support.manifest_text(manifest))
+                if not live:
+                    self.source.rename(self.source.with_name("moved"))
+                original = {p: p.read_bytes() for p in self.support.rglob("*") if p.is_file()}
+                for apply in (False, True):
+                    with self.assertRaisesRegex(support.SupportError, "Inconsistent staging"):
+                        support.package(self.root, "add-test", "2026-07-09", False, False, apply)
+                    self.assertEqual({p: p.read_bytes() for p in original}, original)
+                    self.assertFalse(support.has_packaged_support(self.change))
 
     def test_packaged_partial_move_cannot_be_overwritten_by_a_second_move(self):
         with TemporaryDirectory() as td:
