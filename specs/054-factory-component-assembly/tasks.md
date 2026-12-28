@@ -6,7 +6,7 @@
 
 ## US1 · Reproduce the stack
 
-- [x] T002 [US1] [O] Mount the reviewed xMuscle assembly with its internal consumption pin (FR-01). — files: `.gitmodules`, `components/openXmuscle`, `contracts/openxmuscle-pin.yaml`, `scripts/doc_health/pin_class.py`, `tests/doc-health/test_sentinel_vocabulary.py`
+- [x] T002 [US1] [O] Mount the reviewed xMuscle assembly with its internal consumption pin (FR-01). — files: `.gitmodules`, `components/openXmuscle`, `contracts/openxmuscle-pin.yaml`, `scripts/doc_health/pin_class.py`, `tests/doc-health/test_sentinel_vocabulary.py`, `tests/headless_profile/test_provisional_candidate.py`
 
 ## US2 · Reject inconsistent selections
 
