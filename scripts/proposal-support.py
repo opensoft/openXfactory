@@ -42,7 +42,7 @@ if _SCRIPTS_DIR not in sys.path:
 from doc_health.pin_sentinels import is_declared_sentinel  # noqa: E402
 from doc_health.packet_metadata import (  # noqa: E402
     STAGED_ID_RE, PacketMetadataError, PacketShapeError, packet_text, read_packet,
-    staging_header_id, verified_staging_id,
+    has_packaged_support, staging_header_id, verified_bundle_members, verified_staging_id,
 )
 
 try:
@@ -485,18 +485,19 @@ def origin_errors(root: Path, directory: Path, *, strict: bool,
             # the rule ONCE — the origin path and the file paths beside it in the
             # same record cannot be normalized two different ways.
             topic = root / manifest_rel(str(opath))
-            if topic.is_dir():
+            live = topic.is_dir()
+            if live or has_packaged_support(directory):
                 try:
                     # The active archive gate calls us before packaging, without
                     # passing the manifest that targeted verification already has.
-                    path = directory / "supporting-docs" / "manifest.yaml"
-                    if manifest is None and path.is_file():
+                    path = support_manifest(directory)
+                    if manifest is None and path is not None:
                         manifest = load_manifest(path)
-                    header = verified_staging_id(root, topic, directory, manifest, origin)
-                except (PacketMetadataError, SupportError) as exc:
+                    header = verified_staging_id(topic, directory, manifest, origin)
+                except (PacketMetadataError, SupportError, UnicodeError) as exc:
                     errors.append(f"{name}: {opath!r}: {exc}")
                 else:
-                    if header != oid:
+                    if live and header != oid:
                         errors.append(
                             f"{name}: staging folder {opath!r} exists but its "
                             f"`Staging ID:` ({header}) does not equal the declared "
@@ -2366,9 +2367,18 @@ def _origin_record(yaml_text: str | None) -> tuple[list[str] | None, dict | None
         if key.value not in ("origin", "x-origin"):
             continue
         mark = _declaration_key_mark(yaml_text, key)
-        start = mark.index if document.flow_style else mark.index - mark.column
+        start = mark.index - mark.column
+        if document.flow_style and yaml_text[start:mark.index].strip():
+            start = mark.index  # inline key after a sibling or the opening brace
         end = _declaration_end(yaml_text, value, mark.column, flow=document.flow_style)
-        rows = _split_keepends(yaml_text[start:end].rstrip())
+        declaration = yaml_text[start:end]
+        if document.flow_style:
+            # The parent owns the entry comma. Retain any subsequent approval
+            # note and its spacing, including a note on a separate line.
+            boundary = value.end_mark.index - start
+            tail = re.sub(r"^([ \t]*),", r"\1", declaration[boundary:], count=1)
+            declaration = declaration[:boundary] + tail
+        rows = _split_keepends(declaration.rstrip())
         return [body.rstrip() for body, _ending in rows], packet["origin"]
     raise SupportError("origin retention: cannot isolate the origin block")
 
@@ -3299,7 +3309,12 @@ def _rollback_packet(path: Path, owner: os.stat_result, before: bytes | None,
     elif current.startswith(rendered):
         # Only an exact prefix on the same inode proves which bytes are
         # ours. Leave any unrelated replacement or rewrite alone.
-        edited = (before or b"") + current[len(rendered):]
+        # An append starts on a fresh line in the published packet. Keep
+        # the separator that rendering supplied to a no-EOL original.
+        prefix = before or b""
+        if prefix and not prefix.endswith((b"\r", b"\n")):
+            prefix += b"\n"
+        edited = prefix + current[len(rendered):]
         with _stage_output(path, edited, stat.S_IMODE(owner.st_mode)) as temp:
             with _claim(path, current) as saved:
                 if not os.path.samestat(owner, saved.lstat()):
@@ -3307,8 +3322,39 @@ def _rollback_packet(path: Path, owner: os.stat_result, before: bytes | None,
                 _publish_private(temp, path)
 
 
-def _commit_origin_packet(path: Path, before: bytes | None,
-                          rendered: bytes | None, check=None) -> None:
+class _Publication:
+    """One rollback boundary for the packet and all support outputs."""
+
+    def __init__(self):
+        self.undo = ExitStack()
+        self.claims = ExitStack()
+        self.committed = False
+
+    def claim(self, path: Path, before: bytes, recovery: Path | None = None) -> Path:
+        return self.claims.enter_context(_claim(path, before, recovery, self))
+
+
+@contextmanager
+def _publication(packet: Path):
+    publication = _Publication()
+    try:
+        # On failure remove our publications before restoring claimed
+        # originals. Once committed, even a cleanup failure must never
+        # restore just a subset of the originals.
+        with publication.claims, publication.undo:
+            yield publication
+            publication.undo.pop_all()
+            publication.committed = True
+    except (OSError, SupportError) as exc:
+        if publication.committed:
+            raise SupportError(
+                f"{packet}: publication committed; check retained files and lock "
+                f"before retrying cleanup: {exc}") from exc
+        raise
+
+
+def _commit_origin_packet(path: Path, before: bytes | None, rendered: bytes | None,
+                          publication: _Publication, check=None) -> None:
     """Publish a complete packet and retain the old inode until checks pass."""
     lock = path.with_name(".openspec.yaml.lock")
     reject_symlinks(path)
@@ -3318,34 +3364,32 @@ def _commit_origin_packet(path: Path, before: bytes | None,
     except OSError as exc:
         raise SupportError(f"cannot lock {path}: {exc}") from exc
     try:
-        with ExitStack() as prior, ExitStack() as undo:
-            if _packet_before_write(path)[0] != before:
-                raise SupportError(f"{path}: metadata changed during transition")
-            expected = before if rendered is None else rendered
-            if rendered is not None:
-                mode = None
+        publication.claims.callback(_remove_generated, lock, owner, b"")
+        if _packet_before_write(path)[0] != before:
+            raise SupportError(f"{path}: metadata changed during transition")
+        expected = before if rendered is None else rendered
+        if rendered is not None:
+            mode = None
+            if before is not None:
+                if not os.access(path, os.W_OK):
+                    raise SupportError(f"metadata is not writable: {path}")
+                mode = stat.S_IMODE(path.lstat().st_mode)
+            # Stage first. An append before the rename travels with the
+            # claimed file. A save after it wins the vacant public name.
+            with _stage_output(path, rendered, mode) as temp:
                 if before is not None:
-                    if not os.access(path, os.W_OK):
-                        raise SupportError(f"metadata is not writable: {path}")
-                    mode = stat.S_IMODE(path.lstat().st_mode)
-                # Stage first. An append before the rename travels with the
-                # claimed file. A save after it wins the vacant public name.
-                with _stage_output(path, rendered, mode) as temp:
-                    if before is not None:
-                        saved = prior.enter_context(_claim(path, before))
-                    undo.callback(_rollback_packet, path, temp.lstat(), before, rendered)
-                    _publish_private(temp, path)
-            if check is not None:
-                check()
-            if rendered is not None and before is not None:
-                _check_contents(saved, before, "metadata changed during write")
-            if _packet_before_write(path)[0] != expected:
-                raise SupportError(f"{path}: metadata changed during write")
-            undo.pop_all()
+                    saved = publication.claim(path, before)
+                publication.undo.callback(
+                    _rollback_packet, path, temp.lstat(), before, rendered)
+                _publish_private(temp, path)
+        if check is not None:
+            check()
+        if rendered is not None and before is not None:
+            _check_contents(saved, before, "metadata changed during write")
+        if _packet_before_write(path)[0] != expected:
+            raise SupportError(f"{path}: metadata changed during write")
     except OSError as exc:
         raise SupportError(f"cannot update {path}: {exc}") from exc
-    finally:
-        _remove_generated(lock, owner, b"")
 
 
 def write_origin_block(directory: Path, origin: dict, created: str) -> None:
@@ -3357,7 +3401,8 @@ def write_origin_block(directory: Path, origin: dict, created: str) -> None:
             f"{directory.name}: origin already declared; origins are "
             "immutable — refusing to overwrite")
     rendered = _render_origin_packet(directory, origin, created, before)
-    _commit_origin_packet(path, before, rendered)
+    with _publication(path) as publication:
+        _commit_origin_packet(path, before, rendered, publication)
 
 
 def markdown_target(raw: str) -> tuple[str, str] | None:
@@ -3620,18 +3665,41 @@ def _restore_claim(saved: Path, path: Path, before: bytes, recovery: Path | None
                 with _stage_output(recovery, before, mode) as temp:
                     _publish_private(temp, recovery)
                 _check_contents(recovery, before, "recovery snapshot changed")
-            _check_contents(saved, before, "original also edited")
-            saved.unlink()
+            _retire_claim(saved, path, before)
     except (OSError, SupportError) as exc:
         raise SupportError(f"cannot restore {path}; recover edits at {saved}: {exc}") from exc
 
 
+def _retire_claim(saved: Path, path: Path, before: bytes) -> None:
+    """Keep late edits out of the published snapshot and available for recovery."""
+    try:
+        _check_contents(saved, before, "original changed during cleanup")
+        if os.name == "nt":
+            # Windows can deny unlink while the reader itself holds the file.
+            saved.unlink()
+            return
+        # On POSIX an old editor descriptor can still write even as we
+        # unlink. Inspect that inode once more across the unlink boundary.
+        with saved.open("rb") as original:
+            saved.unlink()
+            final = original.read()
+            if final != before:
+                mode = stat.S_IMODE(os.fstat(original.fileno()).st_mode)
+                with _stage_output(saved, final, mode) as temp:
+                    _publish_private(temp, saved)
+                raise SupportError("original changed during unlink")
+    except (OSError, SupportError) as exc:
+        raise SupportError(f"cannot retire {path}; check recovery file {saved}: {exc}") from exc
+
+
 @contextmanager
-def _claim(path: Path, before: bytes, recovery: Path | None = None):
+def _claim(path: Path, before: bytes, recovery: Path | None = None,
+           publication: _Publication | None = None):
     """Keep the original inode available for rollback, including open-fd edits."""
     reject_symlinks(path)
     folder = Path(tempfile.mkdtemp(dir=path.parent, prefix=".transition-"))
     saved = folder / "original"
+    complete = False
     try:
         try:
             if recovery is None:
@@ -3640,12 +3708,12 @@ def _claim(path: Path, before: bytes, recovery: Path | None = None):
                 move_file(path, saved)
             _check_contents(saved, before, f"{path} changed during transition")
             yield saved
-        except BaseException:
-            if os.path.lexists(saved):
+            complete = True
+        finally:
+            if complete or (publication is not None and publication.committed):
+                _retire_claim(saved, path, before)
+            elif os.path.lexists(saved):
                 _restore_claim(saved, path, before, recovery)
-            raise
-        else:
-            saved.unlink()
     finally:
         _remove_empty(folder)
 
@@ -3826,6 +3894,11 @@ def transition(root: Path, change: str, source_arg: str, requested: list[str],
         "transitioned_at": transition_date,
     }
 
+    if remaining and header_id is None:
+        # Preserve the legacy derivation only when it actually happened. The
+        # reader cannot distinguish absent and subsequently removed headers.
+        manifest["headerless_staging_repository"] = root.name
+
     action = "MOVE" if apply else "WOULD MOVE"
     for path in selected:
         print(f"{action} {path.relative_to(root)} -> {mapping[path].relative_to(root)}")
@@ -3841,28 +3914,31 @@ def transition(root: Path, change: str, source_arg: str, requested: list[str],
     def check_publication():
         _check_contents(manifest_path, manifest_bytes, "support manifest changed")
         for path, entry in zip(selected, entries):
-            if os.path.lexists(path):
-                raise SupportError(f"staging source recreated: {path}")
-            _check_contents(saved[path], originals[path], "staging source changed")
             for output, digest in ((snapshots[path], entry["source_sha256"]),
                                    (mapping[path], entry["sha256"])):
                 reject_symlinks(output)
                 if not output.is_file() or sha256_file(output) != digest:
                     raise SupportError(f"support checksum mismatch: {output}")
+        # An editor may still have an earlier inode open while we hash
+        # a later output. Recheck every claim after all the output reads.
+        for path in selected:
+            if os.path.lexists(path):
+                raise SupportError(f"staging source recreated: {path}")
+            _check_contents(saved[path], originals[path], "staging source changed")
 
     try:
-        with ExitStack() as claims, ExitStack() as undo:
+        with _publication(packet) as publication:
+            undo = publication.undo
             for path in selected:
                 snapshot, target = snapshots[path], mapping[path]
                 _prepare_parent(snapshot, undo)
                 _prepare_parent(target, undo)
-                saved[path] = claims.enter_context(_claim(path, originals[path], snapshot))
+                saved[path] = publication.claim(path, originals[path], snapshot)
                 mode = stat.S_IMODE(saved[path].stat().st_mode)
                 _write_generated(snapshot, originals[path], undo, mode)
                 _write_generated(target, rendered[path], undo, mode)
             _write_generated(manifest_path, manifest_bytes, undo)
-            _commit_origin_packet(packet, before, rendered_packet, check_publication)
-            undo.pop_all()
+            _commit_origin_packet(packet, before, rendered_packet, publication, check_publication)
     except OSError as exc:
         raise SupportError(f"{change}: cannot move support: {exc}") from exc
     for directory in sorted(source.rglob("*"), reverse=True):
@@ -4028,48 +4104,13 @@ def package(root: Path, change: str, packaged_at: str, archived: bool,
     return archive_manifest
 
 
-def safe_tar_members(bundle: Path) -> dict[str, bytes]:
-    members = {}
-    with tarfile.open(bundle, "r:gz") as archive:
-        for member in archive.getmembers():
-            pure = PurePosixPath(member.name)
-            if member.issym() or member.islnk() or pure.is_absolute() or ".." in pure.parts:
-                raise SupportError(f"unsafe archive member: {member.name}")
-            if not member.isfile():
-                continue
-            stream = archive.extractfile(member)
-            if stream is None:
-                raise SupportError(f"unreadable archive member: {member.name}")
-            members[member.name] = stream.read()
-    return members
-
-
 def verify_archive(directory: Path) -> list[str]:
-    manifest_path = directory / "supporting-docs.manifest.yaml"
-    bundle = directory / "supporting-docs.tar.gz"
-    manifest = load_manifest(manifest_path)
-    errors = []
-    if not bundle.is_file():
-        return [f"missing support bundle: {bundle}"]
-    if sha256_file(bundle) != manifest.get("bundle", {}).get("sha256"):
-        errors.append(f"bundle checksum mismatch: {bundle}")
+    manifest = load_manifest(directory / "supporting-docs.manifest.yaml")
     try:
-        members = safe_tar_members(bundle)
-    except (SupportError, tarfile.TarError, OSError) as exc:
-        return errors + [str(exc)]
-    # The bundle's member names are POSIX by construction (`deterministic_bundle`
-    # writes `as_posix()`, on every platform), so the manifest side is the only
-    # half of this comparison that a Windows writer could have spelled the other
-    # way. Normalize it and the two halves are the same alphabet again; without
-    # it the inventory sets differ and a sound bundle reads as corrupt.
-    expected = {manifest_rel(entry["path"]): entry["sha256"]
-                for entry in manifest.get("files", [])}
-    if set(members) != set(expected):
-        errors.append(f"bundle member inventory mismatch: {bundle}")
-    for path, data in members.items():
-        if path in expected and sha256_bytes(data) != expected[path]:
-            errors.append(f"bundled file checksum mismatch: {path}")
-    return errors
+        verified_bundle_members(directory, manifest)
+    except PacketMetadataError as exc:
+        return [str(exc)]
+    return []
 
 
 def verify(root: Path, change: str | None) -> list[str]:
