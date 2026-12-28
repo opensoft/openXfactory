@@ -1,6 +1,7 @@
 """Exercise packet preflight and conflict recovery with actual staging moves."""
 
 import importlib.util
+import os
 from pathlib import Path
 import sys
 from tempfile import TemporaryDirectory
@@ -209,3 +210,187 @@ class TransitionIntegrityTests(unittest.TestCase):
                              {**self.original, later: b"Status: record\nUpdated\n"})
             self.assertFalse(self.packet.exists())
             self.assertFalse(self.support.exists())
+
+    def test_replacement_on_either_side_of_the_atomic_source_claim_survives(self):
+        for when in ("before", "after"):
+            with self.subTest(when=when), TemporaryDirectory() as td:
+                self.fixture(Path(td))
+                source = self.source / "a.md"
+                replacement = self.root / "saved"
+                replacement.write_bytes(b"editor replacement")
+                rename = os.rename
+
+                def save(src, dst):
+                    if src == source and when == "before":
+                        replacement.replace(source)
+                    rename(src, dst)
+                    if src == source and when == "after":
+                        replacement.replace(source)
+
+                with patch.object(os, "rename", side_effect=save):
+                    with self.assertRaises(support.SupportError):
+                        self.transition()
+                self.assertEqual(self.staging_bytes(), {**self.original, source: b"editor replacement"})
+                self.assertFalse(self.packet.exists())
+                self.assertFalse((self.support / "manifest.yaml").exists())
+                if when == "after":
+                    self.assertEqual((self.support / "source-snapshots/a.md").read_bytes(),
+                                     self.original[source])
+
+    def test_open_editor_write_during_a_later_move_restores_its_edited_inode(self):
+        with TemporaryDirectory() as td:
+            self.fixture(Path(td))
+            source = self.source / "a.md"
+            move = support.move_file
+            with source.open("ab") as editor:
+                def update(src, dst):
+                    move(src, dst)
+                    if src.name == "b.md":
+                        editor.write(b"new bytes\n")
+                        editor.flush()
+                        snapshot = self.support / "source-snapshots/a.md"
+                        self.assertEqual(snapshot.read_bytes(), self.original[source])
+
+                with patch.object(support, "move_file", side_effect=update):
+                    with self.assertRaisesRegex(support.SupportError, "staging source changed"):
+                        self.transition()
+            self.assertEqual(source.read_bytes(), self.original[source] + b"new bytes\n")
+            self.assertFalse(self.packet.exists())
+            self.assertFalse(self.support.exists())
+
+    @unittest.skipUnless(sys.platform.startswith("linux"), "Linux no-replace fallback")
+    def test_without_hard_links_publish_complete_independent_files_and_refuse_collisions(self):
+        for collision in (False, True):
+            with self.subTest(collision=collision), TemporaryDirectory() as td:
+                self.fixture(Path(td))
+                source = self.source / "a.md"
+                source.chmod(0o750)
+                snapshot = self.support / "source-snapshots/a.md"
+
+                def no_links(src, dst, **kwargs):
+                    if dst == snapshot and collision:
+                        snapshot.write_bytes(b"new work")
+                    raise OSError("hard links unavailable")
+
+                with source.open("ab") as editor, patch.object(os, "link", side_effect=no_links):
+                    if collision:
+                        with self.assertRaises(support.SupportError):
+                            self.transition()
+                        self.assertEqual(snapshot.read_bytes(), b"new work")
+                        self.assertEqual(self.staging_bytes(), self.original)
+                        continue
+                    self.transition()
+                    editor.write(b"later edit")
+                self.assertEqual(snapshot.read_bytes(), self.original[source])
+                self.assertEqual(snapshot.stat().st_mode & 0o777, 0o750)
+                self.assertEqual(support.verify_active_support(self.change), [])
+
+    def test_check_all_published_hashes_before_committing_the_packet(self):
+        for relative in ("a.md", "source-snapshots/a.md", "manifest.yaml"):
+            with self.subTest(relative=relative), TemporaryDirectory() as td:
+                self.fixture(Path(td))
+                self.packet.write_bytes(SCHEMA)
+                output = self.support / relative
+                publish = support._publish_private
+
+                def edit(temp, path):
+                    publish(temp, path)
+                    if path == self.packet:
+                        output.write_bytes(b"concurrent edit")
+
+                with patch.object(support, "_publish_private", side_effect=edit):
+                    with self.assertRaises(support.SupportError):
+                        self.transition()
+                self.assertEqual(output.read_bytes(), b"concurrent edit")
+                self.assertEqual(self.packet.read_bytes(), SCHEMA)
+                self.assertEqual(self.staging_bytes(), self.original)
+
+    def test_late_packet_append_before_claim_or_through_an_existing_handle(self):
+        for when in ("before claim", "open handle", "public append"):
+            with self.subTest(when=when), TemporaryDirectory() as td:
+                self.fixture(Path(td))
+                self.packet.write_bytes(SCHEMA)
+                rename = os.rename
+                publish = support._publish_private
+                with self.packet.open("ab", buffering=0) as editor:
+                    def claim(src, dst):
+                        if src == self.packet and when == "before claim":
+                            editor.write(b"x-" + STAGED)
+                        rename(src, dst)
+
+                    def late_save(temp, path):
+                        publish(temp, path)
+                        if path == self.packet and path.read_bytes() == SCHEMA + STAGED:
+                            if when == "open handle":
+                                editor.write(b"x-" + STAGED)
+                            if when == "public append":
+                                with path.open("ab") as current:
+                                    current.write(b"x-" + STAGED)
+
+                    with patch.object(os, "rename", side_effect=claim), \
+                            patch.object(support, "_publish_private", side_effect=late_save):
+                        with self.assertRaises(support.SupportError):
+                            self.transition()
+                self.assertEqual(self.packet.read_bytes(), SCHEMA + b"x-" + STAGED)
+                self.assertEqual(self.staging_bytes(), self.original)
+                self.assertFalse(self.support.exists())
+                self.assertFalse(list(self.root.rglob(".transition-*")))
+
+    def test_short_write_is_never_published_and_can_be_retried(self):
+        for prefix, before in ((b"{", None), (SCHEMA, SCHEMA), (b"schema:", None)):
+            with self.subTest(prefix=prefix), TemporaryDirectory() as td:
+                self.fixture(Path(td))
+                if before:
+                    self.packet.write_bytes(before)
+                real_open = Path.open
+
+                def short_open(path, mode="r", *args, **kwargs):
+                    stream = real_open(path, mode, *args, **kwargs)
+                    if mode == "xb" and path.name == "output":
+                        write = stream.write
+                        stream.write = lambda data: write(
+                            data[:len(data) // 2] if data.startswith(prefix) else data)
+                    return stream
+
+                with patch.object(Path, "open", short_open):
+                    with self.assertRaisesRegex(support.SupportError, "short write"):
+                        self.transition()
+                self.assertEqual(self.packet.read_bytes() if self.packet.exists() else None,
+                                 before)
+                self.assertEqual(self.staging_bytes(), self.original)
+                self.assertFalse(self.support.exists())
+                self.assertFalse(list(self.root.rglob(".transition-*")))
+                self.transition()
+                self.assertEqual(support.verify_active_support(self.change), [])
+
+    def test_existing_packet_and_support_keep_their_modes(self):
+        with TemporaryDirectory() as td:
+            self.fixture(Path(td))
+            self.packet.write_bytes(SCHEMA)
+            self.packet.chmod(0o640)
+            source = self.source / "a.md"
+            source.chmod(0o750)
+            packet_mode = self.packet.stat().st_mode
+            document_mode = source.stat().st_mode
+            self.transition()
+            self.assertEqual(self.packet.stat().st_mode, packet_mode)
+            self.assertEqual((self.support / "a.md").stat().st_mode, document_mode)
+            self.assertEqual((self.support / "source-snapshots/a.md").stat().st_mode,
+                             document_mode)
+
+    def test_rollback_after_source_recreation_never_links_across_volumes(self):
+        with TemporaryDirectory() as td:
+            self.fixture(Path(td))
+            source = self.source / "a.md"
+            snapshot = self.support / "source-snapshots/a.md"
+            publish = support._publish_private
+
+            def same_volume(temp, dest):
+                self.assertEqual(temp.parent.parent, dest.parent)
+                publish(temp, dest)
+
+            with patch.object(support, "_publish_private", side_effect=same_volume):
+                self.interrupt(lambda: source.write_bytes(b"editor replacement"))
+            self.assertEqual(source.read_bytes(), b"editor replacement")
+            self.assertEqual(snapshot.read_bytes(), self.original[source])
+            self.assertFalse(list(self.root.rglob(".transition-*")))

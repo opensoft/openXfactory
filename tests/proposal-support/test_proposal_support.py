@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import base64
+import errno
 import hashlib
 import importlib.util
 import json
@@ -659,6 +660,84 @@ class ProposalSupportTests(unittest.TestCase):
                 manifest["remaining_paths"],
                 ["ideation/staging/topic-a/two.md"],
             )
+            directory = root / "openspec/changes/change-a"
+            (directory.parent / "archive").mkdir()
+            self.assert_staging_checks(root, directory, True)
+            # No live header. The derived legacy ID only works while the
+            # transition and its source snapshot can still be established.
+            (directory / "supporting-docs/source-snapshots/one.md").unlink()
+            self.assert_staging_checks(root, directory, False)
+
+    def assert_staging_checks(self, root, directory, accepted):
+        from doc_health import proposal_origin
+        for errors in (support.verify(root, "change-a"),
+                       support.origin_errors(root, directory, strict=True),
+                       proposal_origin.check_change(
+                           "fixture", root, directory, frozenset(), False)):
+            self.assertEqual(not errors, accepted, errors)
+
+    def test_partial_transition_verifies_moved_header_and_current_fragments(self):
+        for key in ("origin", "x-origin"):
+            with self.subTest(key=key), TemporaryDirectory() as td:
+                root = Path(td)
+                self.fixture(root)
+                directory = root / "openspec/changes/change-a"
+                (directory.parent / "archive").mkdir()
+                topic = root / "ideation/staging/topic-a"
+                header = "Staging ID: fixture:staging:topic-a"
+                (topic / "one.md").write_text(f"Status: staged\n{header}\n")
+                (topic / "nested").mkdir()
+                (topic / "two.md").rename(topic / "nested/two.md")
+                (directory / ".openspec.yaml").write_text(
+                    f"{key}:\n  kind: staged\n  id: fixture:staging:topic-a\n"
+                    "  path: ideation/staging/topic-a\n")
+                support.transition(root, "change-a", "ideation/staging/topic-a",
+                                   ["one.md"], None, "2026-07-09", False, True)
+                self.assert_staging_checks(root, directory, True)
+                fragment = topic / "fragment.md"
+                fragment.write_text(header + " (fragment 2)\n")
+                self.assert_staging_checks(root, directory, True)
+                for bad in ("", "fixture:staging:other", "fixture:staging:other (fragment 2)"):
+                    fragment.write_text(f"Staging ID: {bad}\n")
+                    self.assert_staging_checks(root, directory, False)
+                fragment.unlink()
+                manifest = directory / "supporting-docs/manifest.yaml"
+                original = manifest.read_bytes()
+                data = json.loads(original)
+                data["files"][0]["source_path"] = "ideation/staging/other/one.md"
+                manifest.write_text(json.dumps(data))
+                self.assert_staging_checks(root, directory, False)
+                manifest.write_bytes(original)
+                snapshot = directory / "supporting-docs/source-snapshots/one.md"
+                snapshot.write_bytes(snapshot.read_bytes() + b"changed")
+                self.assert_staging_checks(root, directory, False)
+
+    def test_fenced_staging_examples_leave_real_conflicts_visible(self):
+        with TemporaryDirectory() as td:
+            root = Path(td)
+            self.fixture(root)
+            directory = root / "openspec/changes/change-a"
+            (directory.parent / "archive").mkdir()
+            topic = root / "ideation/staging/topic-a"
+            header = "Staging ID: fixture:staging:topic-a"
+            sample = "Staging ID: fixture:staging:example"
+            for fence in ("~~~", "```"):
+                with self.subTest(fence=fence):
+                    doc = topic / "one.md"
+                    doc.write_text(f"Status: staged\n{header}\n  {fence}markdown\n{sample}\n{fence}\n"
+                                   f"{fence * 2}\n{fence}\n{sample} (fragment 1)\n{fence * 2}\n")
+                    manifest = support.transition(
+                        root, "change-a", "ideation/staging/topic-a", [],
+                        None, "2026-07-09", False, False)
+                    self.assertEqual(manifest["origin"]["id"], "fixture:staging:topic-a")
+                    (directory / ".openspec.yaml").write_text(
+                        json.dumps({"origin": manifest["origin"]}))
+                    self.assert_staging_checks(root, directory, True)
+                    doc.write_text(doc.read_text() + sample + "\n")
+                    self.assert_staging_checks(root, directory, False)
+                    with self.assertRaisesRegex(support.SupportError, "Conflicting"):
+                        support.transition(root, "change-a", "ideation/staging/topic-a",
+                                           [], None, "2026-07-09", False, False)
 
     def test_rejects_unsafe_and_broken_sources(self):
         with TemporaryDirectory() as td:
@@ -1399,6 +1478,67 @@ class OriginRetentionAtArchiveTests(unittest.TestCase):
                         self.mutate(directory, comment, "changed note")
                         self.assertTrue(support.origin_retention_errors(root, directory))
                         self.mutate(directory, "changed note", comment)
+
+    def test_archived_staging_path_may_be_reused(self):
+        from doc_health import proposal_origin
+        for key in ("origin", "x-origin"):
+            with self.subTest(key=key), TemporaryDirectory() as td:
+                root = Path(td)
+                directory = root / "openspec/changes/archive/2026-12-27-sample"
+                directory.mkdir(parents=True)
+                (directory / ".openspec.yaml").write_text(
+                    self.STAGED_ORIGIN.replace("origin:", key + ":", 1))
+                topic = root / "ideation/staging/topic-r"
+                topic.mkdir(parents=True)
+                (topic / "other.md").write_text("Staging ID: fixture:staging:other\n")
+                self.assertEqual(support.verify(root, "sample"), [])
+                self.assertEqual(proposal_origin.check_change(
+                    "fixture", root, directory, frozenset(), True), [])
+
+    def test_typed_packet_and_origin_keys_refuse_live_and_historical_reads(self):
+        from doc_health import proposal_origin
+        for key, other in (("origin", "x-origin"), ("x-origin", "origin")):
+            for bad in ("!!null origin: ignored\n", "  on: null\n"):
+                with self.subTest(key=key, bad=bad), TemporaryDirectory() as td:
+                    root = Path(td)
+                    origin = self.ORIGIN.replace("origin:", key + ":", 1)
+                    packet = origin + bad if bad.startswith(" ") else bad + origin
+                    directory = self.packet(root, origin=packet)
+                    self.mutate(directory, f"\n{key}:\n", f"\n{other}:\n")
+                    self.assertIn("keys must be strings", " ".join(
+                        support.origin_errors(root, directory, strict=True)))
+                    self.assertTrue(proposal_origin.check_change(
+                        "fixture", root, directory, frozenset(), False))
+                    with self.assertRaises(support.SupportError):
+                        support.origin_retention_errors(root, directory)
+                    self.mutate(directory, bad, "")
+                    with self.assertRaisesRegex(support.OriginRetentionError,
+                                                "origin-retention-read-unavailable"):
+                        support.origin_retention_errors(root, directory)
+
+    def test_retention_includes_flow_and_explicit_key_approval_notes(self):
+        for key in ("origin", "x-origin"):
+            fields = ("{kind: staged, id: 'fixture:staging:topic-r', "
+                      "path: ideation/staging/topic-r}")
+            for text in (
+                    "{schema: spec-driven,\n  " + key + ": " + fields + " # QA only\n}\n",
+                    "{schema: spec-driven,\n  " + key + ": " + fields +
+                    ", # QA only\n  # sibling\n  related: []}\n",
+                    self.ORIGIN.replace("origin:", "? " + key + "\n:", 1)
+                    + "  # QA only\n# sibling\nrelated: []\n",
+                    "? # QA only\n  " + key + "\n: " + fields + "\nrelated: []\n"):
+                with self.subTest(text=text), TemporaryDirectory() as td:
+                    root = Path(td)
+                    directory = self.packet(root, ratified=False)
+                    (directory / ".openspec.yaml").write_text(text)
+                    ratify(directory / "proposal.md")
+                    commit_all(root, "ratify origin with a note")
+                    if "sibling" in text:
+                        self.mutate(directory, "sibling", "other topic")
+                    self.assertEqual(support.origin_retention_errors(root, directory), [])
+                    self.mutate(directory, "QA only", "production")
+                    errors = support.origin_retention_errors(root, directory)
+                    self.assertIn("QA only", "\n".join(errors))
 
     def test_sweep_checks_unbundled_archived_metadata(self):
         with TemporaryDirectory() as td:
@@ -4573,8 +4713,12 @@ class DeclaredFormerIdTests(unittest.TestCase):
             packet = root / "openspec" / "changes" / "a-packet"
             packet.mkdir(parents=True)
             leaf = symlink_loop(packet, ".openspec.yaml")
-            with self.assertRaises(RuntimeError):
-                leaf.resolve(strict=True)  # the fixture really does loop
+            # Python 3.13+ reports a strict symlink loop as OSError(ELOOP).
+            expected = OSError if sys.version_info >= (3, 13) else RuntimeError
+            with self.assertRaises(expected) as loop:
+                leaf.resolve(strict=True)
+            if isinstance(loop.exception, OSError):
+                self.assertEqual(loop.exception.errno, errno.ELOOP)
             self.assertFalse(support.contained_file(root, leaf))
             self.assertFalse(support.contained_dir(root, leaf))
 

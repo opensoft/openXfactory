@@ -27,9 +27,9 @@ Enforces the promoted origin requirements of `document-lifecycle` and
 4. **staged-origin-unresolvable** — a staged origin whose recorded
    provenance does not resolve: the manifest's `source_revision` does not
    contain `origin.path`, or (for an ACTIVE change whose staging folder
-   still exists) no document in the folder carries a `Staging ID:` equal to
-   `origin.id`. A staging folder that disappeared AFTER transition is legal
-   history and reports nothing.
+   still exists) neither the remaining documents nor verified snapshots
+   from a partial move establish the declared ID. A staging folder that
+   disappeared AFTER transition is legal history and reports nothing.
 5. **adhoc-provenance-incomplete** — an `ad_hoc` origin lacking a
    non-empty `reason`; an origin that CLAIMS approval (one of
    `approved_by`/`approved_on` present) with the other half of the pair
@@ -83,7 +83,7 @@ except ImportError:  # pragma: no cover
 from . import CONTESTED, ERROR, WARNING, Finding, Skip, recorded_rel
 from . import corpus
 from .packet_metadata import (
-    STAGED_ID_RE, PacketMetadataError, packet_text, read_packet, staging_header_id,
+    STAGED_ID_RE, PacketMetadataError, packet_text, read_packet, verified_staging_id,
 )
 from .promotion_fidelity import RATIFIED_OR_BEYOND, declared_standing
 
@@ -184,13 +184,15 @@ def _git_path_exists(repo_path: Path, revision: str, rel_path: str) -> bool | No
 
 
 def _staging_header_matches(repo_path: Path, origin_path: str,
-                            origin_id: str) -> bool | None:
+                            change_dir: Path, origin: dict,
+                            manifest: dict | None) -> bool | None:
     """A vanished topic is legal history. A live one needs a unique ID."""
     folder = Path(repo_path) / origin_path
     if not folder.is_dir():
         return None
     try:
-        return staging_header_id(folder) == origin_id
+        return verified_staging_id(
+            repo_path, folder, change_dir, manifest, origin) == origin.get("id")
     except PacketMetadataError:
         return False
 
@@ -417,8 +419,8 @@ def check_change(repo: str, repo_path: Path, change_dir: Path,
                         "folder; correct the manifest or the declaration",
                         resolution=CONTESTED))
             if not archived:
-                linked = _staging_header_matches(repo_path, opath_rel,
-                                                 str(oid))
+                linked = _staging_header_matches(
+                    repo_path, opath_rel, change_dir, origin, manifest)
                 if linked is False:
                     findings.append(Finding(
                         ERROR, FAMILY, repo, rel,
