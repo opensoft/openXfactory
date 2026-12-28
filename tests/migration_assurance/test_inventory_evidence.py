@@ -327,3 +327,25 @@ def test_deferred_group_keeps_its_owner_and_exit_condition(tmp_path, update):
 def test_readme_authorization_in_list_or_prose_blocks_on_edit(tmp_path, entry):
     revised = entry.replace("authorized", "withdrawn")
     assert compare(tmp_path, {"README.md": entry}, {"README.md": revised})["blocks"]
+
+
+@pytest.mark.parametrize("path,body,old,new", [
+    (TASKS, "- [x] Check the gate\n  - Gate evidence ACCEPTED by the operator on 2026-08-26\n"
+            "    See proof.md.\n", "ACCEPTED", "REVOKED"),
+    (TASKS, "- [x] Check the gate\n  - Gate evidence ACCEPTED by the operator on 2026-08-26\n"
+            "    See proof.md.\n", "proof.md", "other.md"),
+    ("README.md", "- [Naming record](docs/naming.md) **amended 2026-09-08**\n",
+     "2026-09-08", "2026-09-09"),
+])
+def test_operator_acceptance_and_index_amendments_are_frozen(tmp_path, path, body, old, new):
+    result = compare(tmp_path, {path: body}, {path: body.replace(old, new)})
+    assert [path, "Ratification or approval evidence changed"] in result["blocks"]
+
+
+@pytest.mark.parametrize("label", ["Owner", "Exit condition"])
+def test_shared_responsibility_cannot_move_across_a_deferred_task(tmp_path, label):
+    a, b = f"**{label}: A.**", f"**{label}: B.**"
+    original = "\n\n".join([a, "- [~] First", "- [~] Second", b, "- [~] Third"])
+    revised = "\n\n".join([a, "- [~] First", b, "- [~] Second", "- [~] Third"])
+    assert not inventory.tasks_preserved(original, revised)
+    assert compare(tmp_path, {TASKS: original}, {TASKS: revised})["blocks"]

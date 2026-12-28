@@ -104,15 +104,14 @@ DECISION = re.compile(
 )
 RULING = re.compile(
     r"\b(?:approved|ratified|ratification|ruled|ruling|owner decision|vetoed|rejected|"
-    r"amended|authori[sz](?:ed|ation)|in[- ]session|verbatim)\b", re.I,
+    r"amended|authori[sz](?:ed|ation)|in[- ]session|verbatim|accepted|revoked|withdrawn)\b", re.I,
 )
 RESPONSIBILITY = re.compile(
     r"\b(?:owner|exit condition)\s*:", re.I,
 )
 LIST_ITEM = re.compile(r"^([ \t]*)(?:[-+*]|\d+[.)])[ \t]+")
 INDEX_DECISION = re.compile(
-    r"\b(?:ratified|approved|ratification|approval|ruled|ruling|owner decision|"
-    r"authori[sz](?:ed|ation)|merged|landed|archived)\b",
+    r"\b(?:approval|merged|landed|archived)\b",
     re.I,
 )
 FENCE = re.compile(r"^ {0,3}(\x60{3,}|~{3,})")
@@ -196,8 +195,10 @@ def tasks_preserved(old, new):
     # A single ownership paragraph can govern a whole group of deferred tasks.
     if any(state == "~" for state, _ in original):
         def responsibilities(text):
+            # Preserve where each shared declaration occurs in the list.
             return [entry for entry in _entries(text)
-                    if RESPONSIBILITY.search("\n".join(entry))]
+                    if RESPONSIBILITY.search("\n".join(entry))
+                    or any((m := TASK.match(line)) and m[1] == "~" for line in entry)]
 
         if responsibilities(old) != responsibilities(new):
             return False
@@ -289,7 +290,7 @@ def approval_records(text: str, path: str = "") -> list[str]:
         if (any(AUTHORITY.match(line.lstrip()) for line in entry)
                 or DECISION.search(body)
                 or (path.endswith("/tasks.md") and RULING.search(body))
-                or (index_item and INDEX_DECISION.search(body))):
+                or (index_item and (RULING.search(body) or INDEX_DECISION.search(body)))):
             records.append(body)
     return records
 
