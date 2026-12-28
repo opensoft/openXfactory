@@ -24,6 +24,8 @@ No downstream completion is implied by closing this upstream change.
 
 ## 3. Release and adoption handoff
 
+**Partly paused on 2026-12-27.** The three pilots (3.2–3.4) continue. Don't land the migration-hold or required-edition rules or start 3.5 and 3.6. See the [pause record](review/pause-2026-12-27.md).
+
 - [ ] 3.1 Verify the provisional profile’s realized commit and file digests on main and its absence from the contract bundle manifest. Record the verified identity. Keep the four released checks and add the fifth from the independently verified profile checkout. A digest change invalidates dependent results.
 - [ ] 3.2 Issue the codeXfactory pilot brief with its full inventory, Portfolio ownership, independent InkRouter receipts, scoped billing, separate browser evidence and closure of its release review findings. Verify the brief requires closure of R1–R10 and disposition of follow-ups, the provider guarantee for each adapter, the adapter retirement hold and rollback on the integrated head.
 - [ ] 3.3 Issue the opsXfactory pilot brief with its full inventory, Python portability, a scoped machine identity for the report API, report isolation, single-owner collection and independent console rollback. Verify it distinguishes public preview, signed-in, local demo and report-mount evidence.
