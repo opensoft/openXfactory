@@ -12,7 +12,7 @@ python3 -B scripts/validate-manifest-digests.py
 ```
 
 Run the explicit parity test after the graph check. It requires the
-Foundry selected by [xMuscle](../../../components/openXmuscle)
+Foundry selected by [xMuscle](../../components/openXmuscle)
 and checks the synthetic inputs, expectations and both pairs of readers.
 All four must reproduce 144 observations across 40 families and 90 variants.
 To install or use the offline evaluator without the reference stack, follow
