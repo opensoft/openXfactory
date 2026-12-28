@@ -87,3 +87,51 @@ def test_completed_gate_preserves_original_candidate_exception(tmp_path, monkeyp
     receipt.pop("shared_completed")
     rh._validation_findings(report, "original", "candidate", receipt)
     assert report["blocks"]
+
+
+def test_original_manifest_rotation_cannot_change_installer_or_gate(candidate, tmp_path,
+                                                                    monkeypatch):
+    """Read the actual selected bytes at every boundary during a temporary replacement."""
+    from types import SimpleNamespace
+
+    source, lock = candidate
+    original = source.read_bytes(), lock.read_bytes()
+    old = rh.pair(source)
+    tree = tmp_path / "tree"
+    (tree / "openspec/specs/one").mkdir(parents=True)
+    (tree / "openspec/specs/one/spec.md").write_text("initial")
+    reads = []
+
+    def invoke(out, argv, cwd, env):
+        if "--pin" in argv:
+            selected = Path(argv[argv.index("--pin") + 1])
+            assert str(selected) == env[rh.SELECTOR]
+            assert selected not in (source, rh.PIN)
+            name = selected.parent.name
+            reads.append((name, out.name))
+            if name == "candidate":
+                edited, count = re.subn(rb"(?m)(, #)\d+$", rb"\g<1>99999", original[0], count=1)
+                assert count == 1
+                try:
+                    source.write_bytes(edited)
+                    lock.write_bytes(b"rotated")
+                    assert selected.read_bytes() == original[0]
+                    assert (selected.parent / lock.name).read_bytes() == original[1]
+                finally:
+                    source.write_bytes(original[0])
+                    lock.write_bytes(original[1])
+            if out.name == "shared":
+                return SimpleNamespace(returncode=0, stdout=rh.completion(cwd, 0).encode())
+            Path(env["GITHUB_PATH"]).write_text(str(tmp_path / name))
+        if "--version" in argv:
+            return SimpleNamespace(returncode=0, stdout=old[out.name]["version"].encode())
+        return SimpleNamespace(returncode=0)
+
+    monkeypatch.setattr(rh, "invoke", invoke)
+    monkeypatch.setattr(rh, "validate", lambda *_: {"exit": 0, "coverage_errors": []})
+    report = {"blocks": [], "review": []}
+    rh.rehearse(tmp_path, tmp_path, tree, tree, source, "fixture", report)
+    assert report["pins"] == old
+    assert not report["blocks"]
+    assert reads == [(name, stage) for name in ("baseline", "candidate")
+                     for stage in (name, "shared", "shared")]

@@ -1,4 +1,5 @@
 """Check coverage and isolation through the raw, shared and archive boundaries."""
+from datetime import date
 import json
 from pathlib import Path
 from types import SimpleNamespace
@@ -171,11 +172,39 @@ def test_post_archive_omission_blocks_even_on_original(run):
 
 
 def test_archive_destination_follows_date_prefix_rule():
-    payload = {"change": "add-dated", "archivedAs": CHANGE}
-    assert rehearsal._archive_folder("add-dated", payload) == CHANGE
-    for name, folder in ((CHANGE, "2026-08-04-" + CHANGE), ("add-dated", "add-dated")):
+    days = date(2026, 8, 3), date(2026, 8, 4)
+    for name, folder in (("add-dated", CHANGE), ("add-dated", "2026-08-03-add-dated"),
+                         (CHANGE, CHANGE)):
+        payload = {"change": name, "archivedAs": folder}
+        assert rehearsal._archive_folder(name, payload, *days) == folder
+    for name, folder in ((CHANGE, "2026-08-04-" + CHANGE), ("add-dated", "add-dated"),
+                         ("add-dated", "2099-99-99-add-dated"),
+                         ("add-dated", "2026-08-05-add-dated")):
         with pytest.raises(ValueError, match="Unverifiable archive destination"):
-            rehearsal._archive_folder(name, {"change": name, "archivedAs": folder})
+            rehearsal._archive_folder(name, {"change": name, "archivedAs": folder}, *days)
+
+
+def test_successful_archive_records_verified_destination(run):
+    rows = run()["archives"][CHANGE]
+    for label in ("original", "revised", "candidate"):
+        assert rows[label]["archived_as"] == CHANGE
+
+
+@pytest.mark.parametrize("when", ["raw", "post"])
+def test_blocking_issue_conflicts_with_success_even_after_archive(run, when):
+    def contradictory(stage, cli, label, rows):
+        if stage == when and cli == "candidate":
+            rows[0]["issues"] = [{"level": "error", "message": "missing requirement"}]
+
+    with pytest.raises(ValueError, match="Contradictory valid result"):
+        run(change_rows=contradictory)
+
+
+def test_warning_does_not_invalidate_success(run):
+    def warn(stage, cli, label, rows):
+        rows[0]["issues"] = [{"level": "WARNING", "message": "notice"}]
+
+    assert not run(change_rows=warn)["blocks"]
 
 
 @pytest.mark.parametrize("key,value", [("items", True), ("failed", False), ("passed", 1.0)])

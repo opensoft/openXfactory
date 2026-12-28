@@ -1,6 +1,7 @@
 """Rehearse a version transition without running scripts from either target tree."""
 from __future__ import annotations
 
+from datetime import date
 import difflib
 import json
 import os
@@ -52,25 +53,36 @@ def _pin_policy(source, name):
         raise ValueError("The shared pin reader disagrees about the selected artifact")
     policy = tuple({k: v for k, v in doc.items() if k not in ARTIFACT_FIELDS}
                    for doc in (manifest, parsed))
-    return manifest, policy, digest(raw)
+    return manifest, policy, raw
 
 
-def _pin_record(source, name):
+def _pin_record(source, name, copy_to=None):
     try:
-        manifest, policy, fingerprint = _pin_policy(source, name)
+        manifest, policy, raw = _pin_policy(source, name)
         leaf = manifest["lockfile"]
         if not isinstance(leaf, str) or not leaf or Path(leaf).name != leaf:
             raise ValueError("The dependency lock must be a sibling of the manifest")
         lock = verifier.controlled_file_bytes(source.parent / leaf)
     except verifier.PinRefusal as exc:
         raise ValueError(f"Invalid {name} pin or lock: {exc}") from exc
-    return policy, {"version": manifest["version"], "manifest": fingerprint,
+    if copy_to is not None:
+        # Install and validate only the bytes examined above. Reopening the
+        # selected path between phases could silently switch policy mid-run.
+        copy_to.parent.mkdir(parents=True, mode=0o700)
+        for path, contents in ((copy_to, raw), (copy_to.parent / leaf, lock)):
+            with path.open("xb") as stream:
+                stream.write(contents)
+            path.chmod(0o400)
+            if path.read_bytes() != contents:
+                raise ValueError(f"Incomplete {name} snapshot")
+    return policy, {"version": manifest["version"], "manifest": digest(raw),
                     "lock": digest(lock), "integrity": manifest["integrity"]}
 
 
-def pair(candidate: Path):
-    baseline_policy, baseline = _pin_record(PIN, "baseline")
-    candidate_policy, revised = _pin_record(candidate, "candidate")
+def pair(candidate: Path, copies=None):
+    copies = copies or {}
+    baseline_policy, baseline = _pin_record(PIN, "baseline", copies.get("baseline"))
+    candidate_policy, revised = _pin_record(candidate, "candidate", copies.get("candidate"))
     if candidate_policy != baseline_policy or baseline["version"] == revised["version"]:
         raise ValueError("Use a distinct candidate with unchanged governance policy")
     return {"baseline": baseline, "candidate": revised}
@@ -90,12 +102,10 @@ def invoke(directory, command, cwd, env):
 
 def install(out, temp, name, source, pin):
     env = dict(os.environ, OPENSPEC_TELEMETRY="0", NO_COLOR="1")
-    env.pop(SELECTOR, None)
     path = temp / f"{name}.bin"
     env["GITHUB_PATH"] = str(path)
-    if name == "candidate":
-        # Require the independently selected operator manifest, never a target file.
-        env[SELECTOR] = str(source)
+    # Bind both selectors to the same private manifest, including the baseline.
+    env[SELECTOR] = str(source)
     result = invoke(out / "install" / name, [
         sys.executable, ROOT / "scripts/install-pinned-openspec-cli.py", "--pin", source,
     ], ROOT, env)
@@ -125,6 +135,11 @@ def _item_result(item, out):
     if (kind not in ("change", "spec") or not isinstance(name, str)
             or not name.strip() or not isinstance(valid, bool)):
         raise ValueError(f"Invalid validation item in {out}")
+    issues = item.get("issues", [])
+    if not isinstance(issues, list) or not all(isinstance(issue, dict) for issue in issues):
+        raise ValueError(f"Malformed validation issues for {kind}/{name} in {out}")
+    if valid and any(row["blocking"] for row in verifier.collect_findings([item], "strict")):
+        raise ValueError(f"Contradictory valid result with blocking issue for {kind}/{name} in {out}")
     return kind, name, valid
 
 
@@ -199,12 +214,13 @@ def _split_hashes(hashes, packet):
     return unrelated, contents, executable
 
 
-def _archive_folder(name, payload):
-    # Match proposal-support.archive_directory_name: already dated IDs keep their date.
-    prefix = r"\d{4}-\d{2}-\d{2}-"
-    pattern = re.escape(name) if re.match(prefix, name) else prefix + re.escape(name)
+def _archive_folder(name, payload, started, finished):
+    # Dated IDs retain their original name. For a bare CLI invocation that
+    # crosses local midnight, either observed day is a valid destination.
+    expected = {name} if re.match(r"\d{4}-\d{2}-\d{2}-", name) else {
+        f"{day.isoformat()}-{name}" for day in (started, finished)}
     folder = payload["archivedAs"]
-    if payload["change"] != name or not re.fullmatch(pattern, folder):
+    if payload["change"] != name or folder not in expected:
         raise ValueError(f"Unverifiable archive destination for {name}")
     return folder
 
@@ -217,12 +233,15 @@ def archive(out, tree, name, cli, env, initial=None):
         root = Path(work)
         shutil.copytree(tree / "openspec", root / "openspec")
         current = root / "openspec/changes" / name
+        started = date.today()
         result = invoke(out / "archive", [cli, "archive", name, "--yes", "--json"], root, env)
+        finished = date.today()
         receipt = {"exit": result.returncode}
         if result.returncode:
             return receipt, {}
         payload = json.loads(result.stdout, object_pairs_hook=unique)["archive"]
-        folder = _archive_folder(name, payload)
+        folder = _archive_folder(name, payload, started, finished)
+        receipt["archived_as"] = folder
         moved = root / "openspec/changes/archive" / folder
         collision = tree / "openspec/changes/archive" / folder
         if current.exists() or not moved.is_dir() or collision.exists():
@@ -363,11 +382,13 @@ def _validation_findings(report, label, name, receipt):
 
 
 def rehearse(out, temp, left, right, candidate, identity, report):
-    pins = report["pins"] = pair(candidate)
+    sources = {name: temp / "pins" / name / "manifest.yaml"
+               for name in ("baseline", "candidate")}
+    pins = report["pins"] = pair(candidate, sources)
     snapshots = {tree: _hashes(tree) for tree in (left, right)}
     tools = {}
     report["validation"] = {}
-    for name, source in (("baseline", PIN), ("candidate", candidate)):
+    for name, source in sources.items():
         tools[name] = install(out, temp, name, source, pins[name])
         for label, tree in (("original", left), ("revised", right)):
             location = out / "validation" / label / name

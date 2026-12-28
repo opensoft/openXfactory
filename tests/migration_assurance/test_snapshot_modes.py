@@ -1,5 +1,6 @@
 """Exercise committed README evidence and executable modes in disposable trees."""
 
+from datetime import date
 import json
 from pathlib import Path
 from types import SimpleNamespace
@@ -83,7 +84,7 @@ def test_validation_copies_preserve_and_detect_mode_changes(snapshot, tmp_path, 
 ])
 def test_archive_chmod_without_byte_changes(snapshot, tmp_path, monkeypatch, stage, field):
     _, tree = snapshot("source", INDEX)
-    folder = "2026-11-20-" + NAME
+    folder = date.today().isoformat() + "-" + NAME
 
     def invoke(out, argv, root, env):
         moved = root / "openspec/changes/archive" / folder

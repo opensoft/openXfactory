@@ -190,6 +190,7 @@ def test_readme_index_changed_authority_blocks_and_includes_both_sides(tmp_path,
 
 @pytest.mark.parametrize("revised", [
     INDEX.replace("Instructions here.", "Revised instructions."),
+    INDEX.replace("Instructions here.", "Installation requires approval."),
     INDEX.replace("- [Independent", "- [New](new/proposal.md) — draft.\n\n- [Independent"),
 ])
 def test_readme_prose_and_new_drafts_are_reviewable(tmp_path, revised):
@@ -218,8 +219,84 @@ def test_fenced_lifecycle_authority_cannot_be_overridden_by_visible_draft(tmp_pa
     "openspec/specs/.hidden/spec.md", "openspec/specs/area/.hidden/child/spec.md",
     PACKET + "specs/.hidden/spec.md", PACKET + "specs/area/.hidden/spec.md",
     "openspec/changes/.hidden/specs/access/spec.md",
+    "openspec/specs/spec.md", PACKET + "specs/spec.md",
 ])
 def test_excluded_trace_blocks_despite_visible_sibling(tmp_path, path):
     report = compare(tmp_path, {DELTA: BODY, path: BODY}, {})
     assert [r["status"] for r in report["trace"] if r["path"] == path] == ["unchanged"] * 2
     assert any(p == path and "coverage" in msg for p, msg in report["blocks"])
+
+
+@pytest.mark.parametrize("record, field", [
+    ("- [x] 1.1 **RATIFICATION by Owner**\n"
+     "      verbatim D10 A, D13 A, ratify #645, at head\n"
+     "      22afb198049652ab30afd74eee62ce3c308da930\n"
+     "      review/ratification-2026-09-04.md\n", "22afb198"),
+    ("- [x] 1.1 Owner answers the open questions.\n"
+     "      **RULED: Owner, verbatim accept all A**\n"
+     "      review/ratification-2026-09-13.md\n", "RULED: Owner"),
+    ("- [x] 7.1 Decisions completed\n"
+     "      OD-2 VETOED, OD-4 APPROVED as authored\n", "APPROVED"),
+    ("- [x] 5.1 Ratify or refuse.\n\n"
+     "  Owner ratified it in session at 2026-09-07T12:32:44Z\n", "ratified it"),
+    ("- [x] 2.1 Record the decision\n"
+     "  - Owner: Reviewer\n  - Evidence: review/ratification.md\n", "Reviewer"),
+    ("The owner chose option A\n"
+     "in the [owner decision](review/decision.md).\n", "option A"),
+])
+def test_wrapped_task_rulings_keep_the_whole_entry(tmp_path, record, field):
+    old = record + "\n- [ ] separate task\n"
+    new = old.replace(field, "reversed")
+    assert inventory.tasks(old) == inventory.tasks(new)
+    report = compare(tmp_path, {TASKS: old}, {TASKS: new})
+    assert report["blocks"] == [[TASKS, "Ratification or approval evidence changed"]]
+
+
+def test_unrelated_paragraph_after_a_ruled_task_is_reviewable(tmp_path):
+    old = "- [x] 1.1 Recorded\n  OD-4 APPROVED\n\nSeparate note\n"
+    report = compare(tmp_path, {TASKS: old}, {TASKS: old.replace("note", "example")})
+    assert report["review"] and not report["blocks"]
+
+
+@pytest.mark.parametrize("section", ["Documentation", "OpenSpec Records", "Overview"])
+def test_index_decisions_bind_the_proposal_in_every_section(tmp_path, section):
+    old = (f"## {section}\n\n- [Omnigate Rings](rings/proposal.md)\n"
+           "  · [Design](rings/design.md)\n"
+           "  · [Ratification at 911804c8a](rings/review/ratification.md)\n"
+           "  · [Approved inputs](rings/review/packet.sha256)\n")
+    revised = old.replace("rings/proposal.md", "other/proposal.md")
+    report = compare(tmp_path, {"README.md": old}, {"README.md": revised})
+    assert report["blocks"] == [["README.md", "Ratification or approval evidence changed"]]
+
+
+def test_new_draft_beside_a_documentation_ruling_is_reviewable(tmp_path):
+    old = INDEX.replace("OpenSpec Records", "Documentation")
+    revised = old.replace("- [Independent", "- [New](new/proposal.md) — draft.\n- [Independent")
+    result = compare(tmp_path, {"README.md": old}, {"README.md": revised})
+    assert result["review"] and not result["blocks"]
+
+
+DEFERRED = "- [~] F2 Each domain's own pack\n  Owner: each domain.\n"
+
+
+@pytest.mark.parametrize("replacement", [
+    "", DEFERRED.replace("[~]", "[x]"), DEFERRED.replace("[~]", "[ ]"),
+    DEFERRED.replace("each domain.", "someone else."),
+])
+def test_deferred_task_and_owner_are_preserved_in_a_mixed_list(tmp_path, replacement):
+    old = "- [x] done\n- [ ] later\n" + DEFERRED + "- [~] F3 separate\n"
+    report = compare(tmp_path, {TASKS: old}, {TASKS: old.replace(DEFERRED, replacement)})
+    assert report["blocks"] == [[TASKS, "Unverifiable tasks or changed task identity or state"]]
+
+
+def test_deferred_only_list_allows_unrelated_prose_changes(tmp_path):
+    old = DEFERRED + "\nSeparate note.\n"
+    result = compare(tmp_path, {TASKS: old}, {TASKS: old.replace("note", "example")})
+    assert result["review"] and not result["blocks"]
+
+
+@pytest.mark.parametrize("prior_tasks", ["- [ ] existing\n", "Approved by: Reviewer\n- [x] done\n"])
+def test_existing_metadata_cannot_gain_draft_status_from_the_projection(tmp_path, prior_tasks):
+    result = compare(tmp_path, {META: ORIGIN, TASKS: prior_tasks}, {PROPOSAL: DRAFT, META: EXT})
+    assert [META, "Approval-bound or unclassified metadata changed"] in result["blocks"]
+    assert [PROPOSAL, "Existing decision or unverified new approval"] in result["blocks"]

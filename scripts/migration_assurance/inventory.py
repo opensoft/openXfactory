@@ -85,7 +85,7 @@ def snapshot(repo: Path, ref: str, dest: Path) -> dict:
     return result
 
 
-SPEC = re.compile(r"openspec/(?:changes/[^/]+/)?specs/.+/spec\.md$")
+SPEC = re.compile(r"openspec/(?:changes/[^/]+/)?specs/(?:(?P<capability>.+)/)?spec\.md$")
 PACKET = re.compile(r"openspec/changes/([^/]+)/(.+)$")
 HEADER = re.compile(r"^(### Requirement|#### Scenario):\s*(.+?)\s*$")
 OPERATION = re.compile(r"^##\s+(ADDED|MODIFIED|REMOVED|RENAMED)\s+Requirements\s*$", re.I)
@@ -102,12 +102,16 @@ DECISION = re.compile(
     r"(?:\*\*|__)(?:ratified|approved)\b|\bby direct ruling\b|"
     r"\b(?:ratified|approved)\s+(?:by\b|on\b|\d{4}-)", re.I,
 )
+RULING = re.compile(
+    r"\b(?:approved|ratified|ratification|ruled|ruling|owner decision|vetoed|rejected)\b", re.I,
+)
+LIST_ITEM = re.compile(r"^([ \t]*)(?:[-+*]|\d+[.)])[ \t]+")
 INDEX_DECISION = re.compile(
-    r"\b(?:ratified|approved|ratification|approval|ruling|owner decision|merged|landed|archived)\b",
+    r"\b(?:ratified|approved|ratification|approval|ruled|ruling|owner decision|merged|landed|archived)\b",
     re.I,
 )
 FENCE = re.compile(r"^ {0,3}(\x60{3,}|~{3,})")
-TASK = re.compile(r"^\s*[-*+]\s+\[([ xX])\](.*)$")
+TASK = re.compile(r"^\s*[-*+]\s+\[([ xX~])\](.*)$")
 SIGNALS = re.compile(
     r"\b(?:SHALL(?: NOT)?|MUST(?: NOT)?|SHOULD(?: NOT)?|MAY(?: NOT)?|"
     r"never|only|unless|without|all|each|every|any|human|independent|"
@@ -169,8 +173,15 @@ def sections(text: str) -> dict:
 
 def tasks(text):
     # A bare "- [ ]" still holds the governed archive wrapper.
-    return [(match[1].lower(), match[2].strip()) for _, line in visible_lines(text)
-            if (match := TASK.match(line))]
+    # Deferred obligations also record the responsible owner on later lines.
+    rows = []
+    for entry in _entries(text):
+        deferred = "\n".join(entry)
+        for line in entry:
+            if match := TASK.match(line):
+                label = deferred if match[1] == "~" else match[2].strip()
+                rows.append((match[1].lower(), label))
+    return rows
 
 
 def tasks_preserved(old, new):
@@ -223,46 +234,60 @@ def trace(path, old, new, report):
             report["review"].append([path, reason])
 
 
-def approval_records(text: str) -> list[str]:
-    """Keep citation paragraphs, including wrapped reviewer, date and evidence lines."""
-    records = []
-    continuation = 0
+def _entries(text):
+    """Group visible prose and list items before looking for a decision.
+
+    A ruling may follow the approved head or owner, or occur in an indented
+    paragraph or sublist. Keep those lines with their parent item.
+    """
+    entry = []
+    indent = None
+    previous = 0
     for number, line in visible_lines(text):
-        if AUTHORITY.match(line.lstrip()) or DECISION.search(line) or (
-                number == continuation and line.strip()
-                and not line.startswith(("#", "---", "- ", "* ", "+ "))
-                and not TASK.match(line)):
-            records.append(line)
-            continuation = number + 1
-    return records
+        if not line.strip():
+            continue
+        marker = LIST_ITEM.match(line)
+        nested = indent is not None and len(line) - len(line.lstrip()) > indent
+        if entry and not nested and (marker or number > previous + 1
+                                     or re.match(r"^(?:#{1,6}\s|---\s*$)", line)):
+            yield entry
+            entry = []
+            indent = None
+        if not entry and marker:
+            indent = len(marker[1])
+        entry.append(line)
+        previous = number
+    if entry:
+        yield entry
 
 
-def _index_records(text):
-    """Keep whole authority entries, including the proposal link before the ruling."""
+def approval_records(text: str, path: str = "") -> list[str]:
+    """Keep entire decision-bearing items, wherever the index links them."""
     records = []
     in_index = False
-    for _, line in visible_lines(text):
-        if re.match(r"^#{1,2}\s", line):
-            in_index = line.strip().casefold() == "## openspec records"
-            continue
-        if in_index:
-            if not line.strip() or re.match(r"^[-+*]\s", line) or not records:
-                records.append([])
-            if line.strip():
-                records[-1].append(line)
-    entries = ("\n".join(lines) for lines in records)
-    return [entry for entry in entries if INDEX_DECISION.search(entry)]
+    for entry in _entries(text):
+        body = "\n".join(entry)
+        if re.match(r"^#{1,2}\s", entry[0]):
+            in_index = entry[0].strip().casefold() == "## openspec records"
+        # Linked records occur in other README sections as well. Do not turn
+        # unrelated installation prose about approvals into frozen evidence.
+        index_item = path == "README.md" and (in_index or LIST_ITEM.match(entry[0]))
+        if (any(AUTHORITY.match(line.lstrip()) for line in entry)
+                or DECISION.search(body)
+                or (path.endswith("/tasks.md") and RULING.search(body))
+                or (index_item and INDEX_DECISION.search(body))):
+            records.append(body)
+    return records
 
 
 def _evidence(text, path, *, added=False):
     # The lifecycle reader examines the *raw* window, even inside fences.
     headers = [line for line, _ in split_keepends(text)[:STATUS_SCAN_LINES]
                if line.startswith(("Ratified:", "Ratified by:"))]
-    index = _index_records(text) if path == "README.md" else []
     status = parse_status(text)
     if added and (status or "").casefold() == "draft":
         status = None
-    return status, headers, approval_records(text), index
+    return status, headers, approval_records(text, path)
 
 
 def draft(text: str) -> bool:
@@ -271,7 +296,7 @@ def draft(text: str) -> bool:
                 if line.casefold().startswith("status:")]
     if len(statuses) != 1 or statuses[0][0] > STATUS_SCAN_LINES:
         return False
-    status, citations, records, _ = _evidence(text, "proposal.md")
+    status, citations, records = _evidence(text, "proposal.md")
     return (status == parse_status(statuses[0][1]) and (status or "").casefold() == "draft"
             and not citations and not records)
 
@@ -315,7 +340,10 @@ def compare(before, after, left: Path, right: Path):
     for path in sorted(a.keys() | b.keys()):
         packet = PACKET.fullmatch(path)
         history = path.startswith("openspec/changes/archive/")
-        spec = SPEC.fullmatch(path) and not history
+        spec = None if history else SPEC.fullmatch(path)
+        if spec and not spec["capability"]:
+            # Both CLIs ignore a loose spec.md directly under specs/.
+            report["blocks"].append([path, "Missing capability directory for CLI validation coverage"])
         if spec and any(part.startswith(".") for part in PurePosixPath(path).parts):
             # --all emits one receipt for the whole change. A visible sibling
             # can pass even when discovery skips this delta entirely.
@@ -350,13 +378,15 @@ def compare(before, after, left: Path, right: Path):
         if not packet:
             continue
         proposal = PurePosixPath("openspec", "changes", packet[1], "proposal.md")
-        base = left if str(proposal) in a else right
-        editable = (base/proposal).is_file() and draft((base/proposal).read_text())
+        # Only a wholly new packet may establish draft status in the revised tree.
+        new_packet = not (left / proposal.parent).exists()
+        base = right if new_packet else left
+        editable = (base / proposal).is_file() and draft((base / proposal).read_text())
         if not editable:
             report["review"].append([path, "Existing authority or status needs independent review"])
         if packet[2] == ".openspec.yaml":
             metadata(path, old if path in a else None, new, editable, report,
-                     new_packet=not (left / proposal.parent).exists())
+                     new_packet=new_packet)
         elif packet[2] == "tasks.md":
             if path in a and not tasks_preserved(old, new):
                 report["blocks"].append([path, "Unverifiable tasks or changed task identity or state"])
