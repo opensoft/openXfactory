@@ -73,6 +73,123 @@ def read_packet(text: str) -> dict:
     return packet
 
 
+# THE CHANGE-ID GRAMMAR, SPELLED ONCE. Both the path-traversal guard below and
+# `ratifying_commit`'s own argument check carried this pattern inline, and
+# `former_id_problems` needed a third copy to say what a declared former
+# identity may name. Three copies of the rule that decides how this estate
+# ADDRESSES a packet is the defect `add-declared-former-id` is about, in
+# miniature, so the pattern is named here and the copies are gone.
+CHANGE_ID_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*")
+
+# THE ONE SEGMENT UNDER `openspec/changes/` THAT IS NOT A PACKET. It matches
+# `CHANGE_ID_RE` like any other slug, so the grammar alone never rules it out
+# and every reader that resolves an id has to rule it out by name. Hoisted
+# here beside the pattern for the reason the pattern itself was hoisted: the
+# declaration and the walk that consumes it cannot be allowed to disagree
+# about what a change id is.
+RESERVED_CHANGE_ID = "archive"
+
+
+FORMER_IDS_KEY = "former_ids"
+
+
+def former_id_problems(change: str, packet: dict | None) -> list[str]:
+    """The shape refusals over a packet's `former_ids:` — empty when the
+    declaration is well formed, and empty when there is none.
+
+    Seven refusals, each named in `release-realization` § "A moved packet
+    declares the identity it was ratified under" or in this packet's own
+    tasks:
+
+    * the key declared INSIDE `origin:` rather than beside it — the position
+      is normative, for the freeze reason the section header states;
+    * a scalar (or a mapping) where a SEQUENCE is required;
+    * an entry that is not a change id by the grammar `ratifying_commit`
+      enforces;
+    * an entry naming `RESERVED_CHANGE_ID` — the `archive` segment is not a
+      packet, and the grammar cannot refuse it because it is a lawful slug;
+    * an entry equal to the packet's OWN id — a packet cannot be the move of
+      itself, and the archive relocation, which preserves the id, is the one
+      move that is never declared;
+    * a duplicate entry — an identity is declared once;
+    * (reported by `append_only_problems`, not here) a list that rewrites what
+      an earlier commit established.
+
+    WHAT IS DELIBERATELY NOT REFUSED HERE. An entry naming an id that does not
+    resolve anywhere in this corpus is NOT a shape defect: the whole point of
+    a former identity is that the id it names no longer stands as a directory.
+    Whether the commit that ADDED the entry was entitled to add it is the
+    landing validator's question and needs a commit range, which this reader
+    does not have.
+    """
+    problems: list[str] = []
+    if not isinstance(packet, dict):
+        return problems
+    origin = packet.get("origin")
+    if isinstance(origin, dict) and FORMER_IDS_KEY in origin:
+        problems.append(
+            f"{change}: `{FORMER_IDS_KEY}:` is declared INSIDE `origin:`. It "
+            f"is a TOP-LEVEL SIBLING of `origin:` and never a member of it — "
+            f"the origin declaration is frozen at ratification, so a member "
+            f"would make every lawful move a mutation of a frozen "
+            f"declaration and would need a disposition for each one")
+    if FORMER_IDS_KEY not in packet:
+        return problems
+    declared = packet[FORMER_IDS_KEY]
+    if not isinstance(declared, list):
+        problems.append(
+            f"{change}: `{FORMER_IDS_KEY}:` is {type(declared).__name__} "
+            f"({declared!r}), and a SEQUENCE of change ids is required — a "
+            f"packet may move more than once, so the declaration is a list "
+            f"ordered oldest first even when it carries one entry")
+        return problems
+    seen: dict[str, str] = {}
+    for index, entry in enumerate(declared):
+        where = f"`{FORMER_IDS_KEY}[{index}]`"
+        if not isinstance(entry, str) or not entry.strip():
+            problems.append(
+                f"{change}: {where} is {entry!r}, and an entry names a "
+                f"CHANGE ID — a non-empty string matching "
+                f"`{CHANGE_ID_RE.pattern}`")
+            continue
+        if not CHANGE_ID_RE.fullmatch(entry):
+            problems.append(
+                f"{change}: {where} names {entry!r}, which is not a change "
+                f"id by the grammar this estate resolves a packet with "
+                f"(`{CHANGE_ID_RE.pattern}`). An entry names an ID and never "
+                f"a PATH: the path is derived from the id, at a ref as well "
+                f"as in the working tree")
+            continue
+        if entry == RESERVED_CHANGE_ID:
+            problems.append(
+                f"{change}: {where} names {entry!r}, which is the RESERVED "
+                f"segment `openspec/changes/{RESERVED_CHANGE_ID}/` and never "
+                f"a packet. It matches the id grammar like any other slug, so "
+                f"the pattern above cannot refuse it and this arm must — "
+                f"`active_change_dir` already reserves it by name, and no "
+                f"resolution of an identity to a path can return anything "
+                f"for it, so the entry would stand as a declared lineage "
+                f"that every reader answers with silence")
+            continue
+        if entry == change:
+            problems.append(
+                f"{change}: {where} names the packet's OWN id, which is a "
+                f"claim to have been moved from itself. The archive "
+                f"relocation to "
+                f"`openspec/changes/archive/<YYYY-MM-DD>-{change}/` PRESERVES "
+                f"the id and is never a declared move")
+            continue
+        if entry in seen:
+            problems.append(
+                f"{change}: {where} repeats {entry!r}, already declared at "
+                f"{seen[entry]} — an identity is declared ONCE, and a list "
+                f"that names one twice cannot say how many times the packet "
+                f"moved")
+            continue
+        seen[entry] = where
+    return problems
+
+
 STAGED_ID_RE = re.compile(r"^[A-Za-z0-9_.-]+:staging:[a-z0-9][a-z0-9-]*$")
 _STAGING_HEADER = "Staging ID:"
 _FRAGMENT = re.compile(r"(.+?)[ \t]+\(fragment [1-9][0-9]*\)")
@@ -131,18 +248,37 @@ def _checked_members(archive: tarfile.TarFile, files) -> dict[str, bytes]:
     return members
 
 
-def _packaged_transition(change_dir: Path, outer: dict) -> tuple[dict, dict[str, bytes]]:
+def _verify_package_lineage(change: str, packet: dict | None, inner: dict, outer: dict):
+    """Transition can precede a rename, and packaging can precede another."""
+    problems = former_id_problems(change, packet)
+    if problems:
+        raise PacketMetadataError("; ".join(problems))
+    # Former IDs are ordered oldest first. Both recorded names must belong
+    # to this packet, and packaging cannot be earlier than transition.
+    lineage = [*(packet or {}).get(FORMER_IDS_KEY, []), change]
+    try:
+        transitioned = lineage.index(inner.get("change_id"))
+        packaged = lineage.index(outer.get("change_id"))
+    except ValueError as exc:
+        raise PacketMetadataError("support change_id outside declared lineage") from exc
+    if transitioned > packaged:
+        raise PacketMetadataError("support change_id precedes the transition")
+
+
+def _packaged_transition(change_dir: Path, outer: dict, packet: dict | None
+                         ) -> tuple[dict, dict[str, bytes]]:
     """Verify the public inventory and bind the bundled transition to its receipt."""
     members = verified_bundle_members(change_dir, outer)
     try:
         inner = json.loads(members["manifest.yaml"].decode("utf-8"))
     except (KeyError, ValueError, RecursionError) as exc:
         raise PacketMetadataError("missing or invalid packaged transition manifest") from exc
-    fields = ("format_version", "change_id", "origin", "origin_path",
+    fields = ("format_version", "origin", "origin_path",
               "source_revision", "transitioned_at", "notebook_workspace")
     if (not isinstance(inner, dict) or inner.get("format_version") != 1
             or any(inner.get(key) != outer.get(key) for key in fields)):
         raise PacketMetadataError("packaged transition manifest disagrees with receipt")
+    _verify_package_lineage(change_dir.name, packet, inner, outer)
     return inner, members
 
 
@@ -208,14 +344,14 @@ def has_packaged_support(change_dir: Path) -> bool:
 
 
 def verified_staging_id(folder: Path, change_dir: Path, manifest: dict | None,
-                        origin: dict) -> str | None:
+                        origin: dict, *, packet: dict | None = None) -> str | None:
     """Replay a partial move from verified evidence, independent of checkout name."""
     members = None
     if has_packaged_support(change_dir):
         if (not manifest or (change_dir / "supporting-docs").exists()
                 or (change_dir / "supporting-docs.manifest.yaml").is_symlink()):
             raise PacketMetadataError("Missing or ambiguous packaged transition manifest")
-        manifest, members = _packaged_transition(change_dir, manifest)
+        manifest, members = _packaged_transition(change_dir, manifest, packet)
     moved = _partial_staging_docs(change_dir, manifest, origin, members)
     first = next(moved, None)
     if first is None:

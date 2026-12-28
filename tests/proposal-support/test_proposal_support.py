@@ -670,7 +670,7 @@ class ProposalSupportTests(unittest.TestCase):
 
     def assert_staging_checks(self, root, directory, accepted):
         from doc_health import proposal_origin
-        for errors in (support.verify(root, "change-a"),
+        for errors in (support.verify(root, directory.name),
                        support.origin_errors(root, directory, strict=True),
                        proposal_origin.check_change(
                            "fixture", root, directory, frozenset(), False)):
@@ -749,6 +749,44 @@ class ProposalSupportTests(unittest.TestCase):
                 # a damaged package from the archive retry.
                 topic.rename(topic.with_name("moved"))
                 self.assert_staging_checks(root, directory, False)
+
+    def test_packaged_support_can_span_only_declared_forward_moves(self):
+        for key in ("origin", "x-origin"):
+            for selected in ([], ["one.md"]):
+                with self.subTest(key=key, selected=selected), TemporaryDirectory() as td:
+                    root = Path(td)
+                    self.fixture(root)
+                    directory = root / "openspec/changes/change-a"
+                    (directory.parent / "archive").mkdir()
+                    topic = root / "ideation/staging/topic-a"
+                    (topic / "one.md").write_text(
+                        "Status: staged\nStaging ID: fixture:staging:topic-a\n")
+                    support.transition(root, "change-a", "ideation/staging/topic-a",
+                                       selected, None, "2026-07-09", False, True)
+                    directory = directory.rename(directory.with_name("change-b"))
+                    metadata = directory / ".openspec.yaml"
+                    base = metadata.read_text().replace("origin:", key + ":", 1)
+                    metadata.write_text(base + "former_ids: [change-a]\n")
+                    self.assert_staging_checks(root, directory, True)
+                    receipt = support.package(root, "change-b", "2026-07-10", False, False, True)
+                    self.assertEqual(receipt["change_id"], "change-b")
+                    self.assert_staging_checks(root, directory, True)
+
+                    # The embedded change-a must itself be an authorized ID.
+                    for former in ("[unknown]", "change-a", "[change-a, change-a]"):
+                        metadata.write_text(base + f"former_ids: {former}\n")
+                        self.assert_staging_checks(root, directory, False)
+                    directory = directory.rename(directory.with_name("change-c"))
+                    metadata = directory / ".openspec.yaml"
+                    metadata.write_text(base + "former_ids: [change-a, change-b]\n")
+                    self.assert_staging_checks(root, directory, True)
+                    metadata.write_text(base + "former_ids: [change-b, change-a]\n")
+                    self.assert_staging_checks(root, directory, False)
+                    metadata.write_text(base + "former_ids: [change-a, change-b]\n")
+                    receipt["change_id"] = "unrelated"
+                    (directory / "supporting-docs.manifest.yaml").write_text(
+                        json.dumps(receipt))
+                    self.assert_staging_checks(root, directory, False)
 
     def test_partial_move_records_headerless_derivation_independent_of_checkout(self):
         with TemporaryDirectory() as td:
@@ -977,13 +1015,17 @@ class ProposalSupportTests(unittest.TestCase):
             # weaker than the property under test.
             archive_date = support.utc_today()
             if prepackaged:
-                support.package(root, "change-a", archive_date, False, False, True)
-                self.assertEqual(support.verify(root, "change-a"), [])
+                change = change.rename(change.with_name("change-b"))
+                with (change / ".openspec.yaml").open("a") as stream:
+                    stream.write("\nformer_ids: [change-a]\n")
+                commit_all(root, "declare the move before packaging")
+                support.package(root, change.name, archive_date, False, False, True)
+                self.assertEqual(support.verify(root, change.name), [])
             support.archive_change(
-                root, "change-a", archive_date, False, True
+                root, change.name, archive_date, False, True
             )
             archived = list((root / "openspec/changes/archive").glob(
-                "????-??-??-change-a"
+                f"????-??-??-{change.name}"
             ))
             self.assertEqual(len(archived), 1)
             self.assertTrue((archived[0] / "supporting-docs.tar.gz").is_file())

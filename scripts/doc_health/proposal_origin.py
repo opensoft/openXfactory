@@ -185,7 +185,7 @@ def _git_path_exists(repo_path: Path, revision: str, rel_path: str) -> bool | No
 
 
 def _staging_header_matches(repo_path: Path, origin_path: str,
-                            change_dir: Path, origin: dict,
+                            change_dir: Path, packet: dict,
                             manifest: dict | None) -> bool | None:
     """A vanished topic is legal history. A live one needs a unique ID."""
     folder = Path(repo_path) / origin_path
@@ -193,7 +193,8 @@ def _staging_header_matches(repo_path: Path, origin_path: str,
     if not live and not has_packaged_support(change_dir):
         return None
     try:
-        header = verified_staging_id(folder, change_dir, manifest, origin)
+        origin = packet["origin"]
+        header = verified_staging_id(folder, change_dir, manifest, origin, packet=packet)
         return header == origin.get("id") if live else None
     except PacketMetadataError:
         return False
@@ -422,7 +423,7 @@ def check_change(repo: str, repo_path: Path, change_dir: Path,
                         resolution=CONTESTED))
             if not archived:
                 linked = _staging_header_matches(
-                    repo_path, opath_rel, change_dir, origin, manifest)
+                    repo_path, opath_rel, change_dir, meta, manifest)
                 if linked is False:
                     findings.append(Finding(
                         ERROR, FAMILY, repo, rel,

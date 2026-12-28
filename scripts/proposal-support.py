@@ -41,6 +41,7 @@ if _SCRIPTS_DIR not in sys.path:
     sys.path.insert(0, _SCRIPTS_DIR)
 from doc_health.pin_sentinels import is_declared_sentinel  # noqa: E402
 from doc_health.packet_metadata import (  # noqa: E402
+    CHANGE_ID_RE, FORMER_IDS_KEY, RESERVED_CHANGE_ID, former_id_problems,
     STAGED_ID_RE, PacketMetadataError, PacketShapeError, packet_text, read_packet,
     has_packaged_support, staging_header_id, verified_bundle_members, verified_staging_id,
 )
@@ -278,23 +279,6 @@ def git_blob_sha256(root: Path, revision: str, source_path: str) -> str | None:
     return sha256_bytes(result.stdout) if result.returncode == 0 else None
 
 
-# THE CHANGE-ID GRAMMAR, SPELLED ONCE. Both the path-traversal guard below and
-# `ratifying_commit`'s own argument check carried this pattern inline, and
-# `former_id_problems` needed a third copy to say what a declared former
-# identity may name. Three copies of the rule that decides how this estate
-# ADDRESSES a packet is the defect `add-declared-former-id` is about, in
-# miniature, so the pattern is named here and the copies are gone.
-CHANGE_ID_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*")
-
-# THE ONE SEGMENT UNDER `openspec/changes/` THAT IS NOT A PACKET. It matches
-# `CHANGE_ID_RE` like any other slug, so the grammar alone never rules it out
-# and every reader that resolves an id has to rule it out by name. Hoisted
-# here beside the pattern for the reason the pattern itself was hoisted: the
-# declaration and the walk that consumes it cannot be allowed to disagree
-# about what a change id is.
-RESERVED_CHANGE_ID = "archive"
-
-
 def contained_dir(root: Path, path: Path) -> bool:
     """Is `path` a DIRECTORY THIS REPOSITORY ACTUALLY CONTAINS?
 
@@ -493,7 +477,8 @@ def origin_errors(root: Path, directory: Path, *, strict: bool,
                     path = support_manifest(directory)
                     if manifest is None and path is not None:
                         manifest = load_manifest(path)
-                    header = verified_staging_id(topic, directory, manifest, origin)
+                    header = verified_staging_id(
+                        topic, directory, manifest, origin, packet=packet)
                 except (PacketMetadataError, SupportError, UnicodeError) as exc:
                     errors.append(f"{name}: {opath!r}: {exc}")
                 else:
@@ -591,17 +576,10 @@ def origin_errors(root: Path, directory: Path, *, strict: bool,
 # entitled to add the entry it added — binding a newly added entry to the move
 # that commit performs, and refusing an undeclared arrival, are the landing
 # validator's, which reads a commit range this module never sees. What lives
-# here is the DECLARATION and its reader: the grammar, the shape refusals, the
-# append-only comparison, and the corpus ownership sweep — everything that can
+# here is the declaration reader (sharing the grammar and shape refusals with
+# document health), the append-only comparison and the corpus ownership sweep — everything that can
 # be answered from a packet and from the corpus around it.
 # --------------------------------------------------------------------------
-
-# A former-id entry is a CHANGE ID by the grammar this module already
-# enforces on one — `CHANGE_ID_RE`, defined above beside `active_change_dir`,
-# which was the third copy of that pattern until this section hoisted it. One
-# spelling, because the declaration and the walk that consumes it cannot be
-# allowed to disagree about what a change id is.
-FORMER_IDS_KEY = "former_ids"
 
 _ARCHIVE_DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}-")
 
@@ -801,103 +779,6 @@ def packet_identities_of(directory: Path) -> list[str]:
     if stripped != directory.name:
         found.append(stripped)
     return found
-
-
-def former_id_problems(change: str, packet: dict | None) -> list[str]:
-    """The shape refusals over a packet's `former_ids:` — empty when the
-    declaration is well formed, and empty when there is none.
-
-    Seven refusals, each named in `release-realization` § "A moved packet
-    declares the identity it was ratified under" or in this packet's own
-    tasks:
-
-    * the key declared INSIDE `origin:` rather than beside it — the position
-      is normative, for the freeze reason the section header states;
-    * a scalar (or a mapping) where a SEQUENCE is required;
-    * an entry that is not a change id by the grammar `ratifying_commit`
-      enforces;
-    * an entry naming `RESERVED_CHANGE_ID` — the `archive` segment is not a
-      packet, and the grammar cannot refuse it because it is a lawful slug;
-    * an entry equal to the packet's OWN id — a packet cannot be the move of
-      itself, and the archive relocation, which preserves the id, is the one
-      move that is never declared;
-    * a duplicate entry — an identity is declared once;
-    * (reported by `append_only_problems`, not here) a list that rewrites what
-      an earlier commit established.
-
-    WHAT IS DELIBERATELY NOT REFUSED HERE. An entry naming an id that does not
-    resolve anywhere in this corpus is NOT a shape defect: the whole point of
-    a former identity is that the id it names no longer stands as a directory.
-    Whether the commit that ADDED the entry was entitled to add it is the
-    landing validator's question and needs a commit range, which this reader
-    does not have.
-    """
-    problems: list[str] = []
-    if not isinstance(packet, dict):
-        return problems
-    origin = packet.get("origin")
-    if isinstance(origin, dict) and FORMER_IDS_KEY in origin:
-        problems.append(
-            f"{change}: `{FORMER_IDS_KEY}:` is declared INSIDE `origin:`. It "
-            f"is a TOP-LEVEL SIBLING of `origin:` and never a member of it — "
-            f"the origin declaration is frozen at ratification, so a member "
-            f"would make every lawful move a mutation of a frozen "
-            f"declaration and would need a disposition for each one")
-    if FORMER_IDS_KEY not in packet:
-        return problems
-    declared = packet[FORMER_IDS_KEY]
-    if not isinstance(declared, list):
-        problems.append(
-            f"{change}: `{FORMER_IDS_KEY}:` is {type(declared).__name__} "
-            f"({declared!r}), and a SEQUENCE of change ids is required — a "
-            f"packet may move more than once, so the declaration is a list "
-            f"ordered oldest first even when it carries one entry")
-        return problems
-    seen: dict[str, str] = {}
-    for index, entry in enumerate(declared):
-        where = f"`{FORMER_IDS_KEY}[{index}]`"
-        if not isinstance(entry, str) or not entry.strip():
-            problems.append(
-                f"{change}: {where} is {entry!r}, and an entry names a "
-                f"CHANGE ID — a non-empty string matching "
-                f"`{CHANGE_ID_RE.pattern}`")
-            continue
-        if not CHANGE_ID_RE.fullmatch(entry):
-            problems.append(
-                f"{change}: {where} names {entry!r}, which is not a change "
-                f"id by the grammar this estate resolves a packet with "
-                f"(`{CHANGE_ID_RE.pattern}`). An entry names an ID and never "
-                f"a PATH: the path is derived from the id, at a ref as well "
-                f"as in the working tree")
-            continue
-        if entry == RESERVED_CHANGE_ID:
-            problems.append(
-                f"{change}: {where} names {entry!r}, which is the RESERVED "
-                f"segment `openspec/changes/{RESERVED_CHANGE_ID}/` and never "
-                f"a packet. It matches the id grammar like any other slug, so "
-                f"the pattern above cannot refuse it and this arm must — "
-                f"`active_change_dir` already reserves it by name, and no "
-                f"resolution of an identity to a path can return anything "
-                f"for it, so the entry would stand as a declared lineage "
-                f"that every reader answers with silence")
-            continue
-        if entry == change:
-            problems.append(
-                f"{change}: {where} names the packet's OWN id, which is a "
-                f"claim to have been moved from itself. The archive "
-                f"relocation to "
-                f"`openspec/changes/archive/<YYYY-MM-DD>-{change}/` PRESERVES "
-                f"the id and is never a declared move")
-            continue
-        if entry in seen:
-            problems.append(
-                f"{change}: {where} repeats {entry!r}, already declared at "
-                f"{seen[entry]} — an identity is declared ONCE, and a list "
-                f"that names one twice cannot say how many times the packet "
-                f"moved")
-            continue
-        seen[entry] = where
-    return problems
 
 
 def declared_former_ids(change: str, packet: dict | None) -> list[str]:
@@ -3744,16 +3625,39 @@ def _stage_output(path: Path, data: bytes, mode: int | None):
         yield temp
 
 
+def _output_identity(path: Path) -> tuple[int, ...]:
+    """Detect replacement and in-place saves without relying on access times."""
+    reject_symlinks(path)
+    info = path.lstat()
+    if not stat.S_ISREG(info.st_mode):
+        raise SupportError(f"expected a regular support file: {path}")
+    return (info.st_dev, info.st_ino, info.st_mode, info.st_size,
+            info.st_mtime_ns, info.st_ctime_ns)
+
+
 def _write_generated(path: Path, data: bytes, undo: ExitStack,
-                     mode: int | None = None) -> None:
+                     mode: int | None = None) -> tuple[int, ...]:
     with _stage_output(path, data, mode) as temp:
-        undo.callback(_remove_generated, path, temp.lstat(), data)
+        owner = temp.lstat()
+        undo.callback(_remove_generated, path, owner, data)
         _publish_private(temp, path)
+        identity = _output_identity(path)
+        if identity[:2] != (owner.st_dev, owner.st_ino):
+            raise SupportError(f"support file replaced during publication: {path}")
+        return identity
 
 
 def _remove_empty(path: Path) -> None:
     if path.is_dir() and not path.is_symlink() and not any(path.iterdir()):
         path.rmdir()
+
+
+def _prune_committed_topic(publication: _Publication, source: Path) -> None:
+    """Run last even on cleanup errors, retaining every nonempty recovery path."""
+    if publication.committed:
+        for directory in sorted(source.rglob("*"), reverse=True):
+            _remove_empty(directory)
+        _remove_empty(source)
 
 
 def _prepare_parent(path: Path, undo: ExitStack) -> None:
@@ -3910,8 +3814,15 @@ def transition(root: Path, change: str, source_arg: str, requested: list[str],
     manifest_path = destination / "manifest.yaml"
     manifest_bytes = manifest_text(manifest).encode("utf-8")
     saved = {}
+    outputs = {}
+
+    def check_outputs():
+        for path, identity in outputs.items():
+            if _output_identity(path) != identity:
+                raise SupportError(f"support file changed during publication: {path}")
 
     def check_publication():
+        check_outputs()
         _check_contents(manifest_path, manifest_bytes, "support manifest changed")
         for path, entry in zip(selected, entries):
             for output, digest in ((snapshots[path], entry["source_sha256"]),
@@ -3928,6 +3839,7 @@ def transition(root: Path, change: str, source_arg: str, requested: list[str],
 
     try:
         with _publication(packet) as publication:
+            publication.claims.callback(_prune_committed_topic, publication, source)
             undo = publication.undo
             for path in selected:
                 snapshot, target = snapshots[path], mapping[path]
@@ -3935,17 +3847,27 @@ def transition(root: Path, change: str, source_arg: str, requested: list[str],
                 _prepare_parent(target, undo)
                 saved[path] = publication.claim(path, originals[path], snapshot)
                 mode = stat.S_IMODE(saved[path].stat().st_mode)
-                _write_generated(snapshot, originals[path], undo, mode)
-                _write_generated(target, rendered[path], undo, mode)
-            _write_generated(manifest_path, manifest_bytes, undo)
+                outputs[snapshot] = _write_generated(snapshot, originals[path], undo, mode)
+                outputs[target] = _write_generated(target, rendered[path], undo, mode)
+            outputs[manifest_path] = _write_generated(manifest_path, manifest_bytes, undo)
             _commit_origin_packet(packet, before, rendered_packet, publication, check_publication)
+            if remaining:
+                # Reconstruct the original topic from live documents and
+                # verified snapshots. Compare actual headers before applying
+                # any legacy fallback, including changes from absent to set.
+                evidence = manifest.copy()
+                evidence.pop("headerless_staging_repository", None)
+                try:
+                    current = verified_staging_id(source, packet_dir, evidence, origin)
+                except PacketMetadataError as exc:
+                    raise SupportError(f"{change}: {exc}") from exc
+                if current != header_id:
+                    raise SupportError(f"{change}: staging ID changed during transition")
+            # A later checksum or header read can race with an editor save
+            # to an earlier output. Recheck before relinquishing rollback.
+            check_outputs()
     except OSError as exc:
         raise SupportError(f"{change}: cannot move support: {exc}") from exc
-    for directory in sorted(source.rglob("*"), reverse=True):
-        if directory.is_dir() and not any(directory.iterdir()):
-            directory.rmdir()
-    if source.exists() and not any(source.iterdir()):
-        source.rmdir()
     return manifest
 
 

@@ -325,6 +325,71 @@ class TransitionIntegrityTests(unittest.TestCase):
                 self.assertEqual(self.packet.read_bytes(), SCHEMA)
                 self.assertEqual(self.staging_bytes(), self.original)
 
+    def test_last_hash_cannot_hide_a_change_to_an_earlier_output(self):
+        for relative in ("source-snapshots/a.md", "a.md", "manifest.yaml"):
+            with self.subTest(relative=relative), TemporaryDirectory() as td:
+                self.fixture(Path(td))
+                self.packet.write_bytes(SCHEMA)
+                earlier = self.support / relative
+                digest = support.sha256_file
+
+                def save(path):
+                    if path == self.support / "nested/b.md":
+                        earlier.write_bytes(b"editor save\n")
+                    return digest(path)
+
+                with patch.object(support, "sha256_file", side_effect=save):
+                    with self.assertRaisesRegex(support.SupportError, "support file changed"):
+                        self.transition()
+                self.assertEqual(earlier.read_bytes(), b"editor save\n")
+                self.assertEqual(self.staging_bytes(), self.original)
+                self.assertEqual(self.packet.read_bytes(), SCHEMA)
+
+    def test_replacing_a_checked_snapshot_with_equal_bytes_preserves_the_new_inode(self):
+        with TemporaryDirectory() as td:
+            self.fixture(Path(td))
+            snapshot = self.support / "source-snapshots/a.md"
+            replacement = self.root / "editor-save"
+            replacement.write_bytes(self.original[self.source / "a.md"])
+            owner = replacement.stat()
+            digest = support.sha256_file
+
+            def save(path):
+                if path == self.support / "nested/b.md":
+                    replacement.replace(snapshot)
+                return digest(path)
+
+            with patch.object(support, "sha256_file", side_effect=save):
+                with self.assertRaisesRegex(support.SupportError, "support file changed"):
+                    self.transition()
+            self.assertTrue(os.path.samestat(owner, snapshot.stat()))
+            self.assertEqual(self.staging_bytes(), self.original)
+            self.assertFalse(self.packet.exists())
+
+    def test_partial_move_rechecks_live_header_alongside_the_moved_snapshot(self):
+        for selected in ("nested/b.md", "a.md"):
+            with self.subTest(selected=selected), TemporaryDirectory() as td:
+                self.fixture(Path(td))
+                remaining = self.source / ("a.md" if selected == "nested/b.md" else "other.md")
+                if not remaining.exists():
+                    remaining.write_bytes(b"Status: staged\n")
+                edit = b"Staging ID: fixture:staging:changed\n"
+                digest = support.sha256_file
+
+                def save(path):
+                    if path == self.support / selected:
+                        remaining.write_bytes(edit)
+                    return digest(path)
+
+                with patch.object(support, "sha256_file", side_effect=save):
+                    with self.assertRaisesRegex(support.SupportError, "staging ID"):
+                        support.transition(
+                            self.root, "add-test", "ideation/staging/topic", [selected],
+                            None, "2026-07-09", False, True)
+                self.assertEqual(self.staging_bytes(), {**self.original, remaining: edit})
+                self.assertFalse(self.packet.exists())
+                self.assertFalse(self.support.exists())
+
     def test_late_packet_append_before_claim_or_through_an_existing_handle(self):
         for when in ("before claim", "open handle", "public append"):
             with self.subTest(when=when), TemporaryDirectory() as td:
@@ -410,6 +475,13 @@ class TransitionIntegrityTests(unittest.TestCase):
                 for source in self.original:
                     self.assertFalse(source.exists())
                 self.assertEqual((self.change / ".openspec.yaml.lock").exists(), fault == "lock")
+                if fault == "second source":
+                    recovered, = (self.source / "nested").glob(".transition-*/original")
+                    self.assertEqual(recovered.read_bytes(), self.original[self.source / "nested/b.md"])
+                else:
+                    self.assertFalse(self.source.exists())
+                    (self.change.parent / "archive").mkdir()
+                    self.assertEqual(support.verify(self.root, "add-test"), [])
 
     @unittest.skipUnless(os.name == "posix", "writes to an open unlinked inode")
     def test_late_save_at_cleanup_is_recoverable_after_publication(self):
