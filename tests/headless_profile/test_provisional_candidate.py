@@ -35,6 +35,7 @@ def test_candidate_bytes():
     assert git(ROOT, "diff", "--name-status", "--no-renames",
                BASE, "HEAD", "--", "contracts").splitlines() == [
         "A\tcontracts/openxmesh-pin.yaml",
+        "A\tcontracts/openxmind-pin.yaml",
         "A\tcontracts/openxmuscle-pin.yaml",
     ]
     for marker in ("duplicate-execution", "replayed-evidence", "missing-required-check"):
