@@ -21,7 +21,7 @@ and [post-merge shape validation](https://github.com/opensoft/openXmuscle/action
 passed. The complete candidate contains twelve component repositories.
 No previous gitlink changed.
 
-## Local results
+## Initial local results
 
 - Component and documentation checks passed 165 cases with xMuscle,
   170 with xMesh and 175 with xMind. Each new record is checked against
@@ -49,8 +49,32 @@ No previous gitlink changed.
   at `dd2df26ff`. The separate [recursive checkout rehearsal](../../openspec/changes/split-factory-components/review/qualification.md)
   exercised a child upgrade and full revert.
 
-These results qualify the repository layout. Hosted protection checks
-and independent review apply separately to each final main-targeted change.
+## Integration verification on 2026-12-28 UTC
+
+[The proposal](https://github.com/opensoft/openXfactory/pull/1395) landed at
+`1fe078e0`. Each subsequent stage retains the preceding assembly selections.
+Check each merge against its tested head and run the quickstart again on
+the resulting tree.
+
+| Selection | Focused tests | Pull request | Verified merge |
+| --- | ---: | --- | --- |
+| xMuscle | 173 | [#1396](https://github.com/opensoft/openXfactory/pull/1396) · [11,445 passed](https://github.com/opensoft/openXfactory/actions/runs/52224082890) | `0ed77444` |
+| xMesh | 178 | [#1397](https://github.com/opensoft/openXfactory/pull/1397) · [11,450 passed](https://github.com/opensoft/openXfactory/actions/runs/52231647079) | `f13f1f74` |
+| xMind | 183 | [#1398](https://github.com/opensoft/openXfactory/pull/1398) | Pending at submission |
+
+The focused counts include the component and documentation tests, two pin
+inventory checks and both provisional pilot tests. Each admission adds one
+cross-repository commit at an exact path. The original headless pilot merge
+still has no contract changes relative to its baseline. The current tree
+admits exactly the three new assembly pins as additions under `contracts/`.
+No previously released file changed. The recursive fixtures also test that a
+dirty nested leg or extra parent pin blocks validator execution.
+
+The pull request checks for xMuscle and xMesh passed. The separate xMuscle
+main-branch Sonar scan flagged a pre-existing assertion in
+`tests/omnigate_rings/test_fixtures.py`. That finding is tracked separately.
+Each final change remains subject to the applicable checks and review rules.
+
 No implementation has been retired or moved out of the reference stack.
 Operational deployment, contract publication and downstream adoption remain
 separate decisions.
