@@ -1206,11 +1206,11 @@ def test_the_pin_counts_did_not_move_and_no_site_is_classified_twice():
     # The protected QA edge C-01 receipt adds six measured local sites
     # under one exact-path commit member. All six owe local reachability.
     # P08 adds exactly the factory and adapter measured baseline sites/members.
-    # The openXmuscle assembly adds one external commit at one exact path.
-    assert (standing_sites, standing_members) == (1585, 46)
+    # Each admitted assembly adds one external commit at one exact path.
+    assert (standing_sites, standing_members) == (1586, 47)
     # A component pin must resolve in its assembly, even if the commit
     # also happens to exist in the local object database.
-    for component in ("openxmuscle",):
+    for component in ("openxmuscle", "openxmesh"):
         path = f"contracts/{component}-pin.yaml"
         assert [(r.site.key, r.site.member_id, r.site.locality)
                 for r in report.results if r.site.path == path] == [

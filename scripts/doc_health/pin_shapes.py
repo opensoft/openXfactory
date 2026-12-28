@@ -622,6 +622,7 @@ TRACKED_VERIFIERS: dict[str, str] = {
     "openreposhape": _OPENREPOSHAPE,
     "opendox": _OPENDOX,
     "openxdox": _OPENXDOX,
+    "openxmesh": _COMPONENTS,
     "openxmuscle": _COMPONENTS,
     "openspec-cli": _OPENSPEC_CLI,
 }
