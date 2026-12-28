@@ -67,8 +67,9 @@ def test_inconsistent_pin(leaf):
 def test_missing_checkout_refuses_even_with_sibling(leaf):
     path = leaf.parent / "components" / "code"
     path.mkdir(parents=True)
+    revision = git(leaf, "rev-parse", "HEAD")
     with pytest.raises(ValueError, match="submodule update"):
-        check.verify_content(path, git(leaf, "rev-parse", "HEAD"), {})
+        check.verify_content(path, revision, {})
 
 
 @pytest.mark.parametrize("key", ["schema_version", "source_repository", "revision_kind",
@@ -113,6 +114,7 @@ def parent(leaf):
         git(leaf, "config", "-f", ".gitmodules", f"submodule.{path}.path", path)
         git(leaf, "config", "-f", ".gitmodules", f"submodule.{path}.url",
             f"git@github.com:opensoft/{project}.git")
+    git(leaf, "config", "-f", ".gitmodules", "submodule.installs/omnigent-install.branch", "main")
     check.verify_edges(leaf, {}, parent=True)
     return leaf
 
@@ -133,3 +135,93 @@ def test_installer_must_retain_its_own_identity(parent, other):
         "https://github.com/opensoft/" + other)
     with pytest.raises(ValueError, match="omnigent-install"):
         check.verify_edges(parent, {}, parent=True)
+
+
+def mount(repo, path, name, source):
+    """Link a local Git fixture without fetching the advertised HTTPS remote."""
+    child = repo / path
+    child.mkdir(parents=True)
+    git(child, "init", "-q")
+    source(child, name)
+    revision = commit(child)
+    git(repo, "config", "-f", ".gitmodules", f"submodule.{path}.path", path)
+    git(repo, "config", "-f", ".gitmodules", f"submodule.{path}.url",
+        f"https://github.com/opensoft/{name}.git")
+    git(repo, "update-index", "--add", "--cacheinfo", f"160000,{revision},{path}")
+    pin = {
+        "schema_version": 1, "kind": "pinned_contract_manifest",
+        "source_repository": f"opensoft/{name}", "submodule_path": path,
+        "commit": revision, "revision_kind": "commit", "digest_algorithm": "sha256",
+        "digest_definition": "sorted-ls-tree-r-v1",
+        "digests": {"tree_sha256": check.tree_digest(child, revision)},
+    }
+    key = path if path in ("code", "spec") else name.lower()
+    contracts = repo / "contracts"
+    contracts.mkdir(exist_ok=True)
+    (contracts / f"{key}-pin.yaml").write_text(yaml.safe_dump(pin))
+
+
+def write_leg(repo, name):
+    (repo / "source").write_text(name)
+    git(repo, "add", "--", "source")
+
+
+def write_assembly(repo, name):
+    products = ["openXfoundry"] if name == "openXmuscle" else []
+    (repo / "project.yaml").write_text(yaml.safe_dump({
+        "id": name.lower(), "visibility": "public", "neutral_product_pins": products,
+    }))
+    for role in ("spec", "code"):
+        mount(repo, role, f"{name}-{role}", write_leg)
+    for product in products:
+        mount(repo, f"components/{product}", product, write_assembly)
+    scripts = repo / "scripts"
+    scripts.mkdir()
+    for validator in ("manifest", "foundry" if products else "pins"):
+        (scripts / f"validate-{validator}.py").write_text(f"print('{name} {validator}')\n")
+    git(repo, "add", "--", ".gitmodules", "project.yaml", "contracts", "scripts")
+
+
+@pytest.fixture
+def stack(parent, monkeypatch):
+    for project in check.DIRECT:
+        mount(parent, f"components/{project}", project, write_assembly)
+    monkeypatch.setattr(check, "ROOT", parent)
+    return parent
+
+
+def test_recursive_selection_runs_only_expected_validators(stack, capfd):
+    check.main()
+    output = capfd.readouterr().out.splitlines()
+    for name in check.DIRECT:
+        validator = "foundry" if name == "openXmuscle" else "pins"
+        assert f"{name} manifest" in output
+        assert f"{name} {validator}" in output
+        selected = git(stack / "components" / name, "rev-parse", "HEAD")
+        assert f"Verified components/{name} at {selected}" in output
+
+
+def test_dirty_nested_leg_prevents_execution(stack, capfd):
+    nested = stack / "components/openXmuscle/components/openXfoundry/code"
+    (nested / "source").write_text("locally changed")
+    with pytest.raises(check.PinRefusal, match="uncommitted changes"):
+        check.main()
+    assert capfd.readouterr().out == ""
+
+
+def test_unexpected_parent_foundry_pin_prevents_execution(stack, capfd):
+    (stack / "contracts/openxfoundry-pin.yaml").write_text("unexpected: true\n")
+    with pytest.raises(check.PinRefusal, match="unexpected selection"):
+        check.main()
+    assert capfd.readouterr().out == ""
+
+
+def test_validator_failure_stops_the_sequence(tmp_path, capfd):
+    scripts = tmp_path / "scripts"
+    scripts.mkdir()
+    (scripts / "validate-manifest.py").write_text("raise SystemExit(7)\n")
+    (scripts / "validate-pins.py").write_text("print('unreachable')\n")
+    with pytest.raises(subprocess.CalledProcessError) as error:
+        check.validate_selected(tmp_path, "openXmesh")
+    assert error.value.returncode == 7
+    assert capfd.readouterr().out == ""
