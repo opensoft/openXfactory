@@ -471,7 +471,7 @@ def origin_errors(root: Path, directory: Path, *, strict: bool,
             # same record cannot be normalized two different ways.
             topic = root / manifest_rel(str(opath))
             live = topic.is_dir()
-            if live or has_packaged_support(directory):
+            if live or has_packaged_support(directory) or (manifest and manifest.get("remaining_paths")):
                 try:
                     # The active archive gate calls us before packaging, without
                     # passing the manifest that targeted verification already has.
@@ -3552,10 +3552,15 @@ def _restore_claim(saved: Path, path: Path, before: bytes, recovery: Path | None
         raise SupportError(f"cannot restore {path}; recover edits at {saved}: {exc}") from exc
 
 
-def _retire_claim(saved: Path, path: Path, before: bytes) -> None:
+def _retire_claim(saved: Path, path: Path, before: bytes,
+                  snapshot: Path | None = None) -> None:
     """Keep late edits out of the published snapshot and available for recovery."""
     try:
         _check_contents(saved, before, "original changed during cleanup")
+        # A preceding claim can take time to retire. Keep this original at
+        # its recovery path if its independent copy is no longer intact.
+        if snapshot is not None:
+            _check_contents(snapshot, before, "source snapshot changed during cleanup")
         if os.name == "nt":
             # Windows can deny unlink while the reader itself holds the file.
             saved.unlink()
@@ -3593,7 +3598,7 @@ def _claim(path: Path, before: bytes, recovery: Path | None = None,
             complete = True
         finally:
             if complete or (publication is not None and publication.committed):
-                _retire_claim(saved, path, before)
+                _retire_claim(saved, path, before, recovery)
             elif os.path.lexists(saved):
                 _restore_claim(saved, path, before, recovery)
     finally:
@@ -3845,9 +3850,6 @@ def transition(root: Path, change: str, source_arg: str, requested: list[str],
                 raise SupportError(f"{change}: {exc}") from exc
             if current != header_id:
                 raise SupportError(f"{change}: staging ID changed during transition")
-        # A later checksum or header read can race with an editor save
-        # to an earlier output. Recheck before relinquishing rollback.
-        check_outputs()
         # An editor may still have an earlier inode open while we hash
         # a later output. Recheck every claim after all the output reads.
         for path in selected:
@@ -3869,6 +3871,9 @@ def transition(root: Path, change: str, source_arg: str, requested: list[str],
                 outputs[target] = _write_generated(target, rendered[path], undo, mode)
             outputs[manifest_path] = _write_generated(manifest_path, manifest_bytes, undo)
             _commit_origin_packet(packet, before, rendered_packet, publication, check_publication)
+            # Recheck output identities last, after the header, source and
+            # packet reads, while the entire publication can still roll back.
+            check_outputs()
     except OSError as exc:
         raise SupportError(f"{change}: cannot move support: {exc}") from exc
     return manifest
@@ -4003,8 +4008,10 @@ def package(root: Path, change: str, packaged_at: str, archived: bool,
     if active_manifest.get("notebook_workspace") and not final_import_complete:
         raise SupportError("final NotebookLM source import is not recorded")
     errors = verify_active_support(directory)
-    errors.extend(origin_errors(root, directory, strict=False,
-                                manifest=active_manifest))
+    # A direct package must replay partial evidence before removing the
+    # only unpacked copy, just as an active archive preflight would.
+    partial = not archived and bool(active_manifest.get("remaining_paths"))
+    errors.extend(origin_errors(root, directory, strict=partial, manifest=active_manifest))
     if errors:
         raise SupportError("; ".join(errors))
 

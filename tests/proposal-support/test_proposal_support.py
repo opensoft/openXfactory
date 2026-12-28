@@ -829,6 +829,47 @@ class ProposalSupportTests(unittest.TestCase):
                 receipt.write_text(json.dumps(data))
                 self.assert_staging_checks(root, change, False)
 
+    def test_draft_move_after_declared_rename_keeps_support_in_chronological_order(self):
+        import former_id_arrival as arrival
+        for bundled in (True, False):
+            with self.subTest(bundled=bundled), TemporaryDirectory() as td:
+                root = Path(td)
+                if bundled:
+                    change = self.draft_support_move(root)
+                else:
+                    # Here the embedded transition itself occurs at B.
+                    self.fixture(root)
+                    change = root / "openspec/changes/change-a"
+                    (change.parent / "archive").mkdir()
+                    (change / "proposal.md").write_text("Status: draft\n")
+                    git(root, "init", "-q")
+                    commit_all(root, "stage topic")
+                    change = change.rename(change.with_name("change-b"))
+                with (change / ".openspec.yaml").open("a") as stream:
+                    stream.write("\nformer_ids: [change-a]\n")
+                commit_all(root, "declare the draft move from A to B")
+                self.assertEqual(arrival.judge_commit(root, "HEAD"), [])
+                if bundled:
+                    support.package(root, change.name, "2026-07-10", False, False, True)
+                else:
+                    support.transition(root, change.name, "ideation/staging/topic-a",
+                                       ["one.md"], None, "2026-07-10", False, True)
+                commit_all(root, "record support at B")
+                self.assert_staging_checks(root, change, True)
+                change = change.rename(change.with_name("change-c"))
+                commit_all(root, "rename B to C while still draft")
+                self.assertEqual(arrival.judge_commit(root, "HEAD"), [])
+                if not bundled:
+                    support.package(root, change.name, "2026-07-11", False, False, True)
+                self.assert_staging_checks(root, change, True)
+                ratify(change / "proposal.md")
+                commit_all(root, "ratify the final identity C")
+                self.assert_staging_checks(root, change, True)
+                self.assertEqual(support.origin_retention_errors(root, change), [])
+                metadata = change / ".openspec.yaml"
+                metadata.write_text(metadata.read_text().replace("[change-a]", "[other]"))
+                self.assert_staging_checks(root, change, False)
+
     def test_unproved_support_moves_refuse_before_removing_originals(self):
         for case in ("uncommitted", "copy", "tampered", "ever-ratified"):
             with self.subTest(case=case), TemporaryDirectory() as td:

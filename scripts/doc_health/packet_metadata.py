@@ -285,7 +285,25 @@ def _draft_predecessor(arrival, root: Path, tip: str, target: str,
     return identity, parent
 
 
-def _prove_draft_moves(change_dir: Path, old: str, new: str,
+def _draft_slot(arrival, root: Path, old: str, lineage: list[str], leaf: str) -> int:
+    """The undeclared name follows exactly the IDs it already carried on departure."""
+    source = f"openspec/changes/{old}"
+    log = arrival._run(root, "log", "--full-history", "--no-renames",
+                       "--diff-filter=D", "--format=%H", "HEAD", "--", f"{source}/{leaf}")
+    commits = (log or "").split()
+    if len(commits) != 1:
+        raise PacketMetadataError(f"no unique committed support arrival from {old}")
+    parents = arrival.commit_parents(root, commits[0])
+    if not parents or len(parents) != 1:
+        raise PacketMetadataError(f"no unique parent for the support departure from {old}")
+    inherited = arrival.declared_at(root, parents[0], source, old)
+    slot = len(inherited)
+    if slot >= len(lineage) or lineage[:slot] != inherited:
+        raise PacketMetadataError(f"support move from {old} contradicts declared lineage")
+    return slot
+
+
+def _prove_draft_moves(change_dir: Path, old: str, lineage: list[str],
                        evidence: dict[str, bytes]) -> None:
     # Imported only on this exceptional path. The landing validator itself
     # loads proposal-support and uses this module's declaration reader.
@@ -297,6 +315,10 @@ def _prove_draft_moves(change_dir: Path, old: str, new: str,
     try:
         if arrival._run(root, "rev-parse", "--is-shallow-repository") != "false\n":
             raise PacketMetadataError("complete Git history required to prove a draft support move")
+        # Declarations can precede a later, ordinary draft move. Locate the
+        # next known identity before proving every hop back to the source.
+        slot = _draft_slot(arrival, root, old, lineage, next(iter(evidence)))
+        new = lineage[slot]
         tip = "HEAD"
         seen = set()
         while new != old:
@@ -304,6 +326,9 @@ def _prove_draft_moves(change_dir: Path, old: str, new: str,
                 raise PacketMetadataError(f"ambiguous draft support move at {new}")
             seen.add(new)
             new, tip = _draft_predecessor(arrival, root, tip, new, evidence)
+            if new in lineage:
+                raise PacketMetadataError(f"draft support proof crosses declared identity {new}")
+        lineage.insert(slot, old)
     except (OSError, UnicodeError, arrival.ArrivalCannotRun, arrival.support.FormerIdError) as exc:
         raise PacketMetadataError(f"cannot prove draft support move: {exc}") from exc
 
@@ -328,13 +353,11 @@ def check_transition_lineage(change_dir: Path, inner: dict, packet: dict | None,
             # just a name that could have been written after the rename.
             evidence = {leaf: (change_dir / leaf).read_bytes() for leaf in
                         ("supporting-docs.manifest.yaml", "supporting-docs.tar.gz")}
-            _prove_draft_moves(change_dir, packaged, lineage[0], evidence)
-            lineage.insert(0, packaged)
+            _prove_draft_moves(change_dir, packaged, lineage, evidence)
         if transitioned not in lineage:
             leaf = "supporting-docs/manifest.yaml"
             raw = embedded if embedded is not None else (change_dir / leaf).read_bytes()
-            _prove_draft_moves(change_dir, transitioned, lineage[0], {leaf: raw})
-            lineage.insert(0, transitioned)
+            _prove_draft_moves(change_dir, transitioned, lineage, {leaf: raw})
     except OSError as exc:
         raise PacketMetadataError(f"cannot read draft support evidence: {exc}") from exc
     if lineage.index(transitioned) > lineage.index(packaged):
