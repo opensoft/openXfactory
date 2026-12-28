@@ -12,5 +12,8 @@ def test_no_shared_state_or_live_inputs():
         assert a == b and a["clock"].endswith("Z") and len(a["offsets"]) >= 2
         a["devices"]["pc1"]["selected"].clear()
         assert b["devices"]["pc1"]["selected"]
-        assert event("reserve") == event("reserve")
+        first, second = event("reserve"), event("reserve")
+        assert first == second
+        first["facts"]["probe"] = True
+        assert "probe" not in second["facts"]
         assert len(b["rings"]) == 5 and len(b["devices"]) == 2

@@ -1699,6 +1699,24 @@ class OriginRetentionAtArchiveTests(unittest.TestCase):
             self.assertIn("openspec/changes/change-r/.openspec.yaml", historical.stderr)
             self.assertIn(revision[:12], historical.stderr)
 
+    def test_bad_yaml_constructor_refuses_live_and_historical_reads(self):
+        for value in ("!!bool typo", "!!timestamp typo", "!!int ''"):
+            with self.subTest(value=value), TemporaryDirectory() as td:
+                root = Path(td)
+                extra = f"x-related: [{value}]\n"
+                directory = self.packet(root, origin=self.ORIGIN + extra)
+                revision = self.sha(root)
+                cmd = [sys.executable, str(SCRIPT), td, "archive", "change-r", "--yes"]
+                live = subprocess.run(cmd, text=True, capture_output=True)
+                self.assertEqual(live.returncode, 1, live.stderr)
+                self.assertNotIn("Traceback", live.stderr)
+                self.mutate(directory, extra, "")
+                history = subprocess.run(cmd, text=True, capture_output=True)
+                self.assertEqual(history.returncode, 2, history.stderr)
+                for expected in ("CANNOT RUN", revision[:12], "change-r/.openspec.yaml"):
+                    self.assertIn(expected, history.stderr)
+                self.assertNotIn("Traceback", history.stderr)
+
     def test_non_utf8_ratification_packet_cannot_be_repaired_by_replacement(self):
         with TemporaryDirectory() as td:
             root = Path(td)
@@ -3678,6 +3696,38 @@ class OriginRetentionAtArchiveTests(unittest.TestCase):
             # the OTHER change's entry is not reported as a defect of this one
             self.assertNotIn("origin disposition:", refused)
             self.assertNotIn("change-z", refused)
+
+    def test_final_indented_approval_notes_stay_frozen_after_acceptance(self):
+        for key in ("origin", "x-origin"):
+            for suffix in ("", "# Links\nrelated: []\n"):
+                with self.subTest(key=key, suffix=suffix), TemporaryDirectory() as td:
+                    root = Path(td)
+                    origin = self.ORIGIN.replace("origin:", key + ":", 1)
+                    origin += "\n  # Authorized only for QA\n" + suffix
+                    directory, ratified, mutated = self.mutated_packet(
+                        root, origin, "only for QA", "only for staging")
+                    self.assertIn("only for staging", self.refusal(root, directory))
+                    entry = self.accept_entry("change-r", ratified, mutated, changed_keys=())
+                    self.write_record(root, entry)
+                    self.assertEqual(support.origin_retention_errors(root, directory), [])
+                    self.mutate(directory, "only for staging", "for production")
+                    self.assertIn("production", self.refusal(root, directory))
+
+    def test_null_valued_addition_or_deletion_needs_a_named_disposition(self):
+        for removing in (False, True):
+            with self.subTest(removing=removing), TemporaryDirectory() as td:
+                root = Path(td)
+                extra = "  extra: null\n"
+                old = "origin:\n" + (extra if removing else "")
+                new = "x-origin:\n" + ("" if removing else extra)
+                origin = self.ORIGIN.replace("origin:\n", old, 1)
+                directory, ratified, mutated = self.mutated_packet(root, origin, old, new)
+                self.write_record(root, self.accept_entry(
+                    "change-r", ratified, mutated, changed_keys=()))
+                self.assertIn("extra", self.refusal(root, directory))
+                self.write_record(root, self.accept_entry(
+                    "change-r", ratified, mutated, changed_keys=("extra",)))
+                self.assertEqual(support.origin_retention_errors(root, directory), [])
 
     def test_block_scalar_newlines_need_their_own_disposition(self):
         for key in ("origin", "x-origin"):

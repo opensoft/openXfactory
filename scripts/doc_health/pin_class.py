@@ -1264,6 +1264,19 @@ PIN_CLASS: tuple[PinMember, ...] = (
              "scripts/verify-factory-components.py verifies the assembly "
              "gitlink, checkout and tree digest at components/openXmesh.",
     ),
+    PinMember(
+        id="openxmind-pin-product-commit",
+        paths=("contracts/openxmind-pin.yaml",),
+        key="commit",
+        key_form="field",
+        generator="authored with the assembly pin (feature 054)",
+        reproduction=MEASURED,
+        locality=CROSS_REPOSITORY,
+        presence=CURRENT,
+        note="The commit belongs to opensoft/openXmind. "
+             "scripts/verify-factory-components.py verifies the assembly "
+             "gitlink, checkout and tree digest at components/openXmind.",
+    ),
     # ---- the pinned decision core: executable governance, not a bundle -----
     # `contracts/review-lane-pin.yaml` (feature 025-openxfactory-review-lane-caller)
     # pins the codexFactory commit whose Merge Master decision core judges this

@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+from contextlib import ExitStack
 import difflib
 import gzip
 import hashlib
@@ -14,6 +15,7 @@ import os
 from pathlib import Path, PurePosixPath
 import re
 import shutil
+import stat
 import subprocess
 import sys
 import tempfile
@@ -39,7 +41,8 @@ if _SCRIPTS_DIR not in sys.path:
     sys.path.insert(0, _SCRIPTS_DIR)
 from doc_health.pin_sentinels import is_declared_sentinel  # noqa: E402
 from doc_health.packet_metadata import (  # noqa: E402
-    PacketMetadataError, PacketShapeError, packet_text, read_packet,
+    STAGED_ID_RE, PacketMetadataError, PacketShapeError, packet_text, read_packet,
+    staging_header_id,
 )
 
 try:
@@ -401,7 +404,6 @@ def change_dir(root: Path, change: str, archived: bool) -> Path:
     return (archived_change_dir if archived else active_change_dir)(root, change)
 
 
-STAGED_ID_RE = re.compile(r"^[A-Za-z0-9_.-]+:staging:[a-z0-9][a-z0-9-]*$")
 ADHOC_ID_RE = re.compile(r"^[A-Za-z0-9_.-]+:adhoc:[A-Za-z0-9][A-Za-z0-9-]*$")
 
 # The two provenance pairs an `ad_hoc` origin can carry
@@ -417,7 +419,6 @@ ADHOC_ID_RE = re.compile(r"^[A-Za-z0-9_.-]+:adhoc:[A-Za-z0-9][A-Za-z0-9-]*$")
 # both sides.
 APPROVAL_FIELDS = ("approved_by", "approved_on")
 DRAFTING_FIELDS = ("proposed_by", "proposed_on")
-STAGING_HEADER_RE = re.compile(r"^Staging ID:([^\r\n]*)", re.M)
 
 
 def load_packet(directory: Path) -> dict | None:
@@ -430,25 +431,6 @@ def load_packet(directory: Path) -> dict | None:
     except PacketMetadataError:
         return None
     return data
-
-
-def staging_header_id(folder: Path) -> str | None:
-    """The durable `Staging ID:` a staging topic's documents declare."""
-    if not folder.is_dir():
-        return None
-    for doc in sorted(folder.glob("*.md")):
-        try:
-            match = STAGING_HEADER_RE.search(doc.read_text(encoding="utf-8"))
-        except OSError:
-            continue
-        if match:
-            # Preserve a malformed declaration for preflight. Only absence
-            # permits a derived ID. Never consume the next line as an ID.
-            value = match.group(1).strip()
-            if len(value) >= 2 and value.startswith("`") and value.endswith("`"):
-                return value[1:-1]
-            return value
-    return None
 
 
 def origin_errors(root: Path, directory: Path, *, strict: bool,
@@ -500,12 +482,17 @@ def origin_errors(root: Path, directory: Path, *, strict: bool,
             # `manifest_rel` rather than an inline replace so this module states
             # the rule ONCE — the origin path and the file paths beside it in the
             # same record cannot be normalized two different ways.
-            header = staging_header_id(root / manifest_rel(str(opath)))
-            if header is not None and header != oid:
-                errors.append(
-                    f"{name}: staging folder {opath!r} exists but its "
-                    f"`Staging ID:` ({header}) does not equal the declared "
-                    f"origin id ({oid})")
+            topic = root / manifest_rel(str(opath))
+            try:
+                header = staging_header_id(topic)
+            except PacketMetadataError as exc:
+                errors.append(f"{name}: {opath!r}: {exc}")
+            else:
+                if topic.is_dir() and header != oid:
+                    errors.append(
+                        f"{name}: staging folder {opath!r} exists but its "
+                        f"`Staging ID:` ({header}) does not equal the declared "
+                        f"origin id ({oid})")
     else:
         if not str(origin.get("reason") or "").strip():
             errors.append(f"{name}: ad-hoc origin lacks required `reason`")
@@ -2310,7 +2297,7 @@ def origin_block_lines(yaml_text: str | None) -> list[str] | None:
     return _origin_record(yaml_text)[0]
 
 
-def _declaration_end(text: str, value) -> int:
+def _declaration_end(text: str, value, indent: int) -> int:
     """Stop at the last child, not at the next top-level key's leading comments."""
     # The block mapping end mark can be on the next sibling. Descend only in
     # block collections. A flow collection owns its closing bracket.
@@ -2318,10 +2305,19 @@ def _declaration_end(text: str, value) -> int:
         last = value.value[-1]
         value = last[1] if isinstance(value, yaml.MappingNode) else last
     end = value.end_mark.index
-    if value.end_mark.column == 0:
-        return end  # a block scalar already consumed its final line ending
-    newline = _EOL_RE.search(text, end)
-    return newline.start() if newline else len(text)
+    if value.end_mark.column:
+        newline = _EOL_RE.search(text, end)
+        if not newline:
+            return len(text)
+        end = newline.end()
+    # The last scalar may already include its line ending. Preserve notes
+    # nested inside this declaration, including those after a blank line.
+    for body, ending in _split_keepends(text[end:]):
+        stripped = body.lstrip(" ")
+        if stripped and (not stripped.startswith("#") or len(body) - len(stripped) <= indent):
+            break
+        end += len(body) + len(ending)
+    return end
 
 
 def _origin_record(yaml_text: str | None) -> tuple[list[str] | None, dict | None]:
@@ -2347,7 +2343,7 @@ def _origin_record(yaml_text: str | None) -> tuple[list[str] | None, dict | None
         start, end = key.start_mark.index, value.end_mark.index
         if not document.flow_style:
             start -= key.start_mark.column
-            end = _declaration_end(yaml_text, value)
+            end = _declaration_end(yaml_text, value, key.start_mark.column)
         rows = _split_keepends(yaml_text[start:end].rstrip())
         return [body.rstrip() for body, _ending in rows], packet["origin"]
     raise SupportError("origin retention: cannot isolate the origin block")
@@ -2386,8 +2382,9 @@ def _changed_keys(was: dict | None, now: dict | None) -> list[str]:
     """
     if was is None or now is None:
         return []
+    missing = object()
     return sorted(key for key in set(was) | set(now)
-                  if was.get(key) != now.get(key))
+                  if was.get(key, missing) != now.get(key, missing))
 
 
 # --------------------------------------------------------------------------
@@ -3195,24 +3192,29 @@ def origin_retention_errors(root: Path, directory: Path,
     return errors
 
 
-def _render_origin_packet(directory: Path, origin: dict, created: str) -> bytes:
-    """Check the entire prospective packet before writing or moving anything."""
-    packet_file = directory / ".openspec.yaml"
-    if packet_file.is_file():
+def _packet_before_write(path: Path) -> tuple[bytes | None, dict]:
+    """Absence permits creation. A link, directory or unreadable file does not."""
+    reject_symlinks(path)
+    try:
         try:
-            text = packet_text(packet_file)
-            existing = read_packet(text)
-            prefix = text.encode("utf-8")
-        except (OSError, UnicodeError, PacketMetadataError) as exc:
-            raise SupportError(f"{directory.name}: unreadable metadata: {exc}") from exc
-        if "origin" in existing:
-            raise SupportError(
-                f"{directory.name}: origin already declared; origins are "
-                "immutable — refusing to overwrite")
-        if not prefix.endswith((b"\n", b"\r")):
-            prefix += b"\n"
-    else:
+            mode = path.lstat().st_mode
+        except FileNotFoundError:
+            return None, {}
+        if not stat.S_ISREG(mode):
+            raise SupportError(f"expected a regular metadata file: {path}")
+        text = packet_text(path)
+        return text.encode("utf-8"), read_packet(text)
+    except (OSError, UnicodeError, PacketMetadataError) as exc:
+        raise SupportError(f"{path}: unreadable metadata: {exc}") from exc
+
+
+def _render_origin_packet(directory: Path, origin: dict, created: str,
+                          prefix: bytes | None) -> bytes:
+    """Validate the prospective packet against the exact preflight bytes."""
+    if prefix is None:
         prefix = f"schema: spec-driven\ncreated: {created}\n".encode("utf-8")
+    elif not prefix.endswith((b"\n", b"\r")):
+        prefix += b"\n"
     body = [f"origin:", f"  kind: {origin['kind']}", f"  id: {origin['id']}"]
     if origin["kind"] == "staged":
         body.append(f"  path: {origin['path']}")
@@ -3262,10 +3264,55 @@ def _render_origin_packet(directory: Path, origin: dict, created: str) -> bytes:
     return rendered
 
 
+def _commit_origin_packet(path: Path, before: bytes | None,
+                          rendered: bytes | None) -> None:
+    """Check even an already declared origin, then append without truncation."""
+    # Serialize our writers and still check the bytes for edits by other tools.
+    lock = path.with_name(".openspec.yaml.lock")
+    reject_symlinks(path)
+    try:
+        with lock.open("xb") as stream:
+            owner = os.fstat(stream.fileno())
+    except OSError as exc:
+        raise SupportError(f"cannot lock {path}: {exc}") from exc
+    try:
+        if _packet_before_write(path)[0] != before:
+            raise SupportError(f"{path}: metadata changed during transition")
+        if rendered is None:
+            return
+        if before is None:
+            with path.open("xb") as stream:
+                stream.write(rendered)
+        else:
+            # Never recreate a deleted file or follow a substituted link.
+            flags = os.O_RDWR | os.O_APPEND | getattr(os, "O_NOFOLLOW", 0)
+            flags |= getattr(os, "O_NONBLOCK", 0)
+            with os.fdopen(os.open(path, flags), "r+b") as stream:
+                info = os.fstat(stream.fileno())
+                if (not stat.S_ISREG(info.st_mode)
+                        or not os.path.samestat(info, path.lstat())
+                        or stream.read(len(before) + 1) != before):
+                    raise SupportError(f"{path}: metadata changed during transition")
+                stream.seek(0, os.SEEK_END)
+                stream.write(rendered[len(before):])
+        if _packet_before_write(path)[0] != rendered:
+            raise SupportError(f"{path}: metadata changed during write")
+    except OSError as exc:
+        raise SupportError(f"cannot update {path}: {exc}") from exc
+    finally:
+        _remove_generated(lock, owner, b"")
+
+
 def write_origin_block(directory: Path, origin: dict, created: str) -> None:
     """Append the validated origin without changing prior packet bytes."""
-    rendered = _render_origin_packet(directory, origin, created)
-    (directory / ".openspec.yaml").write_bytes(rendered)
+    path = directory / ".openspec.yaml"
+    before, existing = _packet_before_write(path)
+    if "origin" in existing:
+        raise SupportError(
+            f"{directory.name}: origin already declared; origins are "
+            "immutable — refusing to overwrite")
+    rendered = _render_origin_packet(directory, origin, created, before)
+    _commit_origin_packet(path, before, rendered)
 
 
 def markdown_target(raw: str) -> tuple[str, str] | None:
@@ -3423,8 +3470,10 @@ def record_authorship(text: str, change: str) -> str:
 
 
 def proposed_content(path: Path, target: Path, mapping: dict[Path, Path],
-                     root: Path, change: str, historical: bool = False) -> bytes:
-    data = path.read_bytes()
+                     root: Path, change: str, historical: bool = False, *,
+                     data: bytes | None = None) -> bytes:
+    if data is None:
+        data = path.read_bytes()
     if path.suffix.lower() != ".md":
         return data
     text = data.decode("utf-8")
@@ -3468,11 +3517,67 @@ def select_files(source: Path, requested: list[str]) -> tuple[list[Path], list[P
     return selected, [path for path in all_files if path not in selected]
 
 
+def _transfer_file(source: Path, target: Path) -> None:
+    """Move without replacing a file created since preflight, including on rollback."""
+    reject_symlinks(source)
+    reject_symlinks(target)
+    try:
+        os.link(source, target)
+    except FileExistsError:
+        raise
+    except OSError:  # Different filesystems or no hard-link support.
+        with source.open("rb") as src, target.open("xb") as dst:
+            shutil.copyfileobj(src, dst)
+        shutil.copystat(source, target)
+    source.unlink()
+
+
 def move_file(source: Path, target: Path) -> None:
-    # Git stores snapshots, not rename operations; review/commit still detects
-    # the move without mutating the caller's index as an implementation side effect.
-    target.parent.mkdir(parents=True, exist_ok=True)
-    shutil.move(str(source), str(target))
+    # Git detects the rename without changing the caller's index.
+    _transfer_file(source, target)
+
+
+def _restore_staging(snapshot: Path, source: Path, original: bytes, mode: int) -> None:
+    try:
+        reject_symlinks(source)
+        if not snapshot.is_symlink() and snapshot.is_file() and snapshot.read_bytes() == original:
+            _transfer_file(snapshot, source)
+        else:
+            # Preserve a concurrent replacement/edit of the snapshot as well.
+            with source.open("xb") as stream:
+                stream.write(original)
+            source.chmod(mode)
+    except (OSError, SupportError) as exc:
+        raise SupportError(
+            f"cannot restore {source} without overwriting changes; "
+            f"recover the original at {snapshot}: {exc}") from exc
+
+
+def _remove_generated(path: Path, info: os.stat_result, data: bytes) -> None:
+    # An editor may have modified or replaced a file while we were moving
+    # another document. Only remove files this transition still owns.
+    if (path.is_file() and os.path.samestat(info, path.lstat())
+            and path.stat().st_size == len(data) and path.read_bytes() == data):
+        path.unlink()
+
+
+def _write_generated(path: Path, data: bytes, undo: ExitStack) -> None:
+    with path.open("xb") as stream:
+        undo.callback(_remove_generated, path, os.fstat(stream.fileno()), data)
+        stream.write(data)
+
+
+def _remove_empty(path: Path) -> None:
+    if path.is_dir() and not path.is_symlink() and not any(path.iterdir()):
+        path.rmdir()
+
+
+def _prepare_parent(path: Path, undo: ExitStack) -> None:
+    reject_symlinks(path)
+    if not path.parent.exists():
+        _prepare_parent(path.parent, undo)
+        path.parent.mkdir()
+        undo.callback(_remove_empty, path.parent)
 
 
 def transition(root: Path, change: str, source_arg: str, requested: list[str],
@@ -3484,7 +3589,11 @@ def transition(root: Path, change: str, source_arg: str, requested: list[str],
     ensure_inside(source, expected, "staging source")
     if source == expected or not source.is_dir():
         raise SupportError("source must be a topic below ideation/staging")
-    destination = change_dir(root, change, archived) / "supporting-docs"
+    packet_dir = change_dir(root, change, archived)
+    packet = packet_dir / ".openspec.yaml"
+    before, existing_packet = _packet_before_write(packet)
+    destination = packet_dir / "supporting-docs"
+    reject_symlinks(destination / "manifest.yaml")
     if (destination / "manifest.yaml").exists():
         raise SupportError(f"support manifest already exists: {destination}")
 
@@ -3503,9 +3612,12 @@ def transition(root: Path, change: str, source_arg: str, requested: list[str],
         if target.exists():
             raise SupportError(f"support destination exists: {target}")
 
+    # Render, hash and recover from the same source bytes, even if the
+    # user edits a staging file while another one is being prepared.
+    originals = {path: path.read_bytes() for path in selected}
     rendered = {
         path: proposed_content(path, mapping[path], mapping, root, change,
-                               historical=archived)
+                               historical=archived, data=originals[path])
         for path in selected
     }
     revision = repo_revision(root)
@@ -3527,7 +3639,7 @@ def transition(root: Path, change: str, source_arg: str, requested: list[str],
             "path": mapping[path].relative_to(destination).as_posix(),
             "sha256": sha256_bytes(rendered[path]),
             "source_path": path.relative_to(root).as_posix(),
-            "source_sha256": sha256_file(path),
+            "source_sha256": sha256_bytes(originals[path]),
             "source_snapshot_path":
                 snapshots[path].relative_to(destination).as_posix(),
         }
@@ -3549,7 +3661,10 @@ def transition(root: Path, change: str, source_arg: str, requested: list[str],
     # gate writes the staged origin automatically. The durable id authority
     # is the staging documents' own `Staging ID:` header; the folder name is
     # the fallback for topics that predate the header convention.
-    header_id = staging_header_id(source)
+    try:
+        header_id = staging_header_id(source)
+    except PacketMetadataError as exc:
+        raise SupportError(f"{change}: {exc}") from exc
     origin_id = (f"{root.name}:staging:{source.name}" if header_id is None
                  else header_id)
     if not STAGED_ID_RE.fullmatch(origin_id):
@@ -3565,11 +3680,7 @@ def transition(root: Path, change: str, source_arg: str, requested: list[str],
     # on the writer's OS.
     origin_rel = source.relative_to(root).as_posix()
     origin = {"kind": "staged", "id": origin_id, "path": origin_rel}
-    packet_dir = change_dir(root, change, archived)
-    existing_packet = load_packet(packet_dir)
-    if existing_packet is None and (packet_dir / ".openspec.yaml").is_file():
-        raise SupportError(f"{change}: refusing to replace unreadable packet metadata")
-    declared = (existing_packet or {}).get("origin")
+    declared = existing_packet.get("origin")
     rendered_packet = None
     if isinstance(declared, dict):
         for field in ("kind", "id", "path"):
@@ -3579,7 +3690,7 @@ def transition(root: Path, change: str, source_arg: str, requested: list[str],
                     f"disagrees with the transition source "
                     f"({origin[field]!r}) — origins are immutable")
     else:
-        rendered_packet = _render_origin_packet(packet_dir, origin, transition_date)
+        rendered_packet = _render_origin_packet(packet_dir, origin, transition_date, before)
     manifest = {
         "change_id": change,
         "files": entries,
@@ -3605,17 +3716,29 @@ def transition(root: Path, change: str, source_arg: str, requested: list[str],
     if not apply:
         return manifest
 
-    for path in selected:
-        snapshots[path].parent.mkdir(parents=True, exist_ok=True)
-        snapshots[path].write_bytes(path.read_bytes())
-        move_file(path, mapping[path])
-        mapping[path].write_bytes(rendered[path])
-    destination.mkdir(parents=True, exist_ok=True)
-    (destination / "manifest.yaml").write_text(
-        manifest_text(manifest), encoding="utf-8"
-    )
-    if rendered_packet is not None:
-        (packet_dir / ".openspec.yaml").write_bytes(rendered_packet)
+    # Move each original unchanged into its durable snapshot. A conflict
+    # can then put it back without trying to reverse the Markdown rewrite.
+    try:
+        with ExitStack() as undo:
+            for path, entry in zip(selected, entries):
+                snapshot, target = snapshots[path], mapping[path]
+                _prepare_parent(snapshot, undo)
+                _prepare_parent(target, undo)
+                mode = stat.S_IMODE(path.stat().st_mode)
+                if sha256_file(path) != entry["source_sha256"]:
+                    raise SupportError(f"staging source changed: {path}")
+                move_file(path, snapshot)
+                undo.callback(_restore_staging, snapshot, path, originals[path], mode)
+                if sha256_file(snapshot) != entry["source_sha256"]:
+                    raise SupportError(f"staging source changed: {path}")
+                _write_generated(target, rendered[path], undo)
+                target.chmod(mode)
+            _write_generated(destination / "manifest.yaml",
+                             manifest_text(manifest).encode("utf-8"), undo)
+            _commit_origin_packet(packet, before, rendered_packet)
+            undo.pop_all()
+    except OSError as exc:
+        raise SupportError(f"{change}: cannot move support: {exc}") from exc
     for directory in sorted(source.rglob("*"), reverse=True):
         if directory.is_dir() and not any(directory.iterdir()):
             directory.rmdir()
