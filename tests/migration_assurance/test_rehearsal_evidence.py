@@ -51,7 +51,8 @@ def run(tmp_path, monkeypatch):
             if stage == "shared":
                 assert str(argv[argv.index("--repo") + 1]) == str(cwd)
                 code = gate if (label, cli) == ("original", "candidate") else 0
-                return SimpleNamespace(returncode=code)
+                return SimpleNamespace(returncode=code,
+                                       stdout=rehearsal.completion(cwd, code).encode())
             if stage == "archive":
                 calls.append(cli)
                 moved = cwd / "openspec/changes/archive" / CHANGE

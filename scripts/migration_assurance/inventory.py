@@ -36,7 +36,7 @@ def git(repo: Path, *args: str, data=None) -> bytes:
 
 
 def snapshot(repo: Path, ref: str, dest: Path) -> dict:
-    """Materialize tracked OpenSpec blobs only. Do not run checkout filters or hooks."""
+    """Keep the README index for comparison, materialize only OpenSpec for the CLIs."""
     oid = git(repo, "rev-parse", "--verify", "--end-of-options",
               ref + "^{commit}").decode().strip()
     inventory = {}
@@ -56,6 +56,12 @@ def snapshot(repo: Path, ref: str, dest: Path) -> dict:
             blobs.append((path, blob))
     if not blobs:
         raise ValueError(f"Empty OpenSpec corpus at {oid}")
+    result = {"commit": oid, "files": inventory}
+    if "README.md" in inventory:
+        index = inventory["README.md"]
+        if index["mode"] not in ("100644", "100755"):
+            raise ValueError("Unsupported README.md entry")
+        blobs.append(("README.md", index["oid"]))
     dest.mkdir()
     payload = git(repo, "cat-file", "--batch", data=b"".join(
         key.encode() + b"\n" for _, key in blobs))
@@ -69,10 +75,14 @@ def snapshot(repo: Path, ref: str, dest: Path) -> dict:
         if obj != key or kind != "blob" or len(data) != int(size):
             raise ValueError(f"Incomplete Git object for {path}")
         inventory[path]["sha256"] = digest(data)
+        if path == "README.md":
+            result["readme"] = data.decode()
+            continue
         target = dest / path
         target.parent.mkdir(exist_ok=True, parents=True)
         target.write_bytes(data)
-    return {"commit": oid, "files": inventory}
+        target.chmod(int(inventory[path]["mode"], 8) & 0o777)
+    return result
 
 
 SPEC = re.compile(r"openspec/(?:changes/[^/]+/)?specs/.+/spec\.md$")
@@ -82,8 +92,19 @@ OPERATION = re.compile(r"^##\s+(ADDED|MODIFIED|REMOVED|RENAMED)\s+Requirements\s
 AUTHORITY = re.compile(
     r"^(?:(?:ratified|approved|reviewed|ratification|approval|reviewers?)"
     r"(?:[ _-](?:by|on|date|record|evidence|link))?[ \t]*:|"
-    r"Status:[ \t]*(?:ratified|approved|standard|superseded|retired)\b|"
-    r"\[(?:Ratification|Approval) record\]\()", re.I,
+    r"Status:[ \t]*(?:ratified|approved|standard|superseded|retired)\b)", re.I,
+)
+# Decisions can appear in prose, Markdown links, emphasis or a dated ruling,
+# independently of the lifecycle citation at the beginning of the document.
+DECISION = re.compile(
+    r"\[[^\[\]]*\b(?:ratified|ratification|approval|approved|owner decision|direct ruling)\b"
+    r"[^\[\]]*\]|\breview/(?:ratification|approval|decision|ruling)[-_./]|"
+    r"(?:\*\*|__)(?:ratified|approved)\b|\bby direct ruling\b|"
+    r"\b(?:ratified|approved)\s+(?:by\b|on\b|\d{4}-)", re.I,
+)
+INDEX_DECISION = re.compile(
+    r"\b(?:ratified|approved|ratification|approval|ruling|owner decision|merged|landed|archived)\b",
+    re.I,
 )
 FENCE = re.compile(r"^ {0,3}(\x60{3,}|~{3,})")
 TASK = re.compile(r"^\s*[-*+]\s+\[([ xX])\](.*)$")
@@ -207,22 +228,60 @@ def approval_records(text: str) -> list[str]:
     records = []
     continuation = 0
     for number, line in visible_lines(text):
-        if AUTHORITY.match(line.lstrip()) or (
+        if AUTHORITY.match(line.lstrip()) or DECISION.search(line) or (
                 number == continuation and line.strip()
-                and not line.startswith(("#", "---")) and not TASK.match(line)):
+                and not line.startswith(("#", "---", "- ", "* ", "+ "))
+                and not TASK.match(line)):
             records.append(line)
             continuation = number + 1
     return records
 
 
+def _index_records(text):
+    """Keep whole authority entries, including the proposal link before the ruling."""
+    records = []
+    in_index = False
+    for _, line in visible_lines(text):
+        if re.match(r"^#{1,2}\s", line):
+            in_index = line.strip().casefold() == "## openspec records"
+            continue
+        if in_index:
+            if not line.strip() or re.match(r"^[-+*]\s", line) or not records:
+                records.append([])
+            if line.strip():
+                records[-1].append(line)
+    entries = ("\n".join(lines) for lines in records)
+    return [entry for entry in entries if INDEX_DECISION.search(entry)]
+
+
+def _evidence(text, path, *, added=False):
+    # The lifecycle reader examines the *raw* window, even inside fences.
+    headers = [line for line, _ in split_keepends(text)[:STATUS_SCAN_LINES]
+               if line.startswith(("Ratified:", "Ratified by:"))]
+    index = _index_records(text) if path == "README.md" else []
+    status = parse_status(text)
+    if added and (status or "").casefold() == "draft":
+        status = None
+    return status, headers, approval_records(text), index
+
+
 def draft(text: str) -> bool:
-    """Only a unique, visible lifecycle header can establish a draft."""
+    """Require the visible draft and the effective lifecycle status to agree."""
     statuses = [(number, line) for number, line in visible_lines(text)
                 if line.casefold().startswith("status:")]
     if len(statuses) != 1 or statuses[0][0] > STATUS_SCAN_LINES:
         return False
-    status = parse_status(statuses[0][1])
-    return (status or "").casefold() == "draft" and not approval_records(text)
+    status, citations, records, _ = _evidence(text, "proposal.md")
+    return (status == parse_status(statuses[0][1]) and (status or "").casefold() == "draft"
+            and not citations and not records)
+
+
+def _text(snapshot, root, path):
+    if path not in snapshot["files"]:
+        return ""
+    if path == "README.md" and "readme" in snapshot:
+        return snapshot["readme"]
+    return (root / path).read_bytes().decode()
 
 
 def metadata(path, old, new, editable, report, *, new_packet=False):
@@ -257,6 +316,10 @@ def compare(before, after, left: Path, right: Path):
         packet = PACKET.fullmatch(path)
         history = path.startswith("openspec/changes/archive/")
         spec = SPEC.fullmatch(path) and not history
+        if spec and any(part.startswith(".") for part in PurePosixPath(path).parts):
+            # --all emits one receipt for the whole change. A visible sibling
+            # can pass even when discovery skips this delta entirely.
+            report["blocks"].append([path, "Hidden path excluded from CLI validation coverage"])
         changed = a.get(path) != b.get(path)
         if not changed and not spec:
             continue
@@ -264,18 +327,16 @@ def compare(before, after, left: Path, right: Path):
             report["changes"].append({"path": path, "before": a.get(path), "after": b.get(path)})
             if path not in b or history or (path in a and a[path]["mode"] != b[path]["mode"]):
                 report["blocks"].append([path, "Deletion, history edit or mode change"])
-            if not (spec or packet) or history:
-                if path == "README.md" and path in a and path in b:
-                    report["review"].append([path, "Review documentation delta"])
-                else:
-                    report["blocks"].append([path, "Protected customization or evidence"])
-                continue
+            if history or not (spec or packet or path == "README.md" and path in a):
+                report["blocks"].append([path, "Protected customization or evidence"])
+                if path != "README.md":
+                    continue
             if packet and packet[2] not in (".openspec.yaml", "tasks.md", "proposal.md",
                                             "design.md") and not spec:
                 report["blocks"].append([path, "Protected supporting document or packet file"])
                 continue
-        old = (left / path).read_bytes().decode() if path in a else ""
-        new = (right / path).read_bytes().decode() if path in b else ""
+        old = _text(before, left, path)
+        new = _text(after, right, path)
         if spec:
             trace(path, old, new, report)
         if not changed:
@@ -283,7 +344,8 @@ def compare(before, after, left: Path, right: Path):
         report["diff"].extend(difflib.unified_diff(
             old.splitlines(True), new.splitlines(True), "a/" + path, "b/" + path))
         report["review"].append([path, "Inspect full file diff including text outside headings"])
-        if path.endswith(".md") and approval_records(old) != approval_records(new):
+        if (path.endswith(".md") and
+                _evidence(old, path) != _evidence(new, path, added=path not in a)):
             report["blocks"].append([path, "Ratification or approval evidence changed"])
         if not packet:
             continue

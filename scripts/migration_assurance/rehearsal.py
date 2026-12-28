@@ -13,6 +13,7 @@ import tempfile
 
 from ..frontmatter_strict import StrictFrontMatterError, strict_load
 from .inventory import digest, unique
+from .shared_gate import completion, verifier
 
 ROOT = Path(__file__).resolve().parents[2]
 PIN = ROOT / "contracts/openspec-cli-pin.yaml"
@@ -26,33 +27,53 @@ def save(path, data):
                     encoding="utf-8")
 
 
-def pair(candidate: Path):
-    pins = {}
-    for name, source in [("baseline", PIN), ("candidate", candidate)]:
-        if source.is_symlink() or not source.is_file():
-            raise ValueError(f"Expected a regular manifest without a linked leaf: {source}")
-        text = source.read_bytes()
+def _pin_policy(source, name):
+    """Bind duplicate checks and the shared grammar to the same controlled bytes."""
+    raw = verifier.controlled_file_bytes(source)
+    try:
+        manifest = strict_load(raw.decode(), str(source))
+    except (StrictFrontMatterError, AttributeError, LookupError, OverflowError,
+            RecursionError) as exc:
+        raise ValueError(f"Invalid {name} pin: {exc}") from exc
+    if not isinstance(manifest, dict) or not ARTIFACT_FIELDS <= manifest.keys():
+        raise ValueError(f"Incomplete locked pin: {source}")
+
+    # The gate treats some inline '#' text as citation content. PyYAML alone
+    # can discard that content as a comment. Parse a private byte-for-byte
+    # snapshot so a changing source cannot supply a different second reading.
+    with tempfile.NamedTemporaryFile() as copy:
+        copy.write(raw)
+        copy.flush()
         try:
-            manifest = strict_load(text.decode(), str(source))
-        except (StrictFrontMatterError, AttributeError, LookupError, OverflowError,
-                RecursionError) as exc:
-            raise ValueError(f"Invalid {name} pin: {exc}") from exc
-        if not isinstance(manifest, dict) or not ARTIFACT_FIELDS <= manifest.keys():
-            raise ValueError(f"Incomplete locked pin: {source}")
+            parsed = verifier.read_pin(Path(copy.name))
+        except verifier.PinRefusal as exc:
+            raise ValueError(f"Cannot verify unchanged governance policy for {name}: {exc}") from exc
+    if any(parsed.get(k) != manifest[k] for k in ("version", "lockfile", "integrity")):
+        raise ValueError("The shared pin reader disagrees about the selected artifact")
+    policy = tuple({k: v for k, v in doc.items() if k not in ARTIFACT_FIELDS}
+                   for doc in (manifest, parsed))
+    return manifest, policy, digest(raw)
+
+
+def _pin_record(source, name):
+    try:
+        manifest, policy, fingerprint = _pin_policy(source, name)
         leaf = manifest["lockfile"]
-        if not isinstance(leaf, str) or Path(leaf).name != leaf:
+        if not isinstance(leaf, str) or not leaf or Path(leaf).name != leaf:
             raise ValueError("The dependency lock must be a sibling of the manifest")
-        lock = source.parent / leaf
-        if lock.is_symlink() or not lock.is_file():
-            raise ValueError("The dependency lock must be a sibling of the manifest")
-        fixed = {k: v for k, v in manifest.items() if k not in ARTIFACT_FIELDS}
-        if name == "baseline":
-            policy = fixed
-        elif fixed != policy or pins["baseline"]["version"] == manifest["version"]:
-            raise ValueError("Use a distinct candidate with unchanged governance policy")
-        pins[name] = {"version": manifest["version"], "manifest": digest(text),
-                      "lock": digest(lock.read_bytes()), "integrity": manifest["integrity"]}
-    return pins
+        lock = verifier.controlled_file_bytes(source.parent / leaf)
+    except verifier.PinRefusal as exc:
+        raise ValueError(f"Invalid {name} pin or lock: {exc}") from exc
+    return policy, {"version": manifest["version"], "manifest": fingerprint,
+                    "lock": digest(lock), "integrity": manifest["integrity"]}
+
+
+def pair(candidate: Path):
+    baseline_policy, baseline = _pin_record(PIN, "baseline")
+    candidate_policy, revised = _pin_record(candidate, "candidate")
+    if candidate_policy != baseline_policy or baseline["version"] == revised["version"]:
+        raise ValueError("Use a distinct candidate with unchanged governance policy")
+    return {"baseline": baseline, "candidate": revised}
 
 
 def invoke(directory, command, cwd, env):
@@ -153,26 +174,29 @@ def _regular_files(root):
 
 
 def _hashes(root, promoted=None):
-    """Read each regular file once, retaining canonical bytes only for archive diffs."""
+    """Compare file digests and executable bits. Keep canonical bytes for archive diffs."""
     result = {}
     for path in _regular_files(root):
         data = path.read_bytes()
         key = path.relative_to(root).as_posix()
-        result[key] = digest(data)
+        result[key] = (digest(data), path.stat().st_mode & 0o111)
         if promoted is not None and key.startswith("openspec/specs/"):
             promoted[key.removeprefix("openspec/specs/")] = data
     return result
 
 
 def _split_hashes(hashes, packet):
-    """Canonical specs may change, the packet may move, all other files are frozen."""
-    unrelated, contents = {}, {}
+    """Only canonical bytes may change. Preserve packet contents and all modes."""
+    unrelated, contents, executable = {}, {}, {}
     for path, value in hashes.items():
         if path.startswith(packet + "/"):
             contents[path[len(packet) + 1:]] = value
-        elif not path.startswith("openspec/specs/"):
+        elif path.startswith("openspec/specs/"):
+            if value[1]:
+                executable[path] = value[1]
+        else:
             unrelated[path] = value
-    return unrelated, contents
+    return unrelated, contents, executable
 
 
 def _archive_folder(name, payload):
@@ -205,12 +229,14 @@ def archive(out, tree, name, cli, env, initial=None):
             raise ValueError(f"Missing or colliding archive destination for {name}")
         promoted = {}
         final = _hashes(root, promoted)
-        preserved, previous = _split_hashes(initial, current.relative_to(root).as_posix())
-        remaining, packet = _split_hashes(final, moved.relative_to(root).as_posix())
+        preserved, previous, modes = _split_hashes(initial, current.relative_to(root).as_posix())
+        remaining, packet, revised = _split_hashes(final, moved.relative_to(root).as_posix())
         receipt["unrelated_drift"] = preserved != remaining
         receipt["packet_drift"] = sorted(
             k for k in previous.keys() | packet.keys() if previous.get(k) != packet.get(k))
-        receipt["canonical"] = {k: final["openspec/specs/" + k] for k in promoted}
+        receipt["canonical"] = {k: final["openspec/specs/" + k][0] for k in promoted}
+        receipt["canonical_mode_drift"] = sorted(
+            k for k in modes.keys() | revised.keys() if modes.get(k) != revised.get(k))
         receipt["post_archive"] = validate(out / "post", root, cli, env)
         receipt["validation_drift"] = final != _hashes(root)
         return receipt, promoted
@@ -250,6 +276,7 @@ def _archive_findings(report, name, label, result):
         return
     for field, detail in (("unrelated_drift", "altered unrelated history or customizations"),
                           ("packet_drift", "altered the archived packet"),
+                          ("canonical_mode_drift", "altered canonical executable modes"),
                           ("validation_drift", "post-archive validation modified its input")):
         if result.get(field):
             report["blocks"].append([name, f"{label} {detail}"])
@@ -299,12 +326,18 @@ def _validation_runs(location, tree, initial, source, identity, cli, env):
         gate_env = dict(env, GIT_CONFIG_COUNT="1", GIT_CONFIG_KEY_0="remote.origin.url",
                         GIT_CONFIG_VALUE_0=identity)
         gate = invoke(location / "shared", [
-            sys.executable, ROOT / "scripts/validate-openspec-cli-pin.py",
+            sys.executable, "-I", ROOT / "scripts/migration_assurance/shared_gate.py",
             "--repo", shared, "--pin", source, "--all", "--no-cache",
         ], shared, gate_env)
-        if type(gate.returncode) is not int:
+        code = gate.returncode
+        if type(code) is not int:
             raise ValueError(f"Incomplete shared gate in {location}")
-        receipt["shared_gate"] = gate.returncode
+        lines = gate.stdout.splitlines()
+        complete = bool(lines) and lines[-1] == completion(shared, code).encode()
+        if code in (0, 1) and not complete:
+            raise ValueError(f"Incomplete shared gate in {location}: missing completion record")
+        receipt["shared_completed"] = complete
+        receipt["shared_gate"] = code
         receipt["shared_drift"] = initial != _hashes(shared)
     return receipt
 
@@ -319,7 +352,8 @@ def _validation_findings(report, label, name, receipt):
     # Only an ordinary validation failure is expected on the unconverted
     # candidate corpus. Pin refusals and interrupted runs invalidate the check.
     expected = (label == "original" and name == "candidate"
-                and receipt["exit"] == 1 and gate == 1)
+                and receipt["exit"] == 1 and gate == 1
+                and receipt.get("shared_completed") is True)
     if gate and not expected:
         report["blocks"].append([label, f"{name} shared gate exit {gate}"])
     if label == "revised" and name == "candidate" and receipt["exit"]:

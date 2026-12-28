@@ -149,3 +149,77 @@ def test_changed_operation_is_scoped_to_its_section(tmp_path):
     result = compare(tmp_path, {DELTA: old}, {DELTA: new})
     rows = [row for row in result["trace"] if row["path"] == DELTA]
     assert [row["status"] for row in rows] == ["edited", "edited", "unchanged", "unchanged"]
+
+
+@pytest.mark.parametrize("record, field", [
+    ("The [owner decision](review/ratification.md) assigns the upstream shared\n"
+     "contracts to [feature 051](specs/051/spec.md).\n", "review/ratification.md"),
+    ("The [owner decision](review/decision.md) assigns the upstream shared\n"
+     "contracts to [feature 051](specs/051/spec.md).\n", "specs/051/spec.md"),
+    ("See [the evidence](review/ratification-2026-11-09.md).\n", "2026-11-09"),
+    ("**RATIFIED 2026-09-01 BY DIRECT RULING** — owner, in session\n"
+     "record at review/ratification.md\n", "**RATIFIED 2026-09-01 BY DIRECT RULING**"),
+    ("**RATIFIED AS DISCLOSED.** Owner agreed to\nonly two codes.\n", "two codes"),
+    ("**APPROVED by owner** at 12:00Z\n", "12:00Z"),
+])
+def test_inline_citations_and_direct_rulings_protect_their_continuation(tmp_path, record, field):
+    old = "# Checklist\n\n" + record + "\n- [x] checked\n"
+    new = old.replace(field, "NOT RATIFIED")
+    report = compare(tmp_path, {TASKS: old}, {TASKS: new})
+    assert report["blocks"] == [[TASKS, "Ratification or approval evidence changed"]]
+
+
+INDEX = ("# Overview\n\n## OpenSpec Records\n\n"
+         "- [Independent components](openspec/changes/split/proposal.md)\n"
+         "  · [Ratified 2026-12-27](openspec/changes/split/review/ratification.md)\n"
+         "  · [Public checks](review/qualification.md)\n"
+         "  · Adoption pending\n\n## Install\n\nInstructions here.\n")
+
+
+@pytest.mark.parametrize("field", [
+    "2026-12-27", "split/proposal.md", "review/ratification.md",
+    "review/qualification.md", "Adoption pending",
+])
+def test_readme_index_changed_authority_blocks_and_includes_both_sides(tmp_path, field):
+    revised = INDEX.replace(field, "changed")
+    result = compare(tmp_path, {"README.md": INDEX}, {"README.md": revised})
+    assert result["blocks"] == [["README.md", "Ratification or approval evidence changed"]]
+    assert any(line.startswith("-") and field in line for line in result["diff"])
+    assert any(line.startswith("+") and "changed" in line for line in result["diff"])
+
+
+@pytest.mark.parametrize("revised", [
+    INDEX.replace("Instructions here.", "Revised instructions."),
+    INDEX.replace("- [Independent", "- [New](new/proposal.md) — draft.\n\n- [Independent"),
+])
+def test_readme_prose_and_new_drafts_are_reviewable(tmp_path, revised):
+    result = compare(tmp_path, {"README.md": INDEX}, {"README.md": revised})
+    assert result["review"] and result["diff"] and not result["blocks"]
+
+
+@pytest.mark.parametrize("citation", [
+    "Ratified: 2026-11-09 by Reviewer", "Ratified by: change-access", "Status: ratified",
+])
+def test_losing_an_effective_header_at_line_sixteen_blocks(tmp_path, citation):
+    old = "notes\u2028details\r\n" * 14 + citation + "\r\n\r\n- [x] checked\r\n"
+    new = "\r\n" + old
+    report = compare(tmp_path, {TASKS: old}, {TASKS: new})
+    assert report["blocks"] == [[TASKS, "Ratification or approval evidence changed"]]
+
+
+@pytest.mark.parametrize("hidden", ["Status: ratified", "Status: standard", "Ratified by: change"])
+def test_fenced_lifecycle_authority_cannot_be_overridden_by_visible_draft(tmp_path, hidden):
+    proposal = "~~~text\n" + hidden + "\n~~~\nStatus: draft\n"
+    result = compare(tmp_path, {PROPOSAL: proposal, META: ORIGIN}, {META: EXT})
+    assert any(p == META and "unclassified" in msg for p, msg in result["blocks"])
+
+
+@pytest.mark.parametrize("path", [
+    "openspec/specs/.hidden/spec.md", "openspec/specs/area/.hidden/child/spec.md",
+    PACKET + "specs/.hidden/spec.md", PACKET + "specs/area/.hidden/spec.md",
+    "openspec/changes/.hidden/specs/access/spec.md",
+])
+def test_excluded_trace_blocks_despite_visible_sibling(tmp_path, path):
+    report = compare(tmp_path, {DELTA: BODY, path: BODY}, {})
+    assert [r["status"] for r in report["trace"] if r["path"] == path] == ["unchanged"] * 2
+    assert any(p == path and "coverage" in msg for p, msg in report["blocks"])
