@@ -76,8 +76,16 @@ def test_mounted_engines_agree_and_revocation_prevents_work():
     assert independent["executions"] == managed["executions"] == 1
     assert independent["evidence"]["submissions"] == 2
     assert independent["evidence"]["effects"] == 1
-    assert independent["result"] == managed["result"]
-    assert len(managed["result"]["cases"]) == 43
+    suite = json.loads((REFERENCE / "data/worker-vectors.json").read_bytes())
+    expected = {
+        "table": "worker",
+        "digest": sha256((REFERENCE / "data/worker.json").read_bytes()).hexdigest(),
+        "cases": {case["id"]: case["expected"] or "invalid" for case in suite["cases"]},
+        "effects": 0,
+    }
+    assert len(expected["cases"]) == 43
+    for report in (independent, managed):
+        assert json.dumps(report["result"], sort_keys=True) == json.dumps(expected, sort_keys=True)
     blocked = run("foundry", "R11/recheck")
     assert blocked["status"] == "blocked"
     assert blocked["executions"] == 0
