@@ -103,11 +103,16 @@ DECISION = re.compile(
     r"\b(?:ratified|approved)\s+(?:by\b|on\b|\d{4}-)", re.I,
 )
 RULING = re.compile(
-    r"\b(?:approved|ratified|ratification|ruled|ruling|owner decision|vetoed|rejected)\b", re.I,
+    r"\b(?:approved|ratified|ratification|ruled|ruling|owner decision|vetoed|rejected|"
+    r"amended|authori[sz](?:ed|ation)|in[- ]session|verbatim)\b", re.I,
+)
+RESPONSIBILITY = re.compile(
+    r"\b(?:owner|exit condition)\s*:", re.I,
 )
 LIST_ITEM = re.compile(r"^([ \t]*)(?:[-+*]|\d+[.)])[ \t]+")
 INDEX_DECISION = re.compile(
-    r"\b(?:ratified|approved|ratification|approval|ruled|ruling|owner decision|merged|landed|archived)\b",
+    r"\b(?:ratified|approved|ratification|approval|ruled|ruling|owner decision|"
+    r"authori[sz](?:ed|ation)|merged|landed|archived)\b",
     re.I,
 )
 FENCE = re.compile(r"^ {0,3}(\x60{3,}|~{3,})")
@@ -188,6 +193,14 @@ def tasks_preserved(old, new):
     original = tasks(old)
     if not original or original != tasks(new):
         return False
+    # A single ownership paragraph can govern a whole group of deferred tasks.
+    if any(state == "~" for state, _ in original):
+        def responsibilities(text):
+            return [entry for entry in _entries(text)
+                    if RESPONSIBILITY.search("\n".join(entry))]
+
+        if responsibilities(old) != responsibilities(new):
+            return False
     # The governed wrapper scans raw, column-zero markers even in examples.
     # A formatting-only edit must not change its decision either.
     def held(text):
@@ -271,7 +284,8 @@ def approval_records(text: str, path: str = "") -> list[str]:
             in_index = entry[0].strip().casefold() == "## openspec records"
         # Linked records occur in other README sections as well. Do not turn
         # unrelated installation prose about approvals into frozen evidence.
-        index_item = path == "README.md" and (in_index or LIST_ITEM.match(entry[0]))
+        index_item = path == "README.md" and (
+            in_index or LIST_ITEM.match(entry[0]) or "openspec/changes/" in body)
         if (any(AUTHORITY.match(line.lstrip()) for line in entry)
                 or DECISION.search(body)
                 or (path.endswith("/tasks.md") and RULING.search(body))

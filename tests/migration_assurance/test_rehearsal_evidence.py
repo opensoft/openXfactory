@@ -191,18 +191,19 @@ def test_successful_archive_records_verified_destination(run):
 
 
 @pytest.mark.parametrize("when", ["raw", "post"])
-def test_blocking_issue_conflicts_with_success_even_after_archive(run, when):
+@pytest.mark.parametrize("level", ["error", "WARNING", "unknown", None])
+def test_blocking_issue_conflicts_with_success_even_after_archive(run, when, level):
     def contradictory(stage, cli, label, rows):
         if stage == when and cli == "candidate":
-            rows[0]["issues"] = [{"level": "error", "message": "missing requirement"}]
+            rows[0]["issues"] = [{"level": level, "message": "missing requirement"}]
 
     with pytest.raises(ValueError, match="Contradictory valid result"):
         run(change_rows=contradictory)
 
 
-def test_warning_does_not_invalidate_success(run):
+def test_info_does_not_invalidate_success(run):
     def warn(stage, cli, label, rows):
-        rows[0]["issues"] = [{"level": "WARNING", "message": "notice"}]
+        rows[0]["issues"] = [{"level": "INFO", "message": "notice"}]
 
     assert not run(change_rows=warn)["blocks"]
 

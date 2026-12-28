@@ -300,3 +300,30 @@ def test_existing_metadata_cannot_gain_draft_status_from_the_projection(tmp_path
     result = compare(tmp_path, {META: ORIGIN, TASKS: prior_tasks}, {PROPOSAL: DRAFT, META: EXT})
     assert [META, "Approval-bound or unclassified metadata changed"] in result["blocks"]
     assert [PROPOSAL, "Existing decision or unverified new approval"] in result["blocks"]
+
+
+@pytest.mark.parametrize("field", ["model-one", "owner-note", "2026-09-07"])
+def test_dated_amendment_keeps_quoted_instruction_and_evidence(tmp_path, field):
+    body = ("- [x] Author the roster\n"
+            "      **AMENDED 2026-09-07** (in-session instruction)\n"
+            "      verbatim *\"R1 lead-architect model-one\"*\n"
+            "      [decision](owner-note)\n")
+    result = compare(tmp_path, {TASKS: body}, {TASKS: body.replace(field, "other")})
+    assert [TASKS, "Ratification or approval evidence changed"] in result["blocks"]
+
+
+@pytest.mark.parametrize("update", ["", "**Owner: a different domain.**", "**Owner: original.**"])
+def test_deferred_group_keeps_its_owner_and_exit_condition(tmp_path, update):
+    group = "**Owner: original.**\n**Exit condition: accepted.**"
+    old = group + "\n\n- [~] First\n- [~] Second\n"
+    assert compare(tmp_path, {TASKS: old}, {TASKS: old.replace(group, update)})["blocks"]
+
+
+@pytest.mark.parametrize("entry", [
+    "- [Record](openspec/changes/sample/proposal.md) — authorized naming-maintenance",
+    "The [authorized recovery proposal](openspec/changes/sample/proposal.md),\n"
+    "[plan](plan.md) and [evidence](record.md) record the decision.",
+])
+def test_readme_authorization_in_list_or_prose_blocks_on_edit(tmp_path, entry):
+    revised = entry.replace("authorized", "withdrawn")
+    assert compare(tmp_path, {"README.md": entry}, {"README.md": revised})["blocks"]

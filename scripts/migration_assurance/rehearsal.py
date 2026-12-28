@@ -138,7 +138,9 @@ def _item_result(item, out):
     issues = item.get("issues", [])
     if not isinstance(issues, list) or not all(isinstance(issue, dict) for issue in issues):
         raise ValueError(f"Malformed validation issues for {kind}/{name} in {out}")
-    if valid and any(row["blocking"] for row in verifier.collect_findings([item], "strict")):
+    # Strict mode in both CLIs treats warnings as failures. An informational
+    # issue is the only level consistent with a successful strict item.
+    if valid and any(str(issue.get("level")).upper() != "INFO" for issue in issues):
         raise ValueError(f"Contradictory valid result with blocking issue for {kind}/{name} in {out}")
     return kind, name, valid
 
