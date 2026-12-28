@@ -17,9 +17,22 @@ draft deploys no service.
 **Where the rules and the code live.** The
 [ratified component layout](../split-factory-components/design.md) keeps shared rules and
 releases in openXfactory. The Foundry is built in openXfoundry, which only xMuscle selects.
-openXfoundry already replays the Rings attempt examples offline. This draft is reviewed
-here because omniGate, openBot, the Enrollment Broker and every factory follow parts of it.
-The owner still decides which rules move to openXfoundry's own specification.
+openXfoundry already replays the Rings attempt examples offline.
+
+On December 28, 2026 the owner split this draft the same way, before either half is
+ratified. A rule stays here when something outside the Foundry must follow it or rely on
+it. The rules for how omniGate, omniManager and openBot do the work are in
+[openXfoundry's draft](https://github.com/opensoft/openXfoundry-spec/pull/2), named `define-foundry-operations`.
+
+| Topic | Here | In openXfoundry's draft |
+| --- | --- | --- |
+| Using the Foundry | The omniGate API, chat kept apart from job approval, one ring per job, clearing | |
+| Starting work | The start permit, offline limits, temporary host record, launcher contract, test attempts | Choosing a worker, reserving capacity, tracking where a worker is |
+| Agents | Which agent, model and key a job may use, its spending cap, record lookups | openBot, the agent runtime, agent runs, the spending balance, cost records, new kinds of work |
+| Isolation levels and sandboxes | The levels, the job classes, who decides, who approves packages and tests | Escape tests, WSL accounts, sandbox records and snapshots |
+| Node repair | Who reviews and approves, the two-hour limit | Emptying the node, off-node records, the check afterward |
+| Uncertain work and results | One open attempt per job, who settles a held one, three separate result records | Receipts, attempt numbers, stop requests, late results, recovery |
+| Changing a part | | Replacing a launcher or a runtime, and going back |
 
 **Names used here.** The **Foundry owner** is the person accountable for this Foundry and
 its rules. A **node owner** owns a machine and chooses the rings it serves. Where this
@@ -187,87 +200,14 @@ for each assignment.
 The [worker draft](../define-worker-identity-and-learning/design.md) holds those
 rules. It also defines the
 [five terms](../define-worker-identity-and-learning/design.md#five-definitions-for-atlas)
-used below. They are worker identity, persona, worker profile, agent configuration
+used in both drafts. They are worker identity, persona, worker profile, agent configuration
 and agent instance. Both drafts use Atlas W-127 as the example.
-
-#### One worker across three jobs
-
-```mermaid
-flowchart TB
-    accTitle: Atlas W-127 across three separate jobs
-    accDescr: Atlas has one factory history. Job J-17 runs Claude Code with configuration A. Job J-18 reviews unrelated code with Codex under configuration B. Job J-19 runs a fixed command without an agent. Each job has its own approval and attempt.
-    atlas["Atlas · W-127<br/>One worker"]
-    a["J-17 · Write tests<br/>Configuration A"]
-    b["J-18 · Review<br/>Configuration B"]
-    c["J-19 · Run tests<br/>Fixed command"]
-    ai["Instance I-31<br/>Claude Code"]
-    bi["Instance I-52<br/>Codex"]
-    cmd["Command digest<br/>No agent"]
-    history["Atlas's history<br/>Three outcomes"]
-    atlas --> a & b & c
-    a --> ai
-    b --> bi
-    c --> cmd
-    ai & bi & cmd --> history
-    classDef config fill:#e0f5f3,stroke:#247770,color:#104a45
-    classDef run fill:#edf1ff,stroke:#5269a7,color:#1d3157
-    class a,b,c config
-    class ai,bi,cmd run
-    style atlas fill:#ffebc7,stroke:#a46621,color:#60370b
-```
-
-In `J-18` Atlas reviews **unrelated** code. If independent review is
-required for `J-17`, using Codex, a different voice or another instance
-cannot make Atlas independent. In `J-19` the fixed command needs its own
-skill evidence, permit, limits and result. It has no persona or model to
-test. The three jobs need no shared session or common host.
-
-A worker may be idle with no running process, wallet or location. Its
-display name can change and a retired factory ID remains reserved.
-
-A runtime may coordinate several instances for one approved attempt.
-The work order fixes the allowed set of configurations, roles and limits
-up front. Every instance stays on that node, shares the attempt's budget
-and receives no additional rights. Record each instance under the same
-attempt. A new instance cannot stand in for a retry or a second attempt.
-
-#### Location and external references
-
-The owning factory and worker ID identify Atlas for assignment and history lookup. The
-caller still needs permission for either operation. A separate draft will cover wallet
-checks. Where a tool is a certified agent holder, changes to its declared composition
-revoke its affected grants immediately. Fresh Foundry qualification cannot restore those
-grants. Atlas keeps `W-127`. Refuse any profile whose required checks are unavailable.
-
-The [candidate enrollment design](https://github.com/opensoft/openXfactory/blob/7f050ac31c8837fc726b313809e97fad2399d628/openspec/changes/add-ring-enrollment-binding/design.md#decisions)
-makes worker IDs local to a host. Two hosts may each have `W1`. A factory
-must explicitly link its worker to a verified broker binding. Never join
-on a display name or bare local ID. Require one unambiguous current location
-for placement. Before moving Atlas, settle or hold existing attempts, block
-new starts, prove the old location can no longer execute and obtain the new
-owner and broker decisions. Keep Atlas unavailable while any attempt is
-unresolved. No lease, permit, sandbox or job authority moves with Atlas.
-
-**If two nodes report Atlas.** A second report cannot create another
-worker or grant another assignment. Hold new starts, reconcile the known
-attempts and verify which binding can still execute. A disconnected node
-is unresolved until the existing recovery rules establish the outcome.
-Two authorized instances on one node can contribute to the same attempt.
-They cannot count as independent reviewers of each other.
-
-A future design could let the same worker perform different jobs on several
-nodes at once. That would need separate, revocable job and host bindings,
-aggregate worker limits, isolated inputs, conflict checks and a way to
-reconcile simultaneous learning proposals. It would still be one worker.
-An independently accountable copy needs a new factory ID and its own
-qualification. This draft retains **one active location per worker**.
 
 #### Placement and evidence
 
-omniGate picks the worker and reserves its capacity in one transaction. If a
+omniGate picks the worker, reserves its capacity and records every attempt. If a
 replaceable part did this, changing that part would mean migrating capacity and
-history. Where a clearing operation already fixes the worker, omniGate confirms
-that worker and never substitutes another.
+history. [openXfoundry's draft](https://github.com/opensoft/openXfoundry-spec/pull/2) gives the rules.
 
 Each fact has one owner.
 
@@ -285,7 +225,7 @@ Each fact has one owner.
 | Worker and host health | omniManager reports, omniGate judges | An old report blocks placement. |
 | Node limits and consent | Node owner, applied by omniManager | omniGate may use less than the limit and never more. |
 | Ring membership, terms and device selection | Rings records | omniGate reads them before placement and again when the permit is redeemed. |
-| Isolation level of a job | omniGate, from rules the owner approves | The Foremen decide when no rule fits. See [decision 9](#match-the-isolation-to-the-risk). |
+| Isolation level of a job | omniGate, from rules the owner approves | The Foremen decide when no rule fits. See [decision 8](#match-the-isolation-to-the-risk). |
 | Isolation levels a node supports | omniManager reports versions, omniGate judges the test evidence | Missing or expired evidence means the node does not support that level. |
 | Lease and permitted workers | Enrollment Broker | omniGate reads. It never writes or extends a lease. |
 | Clearing decision and dispatch record | Clearing repository | omniGate keeps a reference and never edits the record |
@@ -293,28 +233,6 @@ Each fact has one owner.
 | Verified outcome | omniGate | The right attempt, host, digests and evidence |
 | Recorded outcome | Hermes | One per job, reported only by the claim holder |
 | Approved use of the result | Owning domain | A separate decision after the outcome is recorded |
-
-omniGate keeps its own attempt and reservation records. They use the Rings states:
-offered, reserved, running, terminated and reclaimed. Every attempt names
-[exactly one ring](#rings-apply-from-the-first-job). The records hold
-three more things.
-
-- **Attempt number.** Number attempts upward within a job. omniManager
-  checks the worker and node binding as well as the number. Refuse a number
-  equal to or lower than the highest in its journal, except to resume its own
-  entry that never started. A repeated delivery can report the attempt's
-  state but cannot start it again. Hold conflicting evidence.
-- **One open attempt per job.** Keep an uncertain attempt open until its
-  end is proven or the designated owner records a resolution under decision
-  7. A later attempt needs proof of no input release or a fresh approval.
-  Closing a record alone cannot make an unresolved host safe to reuse.
-- **Execution record.** Record the factory worker reference, node binding,
-  skill and qualification references, profile and policy revisions, launcher,
-  class, input digests and approved work order digest. Pin the runtime,
-  openBot, sandbox and approved set of agent configurations where applicable.
-  Keep the persona revision, voice settings and observed instance records
-  with the evidence. For a fixed command record its digest instead.
-  Preserve verification references and the actual result with that attempt.
 
 #### Test attempts come before evidence
 
@@ -430,17 +348,7 @@ job step runs. A runner service can offer a
 for this purpose. The account that runs jobs must be unable to change or bypass
 the check.
 
-#### Recover from a restored or lost record
-
-A restored database can forget that a permit was used. A **recovery number**, kept
-outside omniGate's database, prevents a second start.
-
-1. After a restore, a switch to another copy or a lost host journal, start frozen.
-2. Raise the recovery number. Every permit issued under a lower number is refused.
-3. Compare omniGate's records with host journals, Hermes and clearing.
-4. Hold every job that cannot be accounted for. Then reopen.
-
-A host that has lost its journal leaves service until it has been checked.
+How omniGate and a host recover from lost records is in [openXfoundry's draft](https://github.com/opensoft/openXfoundry-spec/pull/2).
 
 ### 4. Keep the launcher contract small
 
@@ -464,110 +372,11 @@ back to another launcher by itself.
 The two are independent implementations. That makes them a fair test of the
 contract and gives an estate a second route when a runner service is unavailable.
 
-### 5. Keep the runtime contract local to the node
+### 5. Approve what a job may use
 
-omniManager starts openBot under one local contract. openBot starts the runtime
-under a second, smaller one.
-
-| omniManager gives openBot | openBot returns |
-| --- | --- |
-| A read-only input directory and an empty output directory | Output files with a manifest of digests |
-| The approved work order, with an attempt reference, worker class, allowed actions and addresses, configuration digests, instructions, domain overlay and expected outputs | A finish class of completed, refused, failed, stopped, unknown or cleanup failed, with instance evidence |
-| Limits for time, processor, memory, storage and network | Usage it can measure |
-| A stop signal with a grace period | Exit within the grace period, or the host ends it |
-
-openBot gives the runtime its instructions, roles, limits, a stop signal and two
-connections: the action gate and the key broker. The runtime works on project files
-only through the gate.
-
-Keep reusable credentials, host credentials, leases and permits outside
-the sandbox and all tool inputs. A trusted
-openBot gate receives the verified limits and an attempt reference.
-The agent cannot use that reference to act for Atlas outside the attempt.
-When authority ends, stop the affected work, deny further actions and
-keep unresolved capacity held. The credential rule below governs key use.
-
-- **Selection.** A job asks for a skill and a worker class. The worker
-  profile names the approved runtime. A job may also ask for an agent and model
-  from the approved lists below. It cannot choose the machine or launcher.
-- **Omnigent's role.** Omnigent divides the work of one attempt among agents,
-  runs their checks and assembles the result. The
-  [domain overlay](../../../contracts/omnigent/README.md) still supplies worker
-  classes, permissions and prompts. A runtime that cannot honor the overlay a
-  worker class requires is refused for that class.
-- **Changing runtimes.** The new runtime applies to new attempts. The affected
-  worker profile must be qualified again. Its enrollment and lease stay as they
-  are.
-- **More than one node.** In this version an attempt runs on one node. A runtime
-  cannot start work elsewhere. A later change may let a runtime return a request
-  for a child job, which would pass through admission like any other job.
-
-#### Run agents inside openBot
-
-[openBot](https://github.com/opensoft/openBot) is the planned product that
-contains an agent's work on a node. It has two bots inside it. **safeBot** runs the
-standard class and **dangerBot** runs the privileged classes in decisions 9 and 10.
-Its first release is for machines the organization owns.
-
-omniManager starts openBot for one attempt. openBot then starts the approved
-runtime under the contract above. Changing the runtime leaves openBot alone.
-Updating openBot means qualifying the worker profile again.
-
-The **omniWorker** uses openBot as a tool. Claude Code and Codex are
-examples of **agent harnesses**. The runtime can be Omnigent or a single
-command that starts one agent. An **action executor** carries out each
-permitted operation inside the action sandbox.
-
-| Part | Job |
-| --- | --- |
-| Agent runtime | Coordinates the instances authorized for this attempt |
-| Harness | Assembles approved instructions and context, invokes the model through the broker and requests actions through the gate |
-| Action gate | Checks and records each requested action before the action executor runs it |
-| Key broker | Uses model keys for the agent without revealing them, and stops at the spending cap |
-| Action executor | Runs allowed commands, file changes and browser actions inside the sandbox |
-
-The runtime and the action executor run in **separate isolated environments**. The
-gate and key broker run outside both.
-
-| Environment | Holds | Can reach |
-| --- | --- | --- |
-| Runtime, with its agents | Instructions only. No project files, keys or host folders. | The action gate and key broker for this attempt |
-| Action executor | The attempt's copy of the project | Only addresses named in the work order. Not the gate, key broker or host. |
-
-If the gate cannot decide or record, the action does not run. The agent cannot call
-the action executor directly. Agents such as Claude Code and Codex also bring their
-own command and file tools. Those tools must be turned off or routed through the
-gate. A runtime that cannot do either is refused for that profile. The separation
-gives the guarantee. A hook that can be skipped, or that lets an action run when it
-fails, does not count. The key broker also refuses tools that run at the model
-provider, unless the work order allows them.
-Programs started by an allowed command are not checked one by one, so the executor's
-environment and network limits must contain them. Nor may such a program control the
-executor by changing its settings or access checks, or by sending it commands.
-openBot confirms this in every attempt before the first action.
-
-This separation costs an extra environment for each attempt. Agents also lose their
-built-in tools, which may lower the quality of their work. Measure that in the first
-trial.
-
-Two rules apply to every execution class except node maintenance, which works on the host
-itself and has [its own controls](#10-treat-node-maintenance-as-a-separate-rare-job-type):
-
-- **No environment can reach the host's network services.** Blocking the internet is
-  not enough, because the host's own addresses may still answer. The runtime's gate
-  and key broker connections are the only exceptions.
-- **Executor and gate logs are sensitive.** They can contain the text of commands. Only
-  people allowed to read the job's evidence may read them, and they never go to a
-  shared log or a vendor.
-
-safeBot starts from the Apache 2.0 source of OpenSandbox. openBot and dangerBot are
-the organization's own designs. None has been qualified for use yet.
-
-An action executor from another product may run without its original server
-only if the gate replaces every safety check that server performed. Build
-the executor from pinned source with clear license terms. Require no vendor
-license check. The executor cannot schedule, approve or record jobs on
-behalf of the factory.
+A job's approval covers the agent and model it may use, its key, its spending cap and any
+records it may look up. How omniManager starts openBot, and how openBot runs the agent
+runtime behind its action gate and key broker, is in [openXfoundry's draft](https://github.com/opensoft/openXfoundry-spec/pull/2).
 
 #### Choose the agent and model for a job
 
@@ -595,23 +404,13 @@ may still form an untested pair. Record and freeze the set for the attempt.
 - **Permission to use a key** is one grant per job, issued by the factory's credential
   broker after approval. If the host loses contact, the last successful check counts until
   the grant or the offline limit ends.
-- **One spending cap covers the whole job.** Each permit carries only what is left.
-  An attempt with unknown usage counts as having spent its full allowance. Before
-  each call the broker sets aside the most that call can cost and refuses a call
-  that could pass the cap.
+- **One spending cap covers the whole job**, however many attempts it takes.
+  openXfoundry's draft says how the balance is kept.
 - **Subscription logins** may not work through a broker or allow unattended use.
   Each provider needs its own review before one is used. The first agent uses an
   API key held in the key broker.
 - **Data.** A provider that is not approved for the job's data is refused before
   placement. There is no automatic switch to another provider.
-
-#### Track what each attempt costs
-
-The key broker measures usage by attempt, agent and model where a provider reports
-it. omniManager returns those totals with the result, and omniGate keeps them
-with the attempt. Omnigent may add detail and analysis. Its figures do not replace
-this record, so cost history survives a runtime change. Mark missing or estimated
-costs as such.
 
 #### Look up protected records during a job
 
@@ -646,22 +445,6 @@ Until then omniGate refuses a profile that needs it, and approved records are ga
 before the job starts. The first workstation uses no protected data. A governed host
 also needs the clearing contract to allow input during a job.
 
-#### Support any workload through profiles
-
-A new kind of work adds and qualifies a worker profile. It does not change the
-launcher, omniGate or the caller API.
-
-| Workload | Runs | Typical needs |
-| --- | --- | --- |
-| Coding | An agent | A repository copy and no merge rights |
-| Build and test | A fixed command, with no agent | A clean Linux or Windows environment |
-| Browser or desktop | An agent with a display | A temporary profile and limited addresses |
-| Simulation | A model or program | Processor, memory and approved data |
-| Environment building | dangerBot | A privileged sandbox |
-
-Work without an agent uses the same permit, limits and records. On a governed host,
-each new operation still needs its own entry in the clearing register.
-
 Existing `omnigent` keys in the domain stack and overlay schemas keep their names
 and meaning. Renaming them would break released consumers for no gain.
 
@@ -680,12 +463,8 @@ and domain overlays inside a request.
 | `cancel` | Job ID, operation ID, expected revision and reason | The recorded request and, separately, the confirmed end |
 | `evidence` | Job ID and optional attempt | Authorized output references, digests and review status |
 
-| Operator operation | Answers |
-| --- | --- |
-| `workers` | Which skills and qualifications are current? Which binding and observation locate this worker? Can it take the job? Return reasons and references only in the operator's permitted scope. |
-| `bindings` | Which launcher serves each host class, and which runtime serves each profile? |
-| `freeze` | Stop new launches for a scope. Results, cancellations and health reports stay open. |
-| `outstanding` | Which attempts are still open, on which node, launcher and runtime? |
+Operators have their own operations, such as finding a worker or freezing new launches.
+They are in [openXfoundry's draft](https://github.com/opensoft/openXfoundry-spec/pull/2).
 
 Every unsuccessful answer has one of three classes. **Refused** means do not
 retry. **Retry** means nothing happened. **Unknown** means something may have
@@ -695,27 +474,13 @@ Authenticate independently of the payload and resolve scope before looking up a
 receipt. Identical retries return the original receipt. Changed content under
 the same operation ID conflicts.
 
-### 7. Join enrollment and health, then hold what is uncertain
-
-Use the broker's binding to answer where a worker is authorized to run. Join the
-latest authenticated observation for the same worker. A different host, a stale
-report or a missing authority blocks placement and says why. A health report
-cannot move a binding.
-
-**Worked example.** Node N has one lease covering two workers. W1 has a Linux CI
-profile and W2 a simulation profile. Four processor units remain. Job J1 needs
-three. omniGate places it on W1 and reserves three units. A two-unit simulation
-now waits even though W2 is idle. The operator view shows the shared node and
-the reason. This example implies no real machine, policy or job.
+### 7. Hold what is uncertain
 
 | Situation | Action |
 | --- | --- |
 | Permit unredeemed at expiry | Close the attempt as never started. A new attempt may follow after fresh checks. |
-| Launcher silent, permit redeemed | Ask omniManager. Its journal and report decide. |
 | Launcher and node both unreachable after redemption | Hold the job and its capacity. Do not retry. |
 | Hold cannot be resolved by evidence | The person who approved the job, or a named deputy, decides with a recorded reason. If only agents approved it, the Formen decide. The record keeps the uncertainty. |
-| Cancellation requested | Refuse later redemption. If already redeemed, wait for the host to prove the stop. |
-| Result from a closed or lower-numbered attempt | Refuse it, record it and change nothing else |
 | Lease or approval withdrawn during work | Release no further input, request a stop and keep the audit record |
 
 A hold asks two separate questions.
@@ -749,31 +514,7 @@ The achievable guarantee is **at most one open attempt and one recorded outcome 
 job**. An owner may approve another attempt while an unreachable one could still be
 running. A late result is refused and recorded. "Exactly once" is not promised.
 
-### 8. Replace either part for new attempts only
-
-```mermaid
-flowchart LR
-    accTitle: Changing a launcher or runtime
-    accDescr: New launches are frozen. Open attempts finish under their original bindings or are held. The binding changes and a canary runs before work reopens.
-    freeze["Freeze<br/>new launches"] --> list["List open<br/>attempts"]
-    list --> drain["Finish, cancel<br/>or hold each one"]
-    drain --> change["Change<br/>the binding"]
-    change --> canary["Run one<br/>canary job"]
-    canary --> open["Reopen"]
-    style freeze fill:#fff0da,stroke:#a46621,color:#60370b
-    style open fill:#e0f5f3,stroke:#247770,color:#104a45
-```
-
-A held attempt keeps its original launcher, runtime, node and capacity through
-the change. Rollback is another change in the opposite direction. Never restore
-an old database to roll back, because that would erase results and withdrawals.
-
-Changing a launcher leaves runtimes, profiles and leases alone. Changing a
-runtime leaves launchers and leases alone. Changing both at once for the same
-scope is refused, so a failed canary has one possible cause. The canary is a
-[test attempt](#test-attempts-come-before-evidence) and the only new launch during the freeze.
-
-### 9. Give privileged work a disposable sandbox
+### 8. Give privileged work a disposable sandbox
 
 Some work needs administrator rights to install tools, change configuration or
 build a test environment. Give it those rights inside a **privileged sandbox**
@@ -783,7 +524,7 @@ and none on the omniNode. This is the normal home for a powerful agent.
 | --- | --- | --- | --- |
 | Standard | Limited to one attempt's workspace | A sandbox for one attempt, such as safeBot's, at isolation level 1 or higher | The job's approval |
 | Privileged sandbox | Administrator inside the sandbox | A disposable sandbox at isolation level 2 or 3 | The job's approval, which names this class |
-| Node maintenance | Administrator on the omniNode | An emptied node and a short window | A separate approval for that node and task. See decision 10. |
+| Node maintenance | Administrator on the omniNode | An emptied node and a short window | A separate approval for that node and task. See decision 9. |
 
 The approved job and worker profile fix the class before placement. A runtime
 cannot raise it. A container sharing the host's kernel does not qualify by
@@ -830,56 +571,15 @@ the code inside as hostile, and it never gets client data or the open internet.
 When the same kind of job keeps reaching the Foremen, they can propose a new rule for
 the owner to approve.
 
-**How a node earns a level.** It passes the escape tests for that level with its exact
-Windows, WSL or virtual machine, image and omniManager versions. A change to any of
-them, or an expired result, removes the level until the tests pass again. omniManager runs
-the tests on its node and omniGate judges the results. The owner approves the tests. A
-passed result counts for 30 days if nothing changes.
+**How a node earns a level.** It passes the escape tests for that level. The owner approves
+the tests. A passed result counts for 30 days if nothing on the node changes. How the
+tests run, and what WSL does not separate, is in [openXfoundry's draft](https://github.com/opensoft/openXfoundry-spec/pull/2).
 
-**What WSL does not separate.** Linux systems in WSL 2
-[share one virtual machine and kernel](https://learn.microsoft.com/windows/wsl/about).
-An administrator inside WSL can open any Windows file that
-[the Windows account can open](https://learn.microsoft.com/windows/wsl/enterprise).
-Level 2 therefore has its own rules.
-
-- One standard Windows account serves one sandbox at a time. It holds no other work,
-  keys or credentials and cannot open another account's files.
-- Mounted Windows drives and Windows programs are turned off inside WSL. An
-  administrator there could turn them back on, so the account is the real limit.
-- Network limits are applied outside WSL, where the sandbox cannot change them.
-- The escape tests must show that one account's WSL cannot reach another's.
-- The agent runs outside that account. Linux systems in one WSL 2 virtual machine
-  [share a network and kernel](https://learn.microsoft.com/windows/wsl/about), so an
-  administrator in one could reach the other. At level 3 the agent runs outside the
-  virtual machine for the same reason.
-
-The account can still read the files that Windows shares with every account. That is
+A level 2 account can still read the files that Windows shares with every account. That is
 the narrow exception. It is one reason why level 2 never gets client data, or outside code
 that is not on the approved list.
 
-#### Build and reuse a sandbox
-
-A test environment often takes several jobs to build and use. Each job keeps its
-own approval, permit and attempt. They share a **sandbox record** owned by
-omniGate, which holds the owner, scope, node, recipe digest, limits, expiry,
-state and snapshot digests.
-
-1. **Build.** An agent in a privileged job may work out the recipe. After approval,
-   a builder that runs no agent rebuilds the sandbox from that recipe.
-2. **Verify.** A separate check compares the rebuilt sandbox with the recipe.
-   omniManager then takes a snapshot and records its digest.
-3. **Use.** Standard jobs run tests in fresh copies of that snapshot. A job may
-   use only sandboxes in its own scope.
-4. **Destroy.** At expiry, or earlier on request, omniManager stops the
-   sandbox and deletes its disks. Evidence and usage records remain.
-
-A sandbox holds its own capacity from creation until proven destruction. Jobs
-using it draw on that capacity and are not charged to the node twice. Expiry
-stops new jobs, stops running ones and starts cleanup. A node that cannot prove
-cleanup keeps the capacity held. Snapshots contain no credentials, and the
-contents of one scope never enter a snapshot used by another.
-
-### 10. Treat node maintenance as a separate, rare job type
+### 9. Treat node maintenance as a separate, rare job type
 
 Routine changes to a managed node stay with its device management service, such
 as Intune. **Node maintenance** covers what that service cannot do, such as
@@ -897,19 +597,8 @@ agent may do this work with administrator rights under these rules.
    Foremen, the job that wrote the proposal and its agent cannot approve it. For a device that an operations factory administers, that
    factory's named owner approves, within the same limit. Work outside the approved
    actions needs a new approval.
-3. **Empty the node.** omniGate stops placement there and waits until no attempt
-   is open. omniManager removes or seals other work's data, sandboxes and
-   credentials.
-4. **Confirm recovery.** Record a tested restore point or a confirmed way to
-   rebuild the node.
-5. **Repair.** omniManager redeems the permit and grants temporary rights.
-   It sends activity records off the node as they happen. The rights end with
-   the job or the window, whichever comes first. An administrator on the node
-   could read a model key held there, so the key broker runs off the node. The repair
-   also uses its own key, with a low limit, and that key is revoked when the job ends.
-6. **Verify before reuse.** A check that runs off the node, and that the repair
-   agent does not control, confirms the node's configuration, enrollment, security
-   tools and omniManager. Placement resumes only if it passes. Otherwise rebuild the node.
+Before and after the repair, the node is emptied, recorded and checked. Those steps are in
+[openXfoundry's draft](https://github.com/opensoft/openXfoundry-spec/pull/2).
 
 Diagnosis and repair work on the node itself, so they have no isolation level. The
 emptied node, approved actions, short window, off-node records and independent check
@@ -933,11 +622,10 @@ This draft changes none of these. Each belongs to its own owner and record.
 
 | Decision or contract | What this design needs |
 | --- | --- |
-| [Component layout](../split-factory-components/design.md) | Settle which of these rules belong in openXfoundry's own specification. The layout asks for that before a runtime is selected or a live owner moves. |
+| [openXfoundry's draft](https://github.com/opensoft/openXfoundry-spec/pull/2) | The rules that carry this design out. It follows an exact revision of the rules here. The owner reviews the two together, before either is ratified and before a runtime is selected. |
 | [Naming, PR #1392](https://github.com/opensoft/openXfactory/pull/1392) | Add omniManager, and omniWorker for one persistent worker. The [current record](../../../docs/omniworker-naming.md) keeps omniWorker for the worker-host product. Check the landing revision against the proposed division of work. agentTower routes sessions, omniGate selects qualified omniWorkers, omniManager controls local starts and Omnigent coordinates agents within an attempt. The [diagram at f4a2fef](https://github.com/opensoft/openXfactory/blob/f4a2fefc4f34e4b2e3286b989039d1d9e7c2b60c/docs/product-naming-and-terminology.md#the-foundry) gives worker selection to Omnigent. |
 | [Collaboration, PR #1390](https://github.com/opensoft/openXfactory/pull/1390) | Keep session routing and conversations within openAgent under xMesh. Preserve independent checks for job submission, placement and evidence. |
 | [PR #1378](https://github.com/opensoft/openXfactory/pull/1378) | Agree on one meaning. It names Omnigate as the whole execution layer. Here omniGate is the Foundry's entry point. |
-| Connect design | Move participation, capacity and reservations from the Omnigent control plane to omniGate |
 | [Enrollment successor, PR #1389](https://github.com/opensoft/openXfactory/pull/1389) | One lease per installation with a set of host-local workers. Retain the factory worker mapping separately. |
 | [Clearing boundary](../add-clearing-dispatch-boundary/proposal.md) | Write an admission record before any host job starts. Pass checked results to omniGate. Keep inputs unreadable until redemption before sensitive work uses this route. Confirm how a request submitted by omniGate satisfies the origin fields. Amend the boundary before host pull serves a governed host. Allow input during a job before an agent looks up records on one. Register each maintenance operation before it runs on one. |
 | [Rings rules](../add-omnigate-rings/proposal.md) | A working private ring, membership, device plan and consent before stage 3. Accept a reference to omniGate's attempt record. Allow the temporary host record as the only exception to a lease, and give the candidate Rings records a way to show one. A [separate draft](../add-temporary-host-record/proposal.md) carries this. A governed host also needs a ring binding from the enrollment successor, because existing leases carry no ring rights. |
@@ -950,7 +638,6 @@ This draft changes none of these. Each belongs to its own owner and record.
 | [Worker draft](../define-worker-identity-and-learning/proposal.md) | Worker IDs, qualifications and worker approvals that omniGate can read before placement and at redemption. A check-out that omniGate can request once it has chosen the node. The owner decides the two drafts together. |
 | [Worker lease rule](../add-worker-enrollment-broker/specs/worker-enrollment-broker/spec.md) | Allow the [temporary host record](#the-temporary-host-record) as its only exception. A [separate draft](../add-temporary-host-record/proposal.md) carries this. Review the two together. |
 | Enrollment Broker | Issue the short-lived host proof. Give omniGate a read-only lease lookup. Later, issue a lease to a host that has no GitHub runner. |
-| openBot | A pinned release with a tested action gate, key broker and sandbox |
 | Device management owners, such as opsXfactory | Approval of each repair to a device they administer, and agreement on which changes stay with their service. Node maintenance must not become a second way to administer it. |
 | Hermes runtime | One exclusive claim per job that a service can hold. Claim and completion that can be repeated safely. Completion only by the claim holder. An approval bound to the request's digest, with a readable current state. Withdrawals and results that still work during a freeze. |
 
@@ -958,9 +645,8 @@ This draft changes none of these. Each belongs to its own owner and record.
 
 | Risk | Mitigation and cost |
 | --- | --- |
-| omniGate becomes a point of failure | No new starts. Bound any ongoing work by revocation, authority checks and the offline limit. Hold uncertain attempts. |
 | Two contracts cost more than one | Each is smaller, and the runtime contract is local to the node. |
-| A restored omniGate database has forgotten a start | Start frozen, raise the recovery number and compare records before reopening. Restarting takes longer. |
+| The rules live in two repositories and could drift apart | Each rule has one home. openXfoundry follows an exact revision of the shared rules, and the shared rule wins when the two disagree. |
 | A first test host runs without a normal lease | One named host per record, one test repository, no protected data and an end within 30 days. The owner can withdraw it. omniGate refuses the host afterward. |
 | Approval lives in Hermes and attempts in omniGate, so no single transaction covers both | Recheck at redemption. A short window remains between that check and the start. |
 | Host pull adds a second way to reach a machine | Limit it to hosts outside the governed estate until clearing is amended. |
@@ -973,18 +659,14 @@ This draft changes none of these. Each belongs to its own owner and record.
 | Full Rings rules and the signed installer delay the first workstation | The owner accepted this, so that job records and setup stay the same when others join. |
 | The Formen let uncertain work run again | All three layers must agree, another attempt needs a fresh approval, and no attempt changes an outside service. |
 | A lookup during a job exposes a record | Approve the scope first, check every request at the gate and the gateway, and record each one. The route stays closed until it has been tested. |
-| A sandbox lasts longer than its job and wastes capacity | Require an owner, limit and expiry. Show unproven cleanup to operators. |
 | A repair agent damages or compromises a node | Empty the node first, verify it independently and rebuild on doubt. The node is out of service meanwhile. |
 | Repairs make nodes drift apart | Turn repeated repairs into managed packages. |
-| Dropping a product's server also drops its safety checks | Require the action gate before the worker qualifies. openBot must maintain the gate as its sources change. |
-| Provider usage reports are late or missing | Set aside the most each call can cost, charge unknown calls in full and mark estimates. A provider-side limit is still needed. |
-| A runtime cannot honor every overlay | Qualify it per worker class and refuse the rest. |
 
 ## Migration Plan
 
 | Stage | Owner and deliverable | Exit evidence |
 | --- | --- | --- |
-| 1. Specify | openXfactory writes candidate contracts for callers, launchers, permits, work orders and runtimes with an offline conformance suite. Each stays a candidate until two real implementations use it. | Two fake launchers and two fake runtimes pass in every combination. No production access. |
+| 1. Specify | openXfactory writes candidate contracts for callers, launchers, permits and work orders with an offline conformance suite. openXfoundry writes the runtime contract and the tests for its own rules. Each contract stays a candidate until two real implementations use it. | Two fake launchers and two fake runtimes pass in every combination. No production access. |
 | 2. Prepare | Hermes makes its claim and approval changes. openBot runs one real agent through the gate and key broker. The factory's private ring, membership, consent and device plan work for one node. xFactory-Installer delivers the signed installer. codeXfactory runs its worker record service. omniManager can run test attempts for level 1 isolation and the ring. Owners settle what stage 3 needs. | Hermes passes its fault tests. The agent fixes one test bug. The installer's signature is verified on the node. Each dependency for stage 3 is accepted. |
 | 3. First workstation | omniGate and omniManager run on hosts the organization owns, outside the governed estate, using host pull. Pass the level 1 isolation tests and the ring test first. Run a fixed command next, then the qualifying tests, then one direct Claude Code command. | An approved job goes from request to recorded result. A withdrawn, reused or expired permit starts nothing. |
 | 4. Second runtime | Add Omnigent. Qualify each profile revision for the direct command and Omnigent, then a second model. | Observe Atlas against the same behavioral cases on each candidate. Switch and roll back runtimes without changing enrollment or launcher. |
@@ -995,7 +677,7 @@ This draft changes none of these. Each belongs to its own owner and record.
 | 9. Node maintenance | The Formen are in service. One owned, non-production node completes a diagnosis and an approved repair. | The node is emptied, recorded off-node and independently verified before reuse. |
 | 10. Lookups during a job | The route from the action gate to the Memory Gateway works on an isolated host with made-up records. | A lookup outside the scope, after withdrawal or past the limit returns nothing. |
 
-Only stage 1 belongs to the proposed openXfactory implementation. A refused
+Only the shared part of stage 1 belongs to the proposed openXfactory implementation. A refused
 dependency blocks the stages that need it. No job with external effects moves to
 omniGate before the host checks permits. Stage 9 follows stage 8. Stage 10 can start
 any time after stage 4.
@@ -1050,23 +732,16 @@ the clearing boundary, so a record alone cannot start work there.
 Use synthetic identities and a fixed clock. Count starts and input releases with
 an observer that neither launchers nor runtimes control. Tests of worker identity,
 learning and qualification are in the
-[worker draft](../define-worker-identity-and-learning/design.md#acceptance-tests).
+[worker draft](../define-worker-identity-and-learning/design.md#acceptance-tests). Tests of
+placement, openBot, costs, sandboxes, recovery and replacement are in
+[openXfoundry's draft](https://github.com/opensoft/openXfoundry-spec/pull/2).
 
 | Test | Required evidence |
 | --- | --- |
 | Communication and execution | An acknowledged or replayed message creates zero attempts. An authorized job can proceed without an interactive session. On a shared host, room access never grants access to job evidence. |
-| Every launcher with every runtime | The same client, request and output checks pass for all four combinations. One start per accepted job. |
-| Launcher switch with work in flight | Open attempts finish under the old launcher. New ones use the new launcher. Runtime, profile and lease records are unchanged. |
-| Runtime switch with work in flight | Open attempts keep their runtime digest. Launcher and lease records are unchanged. |
 | Authority withdrawn after launch, before redemption | Zero inputs released and zero starts |
-| One worker, three tool choices | Separate qualified Claude Code, Codex and fixed-command attempts leave one history. An expired qualification prevents placement. |
-| Instance accounting | Two instances share one authorized attempt, one reservation and one spending limit. A third unapproved configuration cannot start. A fixed command records no instances. |
-| Two local workers called W1 | Lookups use the full binding. An ambiguous mapping, stale generation or unfinished move produces no start. |
-| Credential change or revoked authority | No new worker ID, no key disclosure, no action beyond the authorized attempt. |
 | Permit replayed, expired or presented by another host | Refused every time, with a record |
 | The answer to a redemption is lost | The same host gets the same answer. One start at most. |
-| omniGate restored to a time before a redemption | It starts frozen. The old permit is refused. Zero second starts. |
-| Host rebuilt without its journal | Zero starts until the host has been checked |
 | An allowed action or fixed command changes after approval | Zero starts |
 | Temporary host record has expired | Refused. The host receives no work. |
 | Temporary host record withdrawn during a job | No further input. The job stops at the next contact or at its offline limit, whichever is first. |
@@ -1081,47 +756,24 @@ learning and qualification are in the
 | Nobody answers a held job | The alert repeats. The job neither closes nor runs again by itself. |
 | Only agents approved a held job | The three Foremen layers decide. A disagreement goes to the Foundry owner. The agent that did the work has no say. |
 | A governed host reports straight to omniGate | Refused. Only the result checked by clearing counts. |
-| Two jobs race for the last capacity | One reservation succeeds. Recorded use stays within both limits. |
-| Cancellation races completion | One final outcome. Capacity is released once, after proof. |
-| Runtime tries to reach a service or another node | Refused by the host and recorded |
-| Runtime cannot honor a required overlay | Refused before placement |
-| Action executor runs without its product's server | The job finishes without contacting that server or its vendor. |
-| Agent bypasses the action gate, a hook fails, or the gate cannot record | No action runs |
-| An agent asks for a tool that runs at the model provider | Refused before the call unless the work order allows it |
-| An agent uses its own built-in command tool | The call passes through the action gate or does not run |
 | A job names an unapproved agent, model or provider | Refused before placement |
-| A planted test key is used | It appears in no input, log, result or snapshot |
 | A host loses contact during agent work | Model calls stop when the grant or the offline limit ends, whichever is first. |
 | A profile needs a key that is not a model key | Refused before placement |
-| The next call could pass the spending cap | The broker refuses it and the attempt reports why |
-| A second attempt follows one that spent money | It receives only what is left of the job's cap |
-| Runtime changes | Earlier cost records remain and new ones use the same fields |
 | Runtime asks for a higher execution class | Refused. The attempt keeps its approved class. |
 | A job names no ring, two rings or a ring that the node has not selected | Refused before placement. It never moves to another ring. |
 | A test attempt runs an untested configuration, node or launcher | Only the evidence it is meant to produce is skipped. Its output never counts as work. A test attempt with real inputs is refused. |
-| The factory refuses a check-out or does not answer | No permit and no input, even if a saved copy says the worker is free. The reservation is released once. |
 | Outside code without administrator rights | Level 1 with test data and approved addresses. Level 3 once client data or the open internet is added. |
 | An administrator job uses approved packages | Level 2. A package that is not on the list, or has another version or digest, raises the job to level 3. |
 | An escape test passed more than 30 days ago | No new job at that level until the tests pass again |
 | A rule fits the job | The permit carries that level. A node without current evidence for it gets nothing, and the job waits. |
 | No rule fits, or a fact is missing | The job waits. Three Foremen answers produce the highest level. With one missing or unsure, nothing starts until the owner decides. |
 | An agent, runtime or launcher asks for a lower isolation level | Refused, with a record |
-| A node's isolation evidence expires, or its WSL or image version changes | No new job at that level until the tests pass again |
-| An administrator inside a WSL sandbox tries other accounts' files, omniManager or another sandbox | Blocked and recorded. Only files that Windows shares with every account can be read. |
 | An agent looks up a record outside the scope, past the limit or after consent is withdrawn | No record is returned. The refusal is recorded without its content. |
 | A profile needs lookups before that route has been tested | Refused before placement |
-| A program started by the job tries the gate, key broker, host or an unlisted address | Every connection fails |
-| A program started by the job tries to control the action executor | Refused. The executor still accepts actions only from the gate. If openBot cannot confirm this first, no action runs. |
-| The agent runtime looks for files, folders or other connections | It finds only its gate and key broker connections |
-| A command contains private text | The text appears only in logs limited to readers of that job's evidence |
 | Privileged agent tries to reach the host | Blocked and recorded. Host files, settings and accounts are unchanged. |
-| Tests reuse a sandbox | The snapshot came from an agent-free rebuild of the approved recipe. Each test starts from the verified snapshot digest. Changes made by one are absent from the next. |
-| Sandbox expires with a job running | The job stops, cleanup runs and capacity returns once, after proof. |
 | Maintenance requested on a busy or personal node | Zero administrator grants |
 | Repair differs from its approved digest | Refused before any administrator grant |
 | Repair was not reviewed by the Foremen, they are not in service, or its window is longer than two hours | Refused before any administrator grant |
-| Activity records stop during a repair | The window closes and the node stays out of service |
-| Verification fails after a repair | No placement until the node is rebuilt or passes |
 | Caller without access asks about a job | A refusal that does not reveal whether the job exists |
 
 ## Settled Questions
@@ -1131,7 +783,7 @@ The owner settled these on December 26, 2026 (Pacific time).
 | Question | Answer |
 | --- | --- |
 | What is built first? | One owned workstation. Governed lanes follow. |
-| Where does omniGate live? | In its own service, database and private repository, named `omniGate`. The owner holds it until someone else is named. |
+| Where does omniGate live? | In its own service with its own database. The owner is accountable for it until someone else is named. |
 | May the first workstation run without a normal lease? | Yes, under one temporary host record that ends within 30 days |
 | How does the first agent sign in? | With an API key held in openBot's key broker |
 | Do the agent runtime and action executor share an environment? | No. Each gets its own. |
@@ -1171,6 +823,12 @@ The owner settled these later the same day, after a review of the drafts.
 | What always needs a virtual machine? | Client data, the open internet, and administrator jobs with any other outside code |
 | How long does a passed escape test count? | 30 days, or until something on the node changes |
 
-One question is open. Which of these rules move to openXfoundry's own specification?
-Settle it before a runtime is selected. The escape tests also have to be written and
+The owner settled where these rules live on the same day.
+
+| Question | Answer |
+| --- | --- |
+| Which rules move to openXfoundry's own specification? | Eight that only the Foundry itself carries out, including the whole rule on the agent runtime and openBot. Six more are split. For those, who decides and the safety limits stay here. |
+| When do they move? | Before either draft is ratified |
+
+No question about these rules is open. The escape tests still have to be written and
 approved before the first workstation runs a job.

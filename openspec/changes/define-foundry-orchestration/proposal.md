@@ -45,22 +45,14 @@ other, so one replaceable slot for both would not make either replaceable.
 - Define a small **launcher** contract. The clearing workflow is the first
   launcher. The second lets omniManager pull work on hosts outside the
   governed estate.
-- Define a local **runtime** contract for each agent attempt that
-  omniManager starts through openBot. **Omnigent** is the intended runtime
-  for coordinating agents. Prove a fixed command first, then one direct Claude Code
-  command, then Omnigent.
-- Run the agent runtime and the action executor in separate isolated environments.
-  The action gate is the only way from one to the other.
+- Keep only shared rules here. How omniGate, omniManager and openBot do the work is in
+  [openXfoundry's draft](https://github.com/opensoft/openXfoundry-spec/pull/2). It covers placement, worker location, the agent runtime,
+  openBot, costs, sandbox records, recovery and replacing a part.
+  See [where the rules live](design.md#context).
 - Bind each permit to the digest of the approved work order, so the machine
   refuses any action the approval did not cover.
-- Equip the worker with **openBot** for controlled agent work. **safeBot**
-  runs standard work. **dangerBot** requires a separately authorized privileged
-  class. Only the approved attempt gets access to its permitted actions.
-  Reusable keys, leases and start permits remain outside both sandboxes.
 - Let an approved job choose an agent and model from approved lists, with a
   spending cap and rules on which providers may see its data.
-- Record the cost of every attempt outside the runtime.
-- Support new kinds of work by adding a worker profile.
 - Require the machine to redeem a single-use **start permit** before it receives
   any input. Withdrawn authority then stops work at the machine, whichever
   launcher delivered it.
@@ -68,7 +60,6 @@ other, so one replaceable slot for both would not make either replaceable.
   never retry it blindly. The person who approved a job settles what evidence cannot.
   The xFactory Foremen settle a job that only agents approved.
 - Limit how long a machine may work after it loses contact.
-- Recover safely when omniGate or a machine loses its records.
 - Start with [one owned workstation](design.md#the-first-workstation) for codeXfactory
   and a test repository. It waits for the signed installer. Governed lanes follow.
 - Use [test attempts](design.md#test-attempts-come-before-evidence) to produce the evidence
@@ -87,20 +78,18 @@ other, so one replaceable slot for both would not make either replaceable.
   closed until it has been built and tested.
 - Add **node maintenance** as a separate, rare job type for repairs that device
   management cannot make. The Foremen review each repair and the named owner approves it
-  for at most two hours. No repair runs before the Foremen are in service. It needs an emptied node, off-node records and an independent
-  check before the node returns to work.
-- Prove the boundary offline with two launchers and two runtimes in every
-  combination, including a change and rollback of each with work in flight.
+  for at most two hours. No repair runs before the Foremen are in service. It needs an
+  emptied node, off-node records and an independent check before the node returns to work.
 
 ## Capabilities
 
 ### New Capabilities
 
 - [`foundry-orchestration`](specs/foundry-orchestration/spec.md) defines the
-  separation of communication and execution, agent instances, the caller
-  API, placement, rings, test attempts, permits, launcher and runtime contracts,
-  agent and model choice, cost records, isolation levels, privileged sandboxes,
-  record lookups, node maintenance, recovery and replacement tests.
+  separation of communication and execution, the caller API, rings, test attempts,
+  permits, offline limits, the launcher contract, agent and model choice, isolation
+  levels, privileged sandboxes, record lookups, the approval of node repairs, held jobs
+  and who signs off a result.
 
 ### Modified Capabilities
 
@@ -138,6 +127,8 @@ work to the repositories that own each part and gives a migration order. See the
 
 The design depends on separate decisions.
 
+- [openXfoundry's draft](https://github.com/opensoft/openXfoundry-spec/pull/2) carries these rules out. The owner reviews the two
+  together, before either is ratified.
 - The [worker draft](../define-worker-identity-and-learning/proposal.md) supplies
   the worker IDs, qualifications and approvals that omniGate checks.
 - The ratified Connect design places participation in the Omnigent control plane.

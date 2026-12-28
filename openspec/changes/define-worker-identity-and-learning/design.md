@@ -641,8 +641,9 @@ records which facts it reads and who owns each one.
 | Without a check-out record | No permit and no input, even for a perfect copy |
 | When a profile needs an outside check it does not support | A refusal, with no fallback to a weaker check |
 
-The ratified layout gives the Foundry its own repository. These checks could move
-there later. The rules they enforce would stay here.
+omniGate carries out these checks under its own rules, which are in
+[openXfoundry's draft](https://github.com/opensoft/openXfoundry-spec/pull/2). The rules that the checks enforce
+stay here.
 
 ## Dependencies on other decisions
 
