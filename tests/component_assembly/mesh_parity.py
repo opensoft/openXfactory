@@ -100,9 +100,9 @@ def test_worker_evidence_and_replay(mesh):
     receipt = router.send(raw, access)
     expected = disclosure.project("evidence", records, {"item": access.fields}, "item")
     assert receipt["evidence"] == expected["item"] == {"status": "completed"}
-    assert router.send(raw, replace(access, fields=frozenset())) == receipt | dict(
-        replay=True, evidence={}
-    )
+    replay = receipt | dict(replay=True, evidence={})
+    assert router.send(raw, access) == replay
+    assert router.send(raw, replace(access, fields=frozenset())) == replay
     with pytest.raises(mesh.Finding):
         router.send(raw, replace(access, operations=frozenset()))
     read.assert_called_once()
