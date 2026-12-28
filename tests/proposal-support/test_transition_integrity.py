@@ -444,6 +444,55 @@ class TransitionIntegrityTests(unittest.TestCase):
                 self.assertEqual(self.staging_bytes(), self.original)
                 self.assertFalse(self.support.exists())
 
+    def test_partial_replay_precedes_the_final_packet_check(self):
+        for action in ("append", "replace"):
+            with self.subTest(action=action), TemporaryDirectory() as td:
+                self.fixture(Path(td))
+                self.packet.write_bytes(SCHEMA)
+                verify = support.verified_staging_id
+
+                def edit(*args, **kwargs):
+                    if action == "append":
+                        with self.packet.open("ab") as stream:
+                            stream.write(b"x-" + STAGED)
+                    else:
+                        self.packet.write_bytes(SCHEMA + RELATED)
+                    return verify(*args, **kwargs)
+
+                reason = ("both origin and x-origin" if action == "append"
+                          else "metadata changed")
+                with patch.object(support, "verified_staging_id", side_effect=edit):
+                    with self.assertRaisesRegex(support.SupportError, reason):
+                        support.transition(self.root, "add-test", "ideation/staging/topic",
+                                           ["nested/b.md"], None, "2026-07-09", False, True)
+                expected = b"x-" + STAGED if action == "append" else RELATED
+                self.assertEqual(self.packet.read_bytes(), SCHEMA + expected)
+                self.assertEqual(self.staging_bytes(), self.original)
+                self.assertFalse(self.support.exists())
+
+    def test_packaged_partial_move_cannot_be_overwritten_by_a_second_move(self):
+        with TemporaryDirectory() as td:
+            self.fixture(Path(td))
+            self.packet.write_bytes(SCHEMA)
+            support.transition(self.root, "add-test", "ideation/staging/topic",
+                               ["nested/b.md"], None, "2026-07-09", False, True)
+            support.package(self.root, "add-test", "2026-07-09", False, False, True)
+            saved = {p: p.read_bytes() for p in self.change.glob("supporting-docs.*")}
+            remaining = self.staging_bytes()
+            self.assertEqual(len(saved), 2)
+            for apply in (False, True):
+                with self.assertRaisesRegex(support.SupportError, "packaged support"):
+                    self.transition(apply)
+                self.assertFalse(self.support.exists())
+                self.assertEqual(self.staging_bytes(), remaining)
+            # Older writers could leave both representations in the same packet.
+            self.support.mkdir()
+            for apply in (False, True):
+                with self.assertRaisesRegex(support.SupportError, "packaged support"):
+                    support.package(self.root, "add-test", "2026-07-10", False, False, apply)
+                self.assertTrue(self.support.is_dir())
+                self.assertEqual({p: p.read_bytes() for p in saved}, saved)
+
     def test_cleanup_failure_never_reverts_only_part_of_a_committed_transition(self):
         for fault in ("prior packet", "lock", "second source"):
             with self.subTest(fault=fault), TemporaryDirectory() as td:

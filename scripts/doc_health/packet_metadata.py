@@ -248,20 +248,96 @@ def _checked_members(archive: tarfile.TarFile, files) -> dict[str, bytes]:
     return members
 
 
-def _verify_package_lineage(change: str, packet: dict | None, inner: dict, outer: dict):
-    """Transition can precede a rename, and packaging can precede another."""
+def _draft_predecessor(arrival, root: Path, tip: str, target: str,
+                       evidence: dict[str, bytes]) -> tuple[str, str]:
+    """Prove one whole packet move carrying the exact support we are reading."""
+    dest = f"openspec/changes/{target}"
+    log = arrival._run(root, "log", "--full-history", "--no-renames",
+                       "--diff-filter=A", "--format=%H", "--end-of-options", tip,
+                       "--", f"{dest}/{next(iter(evidence))}")
+    commits = (log or "").split()
+    if len(commits) != 1:
+        raise PacketMetadataError(f"no unique committed support arrival at {target}")
+    commit = commits[0]
+    parents = arrival.commit_parents(root, commit)
+    if not parents or len(parents) != 1:
+        raise PacketMetadataError(f"no unique parent for the support arrival at {target}")
+    parent = parents[0]
+    diff = arrival.diff_at(root, parent, commit)
+    before = arrival.packet_dirs_at(root, parent)
+    after = arrival.packet_dirs_at(root, commit)
+    if diff is None or before is None or after is None:
+        raise PacketMetadataError(f"unreadable support move at {commit}")
+    sources = [src for src, dst in arrival.relocations_at(diff, before, after) if dst == dest]
+    if len(sources) != 1 or arrival.is_archived_dir(sources[0]):
+        raise PacketMetadataError(f"no unique active packet moved to {target}")
+    source = sources[0]
+    for leaf, expected in evidence.items():
+        old, new = f"{source}/{leaf}", f"{dest}/{leaf}"
+        if ((old, new) not in diff.renames
+                or arrival._git_show_bytes(root, parent, old) != expected
+                or arrival._git_show_bytes(root, commit, new) != expected):
+            raise PacketMetadataError(f"support {leaf} differs from the move to {target}")
+    identity = arrival.change_id_of_dir(source)
+    inherited = arrival.declared_at(root, parent, source, identity)
+    if any(arrival.ever_ratified(root, commit, name) for name in [*inherited, identity]):
+        raise PacketMetadataError(f"ratified move from {identity} requires former_ids")
+    return identity, parent
+
+
+def _prove_draft_moves(change_dir: Path, old: str, new: str,
+                       evidence: dict[str, bytes]) -> None:
+    # Imported only on this exceptional path. The landing validator itself
+    # loads proposal-support and uses this module's declaration reader.
+    if __package__ == "doc_health":
+        import former_id_arrival as arrival
+    else:
+        from .. import former_id_arrival as arrival
+    root = change_dir.parents[2]
+    try:
+        if arrival._run(root, "rev-parse", "--is-shallow-repository") != "false\n":
+            raise PacketMetadataError("complete Git history required to prove a draft support move")
+        tip = "HEAD"
+        seen = set()
+        while new != old:
+            if new in seen:
+                raise PacketMetadataError(f"ambiguous draft support move at {new}")
+            seen.add(new)
+            new, tip = _draft_predecessor(arrival, root, tip, new, evidence)
+    except (OSError, UnicodeError, arrival.ArrivalCannotRun, arrival.support.FormerIdError) as exc:
+        raise PacketMetadataError(f"cannot prove draft support move: {exc}") from exc
+
+
+def check_transition_lineage(change_dir: Path, inner: dict, packet: dict | None, *,
+                             outer: dict | None = None, embedded: bytes | None = None) -> None:
+    """Use one lineage check before packaging and when replaying a sealed move."""
+    change = change_dir.name
     problems = former_id_problems(change, packet)
     if problems:
         raise PacketMetadataError("; ".join(problems))
-    # Former IDs are ordered oldest first. Both recorded names must belong
-    # to this packet, and packaging cannot be earlier than transition.
     lineage = [*(packet or {}).get(FORMER_IDS_KEY, []), change]
+    transitioned = inner.get("change_id")
+    packaged = outer.get("change_id") if outer is not None else change
+    for value in (transitioned, packaged):
+        if (not isinstance(value, str) or not CHANGE_ID_RE.fullmatch(value)
+                or value == RESERVED_CHANGE_ID):
+            raise PacketMetadataError("missing or invalid support change_id")
     try:
-        transitioned = lineage.index(inner.get("change_id"))
-        packaged = lineage.index(outer.get("change_id"))
-    except ValueError as exc:
-        raise PacketMetadataError("support change_id outside declared lineage") from exc
-    if transitioned > packaged:
+        if packaged not in lineage:
+            # The package itself moved. Bind both receipt and archive, not
+            # just a name that could have been written after the rename.
+            evidence = {leaf: (change_dir / leaf).read_bytes() for leaf in
+                        ("supporting-docs.manifest.yaml", "supporting-docs.tar.gz")}
+            _prove_draft_moves(change_dir, packaged, lineage[0], evidence)
+            lineage.insert(0, packaged)
+        if transitioned not in lineage:
+            leaf = "supporting-docs/manifest.yaml"
+            raw = embedded if embedded is not None else (change_dir / leaf).read_bytes()
+            _prove_draft_moves(change_dir, transitioned, lineage[0], {leaf: raw})
+            lineage.insert(0, transitioned)
+    except OSError as exc:
+        raise PacketMetadataError(f"cannot read draft support evidence: {exc}") from exc
+    if lineage.index(transitioned) > lineage.index(packaged):
         raise PacketMetadataError("support change_id precedes the transition")
 
 
@@ -278,7 +354,8 @@ def _packaged_transition(change_dir: Path, outer: dict, packet: dict | None
     if (not isinstance(inner, dict) or inner.get("format_version") != 1
             or any(inner.get(key) != outer.get(key) for key in fields)):
         raise PacketMetadataError("packaged transition manifest disagrees with receipt")
-    _verify_package_lineage(change_dir.name, packet, inner, outer)
+    check_transition_lineage(change_dir, inner, packet, outer=outer,
+                             embedded=members["manifest.yaml"])
     return inner, members
 
 

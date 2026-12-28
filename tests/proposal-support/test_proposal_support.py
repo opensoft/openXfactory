@@ -788,6 +788,68 @@ class ProposalSupportTests(unittest.TestCase):
                         json.dumps(receipt))
                     self.assert_staging_checks(root, directory, False)
 
+    def draft_support_move(self, root, *, prepackaged=False, ratified=False):
+        self.fixture(root)
+        change = root / "openspec/changes/change-a"
+        (change.parent / "archive").mkdir()
+        proposal = change / "proposal.md"
+        proposal.write_text("Status: draft\n")
+        git(root, "init", "-q")
+        commit_all(root, "stage topic")
+        support.transition(root, "change-a", "ideation/staging/topic-a",
+                           ["one.md"], None, "2026-07-09", False, True)
+        if prepackaged:
+            support.package(root, "change-a", "2026-07-10", False, False, True)
+        commit_all(root, "record draft support")
+        if ratified:
+            ratify(proposal)
+            commit_all(root, "ratify before rename")
+            proposal.write_text("Status: draft\n")
+            commit_all(root, "return to draft")
+        return change.rename(change.with_name("change-b"))
+
+    def test_draft_rename_with_exact_committed_support_needs_no_declaration(self):
+        for prepackaged in (False, True):
+            with self.subTest(prepackaged=prepackaged), TemporaryDirectory() as td:
+                root = Path(td)
+                change = self.draft_support_move(root, prepackaged=prepackaged)
+                commit_all(root, "rename the never-ratified draft")
+                change = change.rename(change.with_name("change-c"))
+                commit_all(root, "move draft again")
+                # Ratification under the final name is not retroactive.
+                ratify(change / "proposal.md")
+                commit_all(root, "ratify the final identity")
+                if not prepackaged:
+                    support.package(root, change.name, "2026-07-11", False, False, True)
+                self.assert_staging_checks(root, change, True)
+                self.assertEqual(support.origin_retention_errors(root, change), [])
+                receipt = change / "supporting-docs.manifest.yaml"
+                data = json.loads(receipt.read_bytes())
+                data["change_id"] = "other-id"
+                receipt.write_text(json.dumps(data))
+                self.assert_staging_checks(root, change, False)
+
+    def test_unproved_support_moves_refuse_before_removing_originals(self):
+        for case in ("uncommitted", "copy", "tampered", "ever-ratified"):
+            with self.subTest(case=case), TemporaryDirectory() as td:
+                root = Path(td)
+                change = self.draft_support_move(root, ratified=case == "ever-ratified")
+                if case == "copy":
+                    shutil.copytree(change, change.with_name("change-a"))
+                if case != "uncommitted":
+                    commit_all(root, "move or copy")
+                folder = change / "supporting-docs"
+                manifest = folder / "manifest.yaml"
+                if case == "tampered":
+                    manifest.write_bytes(manifest.read_bytes() + b"\n")
+                original = {p: p.read_bytes() for p in folder.rglob("*") if p.is_file()}
+                with self.assertRaisesRegex(support.SupportError,
+                                            "arrival|packet moved|differs|requires former_ids"):
+                    support.package(root, change.name, "2026-07-10", False, False, True)
+                self.assertFalse((change / "supporting-docs.tar.gz").exists())
+                self.assertFalse((change / "supporting-docs.manifest.yaml").exists())
+                self.assertEqual({p: p.read_bytes() for p in original}, original)
+
     def test_partial_move_records_headerless_derivation_independent_of_checkout(self):
         with TemporaryDirectory() as td:
             root = Path(td) / "original"
