@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:omni:usage",
+  "type": "object",
+  "properties": {
+    "kind": {
+      "const": "usage"
+    },
+    "schema_version": {
+      "const": "candidate.1"
+    },
+    "current": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 9007199254740991
+      },
+      "minItems": 4,
+      "maxItems": 4
+    },
+    "cpu_ms": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "peak_memory": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "storage": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "jobs": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "inactive": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.:-]{0,79}$"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "kind",
+    "schema_version",
+    "current",
+    "cpu_ms",
+    "peak_memory",
+    "storage",
+    "jobs",
+    "inactive"
+  ]
+}

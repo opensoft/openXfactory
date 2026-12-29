@@ -67,7 +67,7 @@ kind: sequenced_after_corpus_ledger
 # MOVEMENT LOG in `tests/sequenced_after/test_sweep.py`, appended only when a
 # move is NOT explained by the row diff itself.
 
-seeded_from: "995c0ad5713dc2a22d35a00b083e3445e711b30c"
+seeded_from: "587841747ffbbff0d91facee34ac22e76ec632e2"
 
 rows:
   accept-sequenced-after-header-line: {state: archived, class: co-modifier, declares: [add-sequenced-after-substrate], depth: 2, prose: false, moved_by: "#921", moved_on: "2026-09-10"}
@@ -131,6 +131,7 @@ rows:
   add-nightly-dashboard-refresh: {state: archived, class: co-modifier, declares: absent, prose: false, moved_by: "#1060", moved_on: "2026-09-16"}
   add-notebook-hosting-credential-custody: {state: archived, class: co-modifier, declares: absent, prose: false, moved_by: "#623", moved_on: "2026-09-03"}
   add-notebook-projection-identity: {state: archived, class: co-modifier, declares: absent, prose: false, moved_by: "#623", moved_on: "2026-09-03"}
+  add-omnigate-rings: {state: active, class: co-modifier, declares: absent, prose: false, moved_by: "#1386", moved_on: "2026-12-23"}
   add-omnigent-domain-overlay: {state: archived, class: sole, declares: absent, prose: false, moved_by: "#623", moved_on: "2026-09-03"}
   add-omnigent-domain-terminology: {state: archived, class: sole, declares: absent, prose: false, moved_by: "#623", moved_on: "2026-09-03"}
   add-omnigent-semantic-wiring: {state: archived, class: co-modifier, declares: absent, prose: false, moved_by: "#623", moved_on: "2026-09-03"}
@@ -138,6 +139,7 @@ rows:
   add-ontology-term-lifecycle-enforcement: {state: archived, class: co-modifier, declares: absent, prose: false, moved_by: "#623", moved_on: "2026-09-03"}
   add-opendox-project-header: {state: archived, class: co-modifier, declares: absent, prose: false, moved_by: "#623", moved_on: "2026-09-03"}
   add-openspec-cli-pin: {state: archived, class: co-modifier, declares: absent, prose: false, moved_by: "#841", moved_on: "2026-09-09"}
+  add-openspec-migration-assurance: {state: active, class: sole, declares: absent, prose: false, moved_by: "#1394", moved_on: "2026-12-27"}
   add-openxwallet: {state: archived, class: co-modifier, declares: absent, prose: false, moved_by: "#623", moved_on: "2026-09-03"}
   add-pattern-ledger: {state: archived, class: sole, declares: absent, prose: false, moved_by: "#623", moved_on: "2026-09-03"}
   add-per-change-sweep-ledger: {state: archived, class: sole, declares: [add-sequenced-after-substrate], depth: 2, prose: false, moved_by: "#632", moved_on: "2026-09-04"}
@@ -190,10 +192,15 @@ rows:
   add-worker-enrollment-broker: {state: active, class: sole, declares: absent, prose: false, moved_by: "#623", moved_on: "2026-09-03"}
   add-worker-input-budget: {state: archived, class: co-modifier, declares: absent, prose: false, moved_by: "#1258", moved_on: "2026-10-06"}
   add-workload-factory-binding: {state: active, class: sole, declares: absent, prose: false, moved_by: "#1304", moved_on: "2026-11-11"}
-  add-xfactory-installer-repository: {state: archived, class: sole, declares: absent, prose: false, moved_by: "#623", moved_on: "2026-09-03"}
+  add-xfactory-installer-repository: {state: archived, class: co-modifier, declares: absent, prose: false, moved_by: "#1386", moved_on: "2026-12-23"}
+  admit-client01-browser-acceptance: {state: active, class: sole, declares: absent, prose: false, moved_by: "#1373", moved_on: "2026-12-04"}
   admit-code-leg-under-pinned-root: {state: archived, class: co-modifier, declares: [], depth: 0, prose: false, moved_by: "#1174", moved_on: "2026-09-27"}
   admit-deliberation-clearing-operation: {state: active, class: sole, declares: absent, prose: false, moved_by: "#645", moved_on: "2026-09-04"}
   admit-install-repos-to-aggregation: {state: archived, class: co-modifier, declares: absent, prose: false, moved_by: "#623", moved_on: "2026-09-03"}
+  admit-managed-qa-browser-receipts: {state: active, class: sole, declares: absent, prose: false, moved_by: "#1379", moved_on: "2026-12-06"}
+  admit-qa-component-maintenance: {state: active, class: sole, declares: absent, prose: false, moved_by: "#1381", moved_on: "2026-12-15"}
+  admit-qa-workload-preflight: {state: active, class: sole, declares: absent, prose: false, moved_by: "#1371", moved_on: "2026-12-04"}
+  admit-read-only-station-preflight: {state: active, class: sole, declares: absent, prose: false, moved_by: "#1370", moved_on: "2026-12-04"}
   admit-review-lane-repin-to-merge-approval-envelope: {state: active, class: sole, declares: [amend-mirror-floor-regeneration-merge-authority, extend-merge-master-envelope-to-floor-bot-lanes], depth: 4, prose: false, moved_by: "#910", moved_on: "2026-09-10"}
   adopt-avatar-client-lab-candidates: {state: archived, class: co-modifier, declares: absent, prose: false, moved_by: "#623", moved_on: "2026-09-03"}
   adopt-codexfactory-repository-identity: {state: archived, class: sole, declares: [adopt-medxsoft-repository-identity], depth: 1, prose: false, moved_by: "#879", moved_on: "2026-09-10"}
@@ -236,6 +243,7 @@ rows:
   authorize-private-connectivity-internal-production: {state: active, class: co-modifier, declares: [qualify-private-connectivity-production, commission-private-connectivity-production-evidence, extend-private-connectivity-cut-validation], depth: 6, prose: false, moved_by: "#1361", moved_on: "2026-11-22"}
   bind-azure-measurement-transactions: {state: active, class: sole, declares: [add-protected-runtime-azure-composition], depth: 5, prose: false, moved_by: "#1359", moved_on: "2026-11-21"}
   bound-infrastructure-retirement-accounting: {state: active, class: sole, declares: [add-protected-runtime-azure-composition], depth: 5, prose: false, moved_by: "#1365", moved_on: "2026-11-23"}
+  bound-remote-lifecycle-accounting: {state: active, class: sole, declares: [add-protected-runtime-azure-composition], depth: 5, prose: false, moved_by: "#1368", moved_on: "2026-11-24"}
   bump-openspec-cli-pin-to-1.12: {state: archived, class: sole, declares: absent, prose: false, moved_by: "#847", moved_on: "2026-09-09"}
   clarify-avatar-revocation-client-enforced: {state: archived, class: co-modifier, declares: absent, prose: false, moved_by: "#623", moved_on: "2026-09-03"}
   classify-private-connectivity-source-tests: {state: active, class: sole, declares: [extend-private-connectivity-source-ci, remediate-sonar-findings-and-coverage], depth: 7, prose: false, moved_by: "#1310", moved_on: "2026-11-15"}
@@ -294,6 +302,7 @@ rows:
   implement-omniworker-install-repo: {state: archived, class: sole, declares: absent, prose: false, moved_by: "#803", moved_on: "2026-09-08"}
   implement-openxpki-install-repo: {state: active, class: co-modifier, declares: absent, prose: false, moved_by: "#623", moved_on: "2026-09-03"}
   implement-private-connectivity-binding: {state: active, class: sole, declares: [add-private-connectivity], depth: 1, prose: false, moved_by: "#1301", moved_on: "2026-11-10"}
+  ledgerlinc-qa-omni001: {state: active, class: sole, declares: absent, prose: false, moved_by: "#1380", moved_on: "2026-12-07"}
   migrate-canonical-policy-to-openxfactory: {state: archived, class: co-modifier, declares: absent, prose: false, moved_by: "#623", moved_on: "2026-09-03"}
   mirror-floor-addition-grace: {state: archived, class: sole, declares: [codexFactory:add-floor-addition-grace], depth: 0, prose: false, moved_by: "#699", moved_on: "2026-09-05"}
   mirror-floor-regeneration-automation: {state: archived, class: co-modifier, declares: [codexFactory:add-floor-regeneration-automation, mirror-floor-addition-grace], depth: 1, prose: false, moved_by: "#894", moved_on: "2026-09-10"}
@@ -316,6 +325,7 @@ rows:
   qualify-private-connectivity-qa-edge-handoff: {state: active, class: sole, declares: [], depth: 0, prose: false, moved_by: "#1363", moved_on: "2026-11-23"}
   qualify-private-headscale-without-sonarcloud: {state: active, class: co-modifier, declares: [authorize-private-connectivity-internal-production, commission-headscale-production], depth: 7, prose: false, moved_by: "#1361", moved_on: "2026-11-22"}
   ratify-doxbench-landed-context-surfaces: {state: archived, class: co-modifier, declares: absent, prose: false, moved_by: "#623", moved_on: "2026-09-03"}
+  read-openspec-provenance-extensions: {state: active, class: sole, declares: absent, prose: false, moved_by: "#1393", moved_on: "2026-12-27"}
   realize-doc-health-direction-arc: {state: active, class: sole, declares: [], depth: 0, prose: false, moved_by: "#1247", moved_on: "2026-10-06"}
   reconcile-domain-neutral-and-engineering-spec-ownership: {state: archived, class: co-modifier, declares: absent, prose: false, moved_by: "#623", moved_on: "2026-09-03"}
   reconcile-lifecycle-books-count: {state: archived, class: co-modifier, declares: absent, prose: false, moved_by: "#623", moved_on: "2026-09-03"}
@@ -336,6 +346,7 @@ rows:
   repromote-engineering-vocabulary: {state: archived, class: sole, declares: [], depth: 0, prose: false, moved_by: "#1103", moved_on: "2026-09-18"}
   require-adjudicated-validation-entrypoint: {state: active, class: sole, declares: [], depth: 0, prose: false, moved_by: "#1141", moved_on: "2026-09-22"}
   restructure-factory-repo-boundaries: {state: archived, class: co-modifier, declares: absent, prose: false, moved_by: "#623", moved_on: "2026-09-03"}
+  retain-original-registration-manifest: {state: active, class: sole, declares: [bound-remote-lifecycle-accounting], depth: 6, prose: false, moved_by: "#1369", moved_on: "2026-11-25"}
   retire-codexfactory-sibling-currency-dispositions: {state: archived, class: sole, declares: [], depth: 0, prose: false, moved_by: "#1295", moved_on: "2026-10-11"}
   retire-doxbench-chat-turn-v1: {state: archived, class: co-modifier, declares: absent, prose: false, moved_by: "#1066", moved_on: "2026-09-16"}
   retire-hermes-flat-keys-and-openworkflow-tokens: {state: active, class: sole, declares: absent, prose: false, moved_by: "#623", moved_on: "2026-09-03"}
@@ -343,10 +354,12 @@ rows:
   sanction-ratified-record-spelling: {state: archived, class: co-modifier, declares: absent, prose: false, moved_by: "#623", moved_on: "2026-09-03"}
   scope-pinned-arm-root-naming: {state: archived, class: co-modifier, declares: [], depth: 0, prose: false, moved_by: "#1089", moved_on: "2026-09-17"}
   settle-aging-staging-topics: {state: active, class: co-modifier, declares: absent, prose: false, moved_by: "#623", moved_on: "2026-09-03"}
+  split-factory-components: {state: active, class: sole, declares: absent, prose: false, moved_by: "#1395", moved_on: "2026-12-27"}
   split-ideation-book-per-repo: {state: archived, class: co-modifier, declares: absent, prose: false, moved_by: "#623", moved_on: "2026-09-03"}
   split-opendox-two-layer-product: {state: archived, class: co-modifier, declares: absent, prose: false, moved_by: "#1139", moved_on: "2026-09-22"}
   split-openxwallet-repo: {state: archived, class: co-modifier, declares: absent, prose: false, moved_by: "#623", moved_on: "2026-09-03"}
   split-roles-authority: {state: archived, class: sole, declares: absent, prose: false, moved_by: "#623", moved_on: "2026-09-03"}
+  standardize-headless-api-first-factories: {state: active, class: co-modifier, declares: absent, prose: false, moved_by: "#1383", moved_on: "2026-12-21"}
   state-header-window-budget: {state: archived, class: co-modifier, declares: [accept-sequenced-after-header-line], depth: 3, prose: false, moved_by: "#953", moved_on: "2026-09-11"}
   supersede-lost-pin-baseline: {state: archived, class: sole, declares: absent, prose: false, moved_by: "#623", moved_on: "2026-09-03"}
   update-standards-body-current-publications: {state: archived, class: sole, declares: absent, prose: false, moved_by: "#623", moved_on: "2026-09-03"}

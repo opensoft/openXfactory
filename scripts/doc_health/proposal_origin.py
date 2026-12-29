@@ -27,9 +27,9 @@ Enforces the promoted origin requirements of `document-lifecycle` and
 4. **staged-origin-unresolvable** — a staged origin whose recorded
    provenance does not resolve: the manifest's `source_revision` does not
    contain `origin.path`, or (for an ACTIVE change whose staging folder
-   still exists) no document in the folder carries a `Staging ID:` equal to
-   `origin.id`. A staging folder that disappeared AFTER transition is legal
-   history and reports nothing.
+   still exists) neither the remaining documents nor verified snapshots
+   from a partial move establish the declared ID. A staging folder that
+   disappeared AFTER transition is legal history and reports nothing.
 5. **adhoc-provenance-incomplete** — an `ad_hoc` origin lacking a
    non-empty `reason`; an origin that CLAIMS approval (one of
    `approved_by`/`approved_on` present) with the other half of the pair
@@ -82,6 +82,10 @@ except ImportError:  # pragma: no cover
 
 from . import CONTESTED, ERROR, WARNING, Finding, Skip, recorded_rel
 from . import corpus
+from .packet_metadata import (
+    STAGED_ID_RE, PacketMetadataError, has_packaged_support, packet_text, read_packet,
+    verified_staging_id,
+)
 from .promotion_fidelity import RATIFIED_OR_BEYOND, declared_standing
 
 FAMILY = "proposal-origin"
@@ -95,9 +99,7 @@ FAMILY = "proposal-origin"
 # never a regression-gate break.
 CONTRACT_DATE = "2026-08-07"
 
-STAGED_ID_RE = re.compile(r"^[A-Za-z0-9_.-]+:staging:[a-z0-9][a-z0-9-]*$")
 ADHOC_ID_RE = re.compile(r"^[A-Za-z0-9_.-]+:adhoc:[A-Za-z0-9][A-Za-z0-9-]*$")
-_STAGING_HEADER_RE = re.compile(r"^Staging ID:\s*`?([^`\s]+)`?\s*$", re.M)
 
 # The two pairs an `ad_hoc` origin can carry. APPROVAL is the pair the origin
 # contract has always required and it is UNCHANGED — still required in full
@@ -131,7 +133,7 @@ def _read(path: Path) -> str:
 def _load_yaml(path: Path):
     try:
         return yaml.safe_load(path.read_text(encoding="utf-8"))
-    except (OSError, yaml.YAMLError):
+    except (OSError, UnicodeError, yaml.YAMLError):
         return None
 
 
@@ -183,18 +185,19 @@ def _git_path_exists(repo_path: Path, revision: str, rel_path: str) -> bool | No
 
 
 def _staging_header_matches(repo_path: Path, origin_path: str,
-                            origin_id: str) -> bool | None:
-    """For an ACTIVE staged-origin change whose staging folder still exists:
-    does any document in it carry the matching `Staging ID:`? None when the
-    folder is gone (legal post-transition history)."""
+                            change_dir: Path, packet: dict,
+                            manifest: dict | None) -> bool | None:
+    """A vanished topic is legal history. A live one needs a unique ID."""
     folder = Path(repo_path) / origin_path
-    if not folder.is_dir():
+    live = folder.is_dir()
+    if not live and not has_packaged_support(change_dir):
         return None
-    for doc in sorted(folder.glob("*.md")):
-        m = _STAGING_HEADER_RE.search(_read(doc))
-        if m and m.group(1) == origin_id:
-            return True
-    return False
+    try:
+        origin = packet["origin"]
+        header = verified_staging_id(folder, change_dir, manifest, origin, packet=packet)
+        return header == origin.get("id") if live else None
+    except PacketMetadataError:
+        return False
 
 
 def _declared_standing(change_dir: Path) -> str | None:
@@ -238,18 +241,22 @@ def check_change(repo: str, repo_path: Path, change_dir: Path,
     meta_path = change_dir / ".openspec.yaml"
     meta = None
     if meta_path.is_file():
-        meta = _load_yaml(meta_path)
-        if meta is None:
-            # The packet metadata exists but does not parse — a distinct
-            # defect from a missing declaration (the migration itself wrote
-            # one such file; the family caught it).
-            findings.append(Finding(
+        try:
+            meta = read_packet(packet_text(meta_path))
+        except (OSError, UnicodeError, PacketMetadataError) as exc:
+            # A backfill is recorded evidence. An unreadable replacement needs
+            # the same human disposition as an absent declaration.
+            if change_dir.name in migrated:
+                return [Finding(
+                    ERROR, FAMILY, repo, rel,
+                    f"recorded origin is unreadable after migration: {exc}",
+                    "restore the origin block recorded in the migration evidence",
+                    resolution=CONTESTED)]
+            return [Finding(
                 ERROR, FAMILY, repo, rel,
-                ".openspec.yaml does not parse as YAML — the origin "
-                "declaration is unreadable",
-                "repair the packet metadata (quote scalars containing "
-                "': '), preserving the declared origin text"))
-            return findings
+                f".openspec.yaml does not parse as packet metadata: {exc}",
+                "repair the packet metadata (quote scalars containing ': '), "
+                "preserving the declared origin text")]
     origin = meta.get("origin") if isinstance(meta, dict) else None
 
     if not isinstance(origin, dict):
@@ -415,13 +422,13 @@ def check_change(repo: str, repo_path: Path, change_dir: Path,
                         "folder; correct the manifest or the declaration",
                         resolution=CONTESTED))
             if not archived:
-                linked = _staging_header_matches(repo_path, opath_rel,
-                                                 str(oid))
+                linked = _staging_header_matches(
+                    repo_path, opath_rel, change_dir, meta, manifest)
                 if linked is False:
                     findings.append(Finding(
                         ERROR, FAMILY, repo, rel,
-                        f"staging folder {opath!r} still exists but no "
-                        f"document carries `Staging ID: {oid}`",
+                        f"staging evidence for {opath!r} is invalid or no "
+                        f"document carries `Staging ID: {oid}` unambiguously",
                         "restore the staging-header linkage or record the "
                         "folder's move"))
     return findings

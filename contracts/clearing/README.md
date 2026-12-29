@@ -28,10 +28,10 @@ authoritative provider-side answer is RESOLVED FROM THE PROVIDER and never
 believed because the bundle asserts it; that the set of operations a host may be
 asked to perform is a CLOSED REGISTER; and that every dispatch and every refusal
 is RECORDED, with the single-door claim ATTESTED rather than assumed. This family
-is the machine-readable half of that: six record shapes, one closed register
+is the machine-readable half of that: nine record shapes, one closed register
 instance, and a canonical validator that refuses.
 
-## The six shapes
+## The ten schemas
 
 | file | kind | what it is |
 |---|---|---|
@@ -41,21 +41,54 @@ instance, and a canonical validator that refuses.
 | [`deliberation-return.schema.yaml`](deliberation-return.schema.yaml) | `xfactory_clearing_deliberation_return` | `deliberation`'s declared return — the per-seat outputs as evidence, bound to the convening job id, the VERIFIED subject pin and the INBOUND bundle digest. No signature, no outcome, no verdict. |
 | [`dispatch-record.schema.yaml`](dispatch-record.schema.yaml) | `xfactory_clearing_dispatch_record` | The ledger entry, written for a cleared dispatch AND for a refusal. |
 | [`single-door-attestation.schema.yaml`](single-door-attestation.schema.yaml) | `xfactory_clearing_single_door_attestation` | The periodic per-group comparison that keeps the ledger's completeness claim honest. |
+| [`station-preflight-receipt.schema.yaml`](station-preflight-receipt.schema.yaml) | `xfactory_clearing_station_preflight_receipt` | Bounded station facts only; the hosted consumer verifies run origin, authorization and pinned enrollment independently. |
+| [`qa-workload-preflight-receipt.schema.yaml`](qa-workload-preflight-receipt.schema.yaml) | `xfactory_clearing_qa_workload_preflight_receipt` | Read-only QA workload evidence tied to the approved job, dispatched workload and enrolled worker. |
+| [`qa-browser-acceptance-receipt.schema.yaml`](qa-browser-acceptance-receipt.schema.yaml) | `xfactory_clearing_qa_browser_acceptance_receipt` | Evidence for one unposted draft and the SHA-256 of its linked original. |
+| [`qa-component-maintenance-receipt.schema.yaml`](qa-component-maintenance-receipt.schema.yaml) | `xfactory_clearing_qa_component_maintenance_receipt` | One independently observed transition on the enrolled QA component. |
 
 Canonical validator:
 [`scripts/validate-clearing-dispatch.py`](../../scripts/validate-clearing-dispatch.py).
-Packaged corpus: [`examples/`](examples/) — 7 positives at the top level and 28
+Packaged corpus: [`examples/`](examples/) includes positive examples and
 intended-invalid fixtures under [`examples/negative/`](examples/negative/), at
 least one per closed refusal code. Tests: `tests/clearing/`.
 
 ## THE REGISTER IS CLOSED, and what that costs
 
-`permitted-operations.registry.yaml` holds **exactly two members**:
-`readiness-diagnostic` — the ratified entry #1, a strictly read-only probe that
-asserts only what the host can state about itself — and `deliberation`, the
-ratified entry #2, a bundle-carrying operation on the ARTIFACT LANE ONLY whose
-entire return is evidence. Each arrived with a spec delta and a ratifier, and the
-count is a reading taken at a moment rather than a standing fact.
+`permitted-operations.registry.yaml` holds **exactly six members**.
+`readiness-diagnostic` reports read-only host facts. `deliberation` carries a
+bundle on the artifact lane. `station-preflight` checks an enrolled QA station.
+`qa-workload-preflight` checks the approved private route and browser-session
+readiness on an enrolled artifact worker. Hosted approval and enrollment are
+required before either preflight can reach its worker.
+`qa-browser-acceptance` admits a one-time synthetic invoice in isolated QA
+with a declared sign-in mode and an independently checked draft and PDF receipt.
+The managed sign-in mode requires a zero-match observation from the configured
+control company. Existing manual receipts retain their original shape.
+
+The hosted consumer must atomically reserve the current approval against one
+job before scheduling the enrolled CPC. Retries resolve to the same durable
+reservation. The issued fixture binds the isolated QA company, reference,
+original hash, currency, amount and tax. The worker verifies the page's
+origin, tenant and company at each navigation and binds each action to that
+verified page state.
+
+The finalizer checks the currency and totals against the independently issued
+fixture. It confirms the same unique open, unposted draft with a fresh,
+company-scoped read before publishing. The receipt records the draft status
+as of that read and includes the read time and SHA-256 of the confirmed
+draft version. The finalizer withholds a pass when the original PDF hash
+differs or the latest scoped read cannot confirm the observed draft.
+
+`qa-component-maintenance` accepts only a QA Portfolio approval reference for
+Omni001. Resolve policy privately and verify the signed release, independent
+human approval and matching scheduler reservation. Hold admission, drain
+readers, acquire the exclusive lock and recheck authority and origin before
+changing any files. The job has no repository permissions or secrets.
+Apply and recovery retain the hold. A separately authorized resume requires
+both inventory pins to agree with a fresh independent observation under the
+lock. A missing or late acknowledgment leaves admission closed. Verify signed
+evidence at the finalizer. Schema validation alone cannot authorize a job.
+See the [ratified change](../../openspec/changes/admit-qa-component-maintenance/design.md).
 
 **Adding an operation is a GOVERNED CONTRACT CHANGE with a spec delta and a
 reviewer. It is not a workflow edit, and it is not an edit to this file alone.**

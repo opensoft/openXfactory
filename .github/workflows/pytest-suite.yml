@@ -433,6 +433,12 @@ jobs:
           git -C openXwallet/openWallet submodule update --init code
           git submodule update --init --recursive openXdox openDox
 
+      - name: Initialize the public runtime components
+        env:
+          GIT_ALLOW_PROTOCOL: https
+          GIT_TERMINAL_PROMPT: "0"
+        run: git submodule update --init --recursive -- components
+
       # THE PINNED DECISION CORE, FETCHED SO A REQUIRED CHECK CAN VERIFY A
       # VENDORED COPY — CSC-C6's required-check home, ruled BOTH-LAYERED at the
       # (b′) record §6.1 and proved feasible on 2026-09-01.
@@ -833,6 +839,9 @@ jobs:
           COVERAGE_ROOT: ${{ github.workspace }}/openxFactory
           COVERAGE_FILE: ${{ github.workspace }}/openxFactory/.coverage-reports/.coverage
           PINNED_CORE_CHECKOUT: ${{ github.workspace }}/.merge-master-core
+
+      - name: Require every provisional headless case and both interpreter results
+        run: python3 tests/headless_profile/test_profile_gate.py pytest-report.xml
 
       # THE PINNED TRIPLE, read from the JUnit XML attributes, PLUS the named
       # freshness verdict read from the report's own `<testcase>`. See the

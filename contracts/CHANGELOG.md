@@ -9,6 +9,56 @@ predate mandatory annotated tags and carry none. Tag enforcement begins at
 `contract-v1.7` — the first realized release published with an annotated tag —
 without fabricating historical tags.
 
+## contract-v4.9 — QA component maintenance
+
+The sixth clearing operation, `qa-component-maintenance`, limits servicing
+to an approved Portfolio request for the enrolled QA worker. Registry version 5
+and the permitted-operations schema restrict this operation to the enrolled
+worker. The new maintenance receipt schema records transition evidence.
+The sealed-bundle manifest schema rejects maintenance requests from
+repository bundles, including bundles that match all registered fields.
+The five existing operations retain their permissions.
+Activation requires a released pin and independently authorized admission.
+
+## contract-v4.8 — Omni001 LedgerLinc QA browser target
+
+Binds the LedgerLinc QA preflight and browser acceptance to the Omni001
+artifact runner in the workflow-restricted LedgerLinc QA browser group.
+The two operations retain their existing schemas, approval limits and
+evidence requirements. The consumer verifies the approved worker and
+device enrollment before executing either operation.
+
+## contract-v4.7 — managed QA browser sign-in
+
+Adds managed sign-in to the browser acceptance receipt. This mode requires
+independent zero-match control-company evidence. Existing manual receipts
+remain valid.
+
+## contract-v4.6 — fixture-bound QA browser acceptance
+
+Adds the `qa-browser-acceptance` clearing operation and evidence schema.
+The browser workflow accepts one approved synthetic invoice in isolated QA
+after manual sign-in. A passing receipt requires a unique open, unposted
+draft and matching SHA-256 digests for the issued and downloaded PDFs.
+
+The register keeps repository writes disabled for this operation and
+declares the isolated application action separately. Existing operations
+retain their earlier constraints. Consumers pin the released registry and
+receipt schema together. The release supplies the contract for a separately
+enrolled caller, workload and browser worker.
+
+## contract-v4.5 — read-only station and QA workload preflights
+
+Adds register entry three, `station-preflight`, and its bounded receipt schema.
+Adds register entry four, `qa-workload-preflight`, and its bounded receipt
+schema. The two entries identify separate lanes and permit no credentials
+or operational writes.
+The readiness and deliberation entries are unchanged. The contract does not
+register a worker, enable a route, or authorize a job or release.
+
+Consumers must verify the annotated bundle and pin the registry and receipt
+schema together before implementing a separately authorized route.
+
 ## contract-v4.4 — private-connectivity documentation correction
 
 The published contract-v4.3 README still called the supported schema-v1 package

@@ -1,0 +1,11 @@
+schema: spec-driven
+created: 2026-12-04
+origin:
+  kind: ad_hoc
+  id: openxFactory:adhoc:2026-12-04-admit-qa-workload-preflight
+  reason: >-
+    The operator authorized the reviewed QA Portfolio proposal to use an
+    already enrolled CPC OmniWorker for one read-only workload through the
+    closed clearing boundary. The private enrollment stays with the consumer.
+  approved_on: 2026-12-04
+  approved_by: Brett Heap (OpenXfactory repository owner)

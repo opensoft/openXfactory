@@ -1,0 +1,206 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "schema_version": 1,
+  "kind": "headless-schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "kind",
+    "domain",
+    "stage",
+    "revision",
+    "review",
+    "callers",
+    "jobs"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "kind": {
+      "const": "inventory"
+    },
+    "domain": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9._-]{0,62}$"
+    },
+    "stage": {
+      "enum": [
+        "register",
+        "pilot"
+      ]
+    },
+    "revision": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}$"
+    },
+    "review": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "owner",
+        "record"
+      ],
+      "properties": {
+        "owner": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9._-]{0,62}$"
+        },
+        "record": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
+    "callers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "owner",
+          "identity",
+          "principal",
+          "cadence_seconds",
+          "requests"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9._-]{0,62}$"
+          },
+          "owner": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9._-]{0,62}$"
+          },
+          "identity": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9._-]{0,62}$"
+          },
+          "principal": {
+            "enum": [
+              "machine",
+              "delegated",
+              "browser",
+              "human"
+            ]
+          },
+          "cadence_seconds": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647
+          },
+          "requests": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "path",
+                "transport",
+                "operation",
+                "version",
+                "alias",
+                "effect",
+                "job"
+              ],
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "pattern": "^/[a-z0-9_-]+(/[a-z0-9_-]+){0,8}$"
+                },
+                "transport": {
+                  "enum": [
+                    "http",
+                    "rpc",
+                    "schedule",
+                    "adapter"
+                  ]
+                },
+                "operation": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9._-]{0,62}$"
+                },
+                "version": {
+                  "type": "string",
+                  "pattern": "^[0-9]{1,4}\\.[0-9]{1,4}\\.[0-9]{1,4}$"
+                },
+                "alias": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9._-]{0,62}$"
+                },
+                "effect": {
+                  "enum": [
+                    "read",
+                    "durable",
+                    "decision"
+                  ]
+                },
+                "job": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9._-]{0,62}$"
+                }
+              }
+            },
+            "uniqueItems": true,
+            "minItems": 1,
+            "maxItems": 256
+          }
+        }
+      },
+      "uniqueItems": true,
+      "minItems": 1,
+      "maxItems": 256
+    },
+    "jobs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "owner",
+          "grant",
+          "occurrence",
+          "missed",
+          "deadline_seconds"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9._-]{0,62}$"
+          },
+          "owner": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9._-]{0,62}$"
+          },
+          "grant": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9._-]{0,62}$"
+          },
+          "occurrence": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9._-]{0,62}$"
+          },
+          "missed": {
+            "enum": [
+              "skip",
+              "catch-up",
+              "coalesce"
+            ]
+          },
+          "deadline_seconds": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647
+          }
+        }
+      },
+      "uniqueItems": true,
+      "minItems": 0,
+      "maxItems": 256
+    }
+  }
+}

@@ -152,6 +152,7 @@ artifact that drifts.
 
 from __future__ import annotations
 
+import hashlib
 import importlib.util
 import re
 import subprocess
@@ -368,7 +369,7 @@ class PinMember:
     # a False is a MEASUREMENT and states it.
     key_expected: bool = True
     # Whether the pin OWES resolution. Defaulted to `MUST_RESOLVE` because that
-    # is what a DERIVATION pin is, and every row but one is one: a member
+    # is what a DERIVATION pin is. A member
     # claiming the exemption has to say so, rather than a member owing
     # resolution having to remember to ask for it.
     reachability: str = MUST_RESOLVE
@@ -385,6 +386,11 @@ class PinMember:
     # so that member alone states the third axis (verifier finding, PR #816).
     requires_field: str = ""
     requires_value: str = ""
+    # Bind a measured site to the exact committed bytes of a frozen record.
+    record_sha256: str = ""
+    # Exact `(path, commit, repository)` rows for a pin whose own block names no
+    # repository. Consulted only then; every other pin keeps this member's locality.
+    foreign_pins: tuple[tuple[str, str, str], ...] = ()
 
     def line_re(self) -> re.Pattern:
         if self.pattern:
@@ -446,7 +452,32 @@ _PC043_EVIDENCE_PATHS = tuple(
 _PC043_EVIDENCE_PATHS += ("specs/043-private-connectivity-production/evidence/commissioning.json",)
 
 
+_P3_REMOTE_LIFECYCLE_EVIDENCE_PATHS = (
+    "openspec/changes/bound-remote-lifecycle-accounting/supporting-docs/measurements.json",
+    "openspec/changes/archive/*-bound-remote-lifecycle-accounting/supporting-docs/measurements.json",
+)
+
+
 PIN_CLASS: tuple[PinMember, ...] = (
+    PinMember(
+        id="p3-remote-lifecycle-factory-baseline",
+        paths=_P3_REMOTE_LIFECYCLE_EVIDENCE_PATHS,
+        key="factory_base", key_form="field",
+        generator="the isolated P08 physical lifecycle accounting measurement",
+        reproduction=MEASURED, locality=REPO_LOCAL, presence=CURRENT,
+        note="The governing factory source of the measured diagnostic. It remains "
+             "a normal must-resolve derivation pin; no historical exemption.",
+    ),
+    PinMember(
+        id="p3-remote-lifecycle-adapter-baseline",
+        paths=_P3_REMOTE_LIFECYCLE_EVIDENCE_PATHS,
+        key="adapter_base", key_form="field",
+        generator="the isolated P08 adapter eligibility source capture",
+        reproduction=MEASURED, locality=CROSS_REPOSITORY, presence=CURRENT,
+        note="The opensoft/openXwallet source where the isolated diagnostic was "
+             "taken. Its remote authority is distinct from the factory's refs.",
+    ),
+
     # The human authority record is separate from task receipts/inventories.
     # Its reviewed policy refs all belong to this repository; a caller-supplied
     # repository string cannot turn an unreachable local pin into foreign proof.
@@ -470,6 +501,23 @@ PIN_CLASS: tuple[PinMember, ...] = (
         reproduction=MEASURED, locality=REPO_LOCAL, presence=CURRENT,
         note="The two exact Ops and domain ratification records bind the "
              "coordinator's reviewed base. Local reachability remains required.",
+    ),
+    # The C-01 receipt identifies this frozen document by SHA-256. Read a
+    # literal marker so the common word "base" stays out of the global sweep.
+    PinMember(
+        id="private-connectivity-qa-edge-c01-draft-base",
+        paths=(
+            "openspec/changes/qualify-private-connectivity-qa-edge-handoff/review/c01-scope-and-freeze.json",
+        ),
+        key="coordinator.base", key_form="prose",
+        pattern=r'^    "base": "([0-9a-f]{40})' + HEX_BOUNDARY + r'",$',
+        record_sha256="a0568136f55cb062685543a52231d730c11339945e98686e76520713dcd667f7",
+        generator="feature 043 QA edge C-01 scope and freeze record",
+        reproduction=MEASURED, locality=REPO_LOCAL, presence=CURRENT,
+        reachability=HISTORICAL_EVIDENCE,
+        note="HISTORICAL_EVIDENCE records the coordinator draft observed at "
+             "freeze time. The separate protected_head pins and the receipt "
+             "retain their existing reachability obligations.",
     ),
     PinMember(
         id="private-connectivity-qa-edge-scope-protected-head",
@@ -517,6 +565,14 @@ PIN_CLASS: tuple[PinMember, ...] = (
         note="Original immutable 043 source/output/control references. Local "
              "pins owe resolution; explicit foreign proof remains separately "
              "verified against its actual owner by the feature inventory.",
+        # T023's authenticated case records the package revision it expects as a
+        # bare value. The approved content digest covers it, so the owner is
+        # declared here instead of in the record.
+        foreign_pins=((
+            "specs/043-private-connectivity-production/evidence/commissioning.json",
+            "b2fe1eaf990238a76a029ca212dd5c43d582a2a8",
+            "opensoft/headscale-install",
+        ),) if key == "revision" else (),
     ) for key in ("commit", "revision", "source_revision")),
     # Feature 043's closed coordinator receipt set. Component-owned tasks keep
     # their receipts in the owner's tree. No bootstrap receipts or directory
@@ -1213,6 +1269,45 @@ PIN_CLASS: tuple[PinMember, ...] = (
              "declares two direct upstreams, openDox and openXdox, rather "
              "than reading openDox's commit only through openXdox's own pin.",
     ),
+    PinMember(
+        id="openxmuscle-pin-product-commit",
+        paths=("contracts/openxmuscle-pin.yaml",),
+        key="commit",
+        key_form="field",
+        generator="authored with the assembly pin (feature 054)",
+        reproduction=MEASURED,
+        locality=CROSS_REPOSITORY,
+        presence=CURRENT,
+        note="The commit belongs to opensoft/openXmuscle. "
+             "scripts/verify-factory-components.py verifies the assembly "
+             "gitlink, checkout and tree digest at components/openXmuscle.",
+    ),
+    PinMember(
+        id="openxmesh-pin-product-commit",
+        paths=("contracts/openxmesh-pin.yaml",),
+        key="commit",
+        key_form="field",
+        generator="authored with the assembly pin (feature 054)",
+        reproduction=MEASURED,
+        locality=CROSS_REPOSITORY,
+        presence=CURRENT,
+        note="The commit belongs to opensoft/openXmesh. "
+             "scripts/verify-factory-components.py verifies the assembly "
+             "gitlink, checkout and tree digest at components/openXmesh.",
+    ),
+    PinMember(
+        id="openxmind-pin-product-commit",
+        paths=("contracts/openxmind-pin.yaml",),
+        key="commit",
+        key_form="field",
+        generator="authored with the assembly pin (feature 054)",
+        reproduction=MEASURED,
+        locality=CROSS_REPOSITORY,
+        presence=CURRENT,
+        note="The commit belongs to opensoft/openXmind. "
+             "scripts/verify-factory-components.py verifies the assembly "
+             "gitlink, checkout and tree digest at components/openXmind.",
+    ),
     # ---- the pinned decision core: executable governance, not a bundle -----
     # `contracts/review-lane-pin.yaml` (feature 025-openxfactory-review-lane-caller)
     # pins the codexFactory commit whose Merge Master decision core judges this
@@ -1837,8 +1932,8 @@ def _block_range(lines: list[str], idx: int) -> range:
     return range(lo, hi + 1)
 
 
-def site_locality(member: PinMember, lines: list[str], idx: int
-                  ) -> tuple[str, str]:
+def site_locality(member: PinMember, lines: list[str], idx: int,
+                  path: str = "", pin: str = "") -> tuple[str, str]:
     """`(locality, why)` for one pin site.
 
     Most members are wholly repo-local or wholly cross-repository and say so.
@@ -1862,6 +1957,9 @@ def site_locality(member: PinMember, lines: list[str], idx: int
         own = value.lower() in OWN_REPOSITORY_SPELLINGS
         return ((REPO_LOCAL if own else CROSS_REPOSITORY),
                 f"the artifact declares {found.group('key')}: {value}")
+    for known_path, known_pin, owner in member.foreign_pins:
+        if (path, pin) == (known_path, known_pin):
+            return CROSS_REPOSITORY, f"the class member declares its owner: {owner}"
     return member.locality, (
         f"no {'/'.join(member.locality_from)} declared in this block; fell "
         f"back to the class member's own locality")
@@ -1883,7 +1981,7 @@ class GitUnavailable(RuntimeError):
 _GIT_TIMEOUT_SECONDS = 30
 
 
-def _git(repo, *args, check: bool = False):
+def _git(repo, *args, check: bool = False, raw: bool = False):
     """`git -C <repo> …`, decoded with `errors="replace"` rather than strictly.
 
     Not a nicety: the scan roots hold committed BINARY blobs (a gzipped
@@ -1916,11 +2014,12 @@ def _git(repo, *args, check: bool = False):
     `tests/` for #1128), so this preserves the parameter's declared contract
     for the first one that does."""
     argv = ["git", "-C", str(repo), *args]
+    # A digest over a frozen record must precede decoding and newline conversion.
+    decoding = {} if raw else dict(text=True, encoding="utf-8", errors="replace")
     try:
         return subprocess.run(
             argv, capture_output=True, check=check,
-            text=True, encoding="utf-8", errors="replace",
-            timeout=_GIT_TIMEOUT_SECONDS)
+            timeout=_GIT_TIMEOUT_SECONDS, **decoding)
     except (OSError, subprocess.TimeoutExpired) as exc:
         if check:
             raise
@@ -2206,10 +2305,21 @@ def _sites_in(text: str, member: PinMember, path: str) -> list[PinSite]:
     lines = text.splitlines()
     for n, line in enumerate(lines, start=1):
         for m in pat.finditer(line):
-            locality, why = site_locality(member, lines, n - 1)
+            locality, why = site_locality(member, lines, n - 1, path, m.group(1))
             found.append(PinSite(path, member.key, m.group(1), n, member.id,
                                  locality, why))
     return found
+
+
+def _member_text(repo, rev: str, path: str, member: PinMember) -> str | None:
+    if not member.record_sha256:
+        return committed_text(repo, rev, path)
+    blob = _git(repo, "cat-file", "blob", f"{rev}:{path}", raw=True)
+    if blob.returncode:
+        raise GitUnavailable(f"cannot read frozen record {rev}:{path} in {repo}")
+    if hashlib.sha256(blob.stdout).hexdigest() != member.record_sha256:
+        return None
+    return blob.stdout.decode("utf-8")
 
 
 def member_sites(repo, rev: str = "HEAD",
@@ -2221,7 +2331,7 @@ def member_sites(repo, rev: str = "HEAD",
         for path in paths:
             if not path_matches(path, member.paths):
                 continue
-            text = committed_text(repo, rev, path)
+            text = _member_text(repo, rev, path, member)
             if text is None:
                 continue
             out.extend(_sites_in(text, member, path))

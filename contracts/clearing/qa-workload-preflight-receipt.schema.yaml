@@ -1,0 +1,57 @@
+schema_version: 1
+kind: openxfactory-clearing-contract-schema
+name: xfactory_clearing_qa_workload_preflight_receipt
+$schema: "https://json-schema.org/draft/2020-12/schema"
+$id: "https://xforge.us/schemas/openxfactory/clearing/v1/qa-workload-preflight-receipt.schema.yaml"
+contract_id: clearing-qa-workload-preflight-receipt
+contract_schema_version: 1
+title: Evidence returned by the QA workload preflight
+description: The finalizer separately verifies request correlation, origin and enrolled worker.
+type: object
+additionalProperties: false
+required:
+  - schema_version
+  - kind
+  - dispatch_id
+  - job_id
+  - run_id
+  - approval_request_id
+  - worker_id
+  - workload_digest
+  - observed_at
+  - checks
+  - invoice_fixture_sent
+$defs:
+  identifier:
+    type: string
+    minLength: 1
+    maxLength: 128
+    pattern: '^[A-Za-z0-9][A-Za-z0-9._-]*$'
+properties:
+  schema_version: {const: 1}
+  kind: {const: xfactory_clearing_qa_workload_preflight_receipt}
+  dispatch_id: {$ref: '#/$defs/identifier'}
+  job_id: {$ref: '#/$defs/identifier'}
+  run_id: {$ref: '#/$defs/identifier'}
+  approval_request_id: {$ref: '#/$defs/identifier'}
+  worker_id: {$ref: '#/$defs/identifier'}
+  workload_digest:
+    type: string
+    pattern: '^sha256:[a-f0-9]{64}$'
+  observed_at: {type: string, format: date-time}
+  checks:
+    type: object
+    additionalProperties: false
+    required: [private_dns, trusted_https, browser_session]
+    properties:
+      private_dns: {enum: [verified, failed]}
+      trusted_https: {enum: [verified, failed, not_checked]}
+      browser_session: {enum: [ready, unavailable, not_checked]}
+    allOf:
+      - if:
+          properties:
+            private_dns: {const: failed}
+        then:
+          properties:
+            trusted_https: {const: not_checked}
+  invoice_fixture_sent: {const: false}

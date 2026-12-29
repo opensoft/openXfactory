@@ -20,6 +20,10 @@ Use these terms precisely:
   audit. It also governs memory and knowledge provider bindings, migrations,
   metering, and bounded context packets for Subject Hermes and Domain
   Omnigent.
+- **xFactory Foremen** (short name **Formen**) is the management stack for the
+  Domain, Tenant, and Subject layers. Hermes is the current management provider.
+  The [released layer vocabulary](contracts/policies/layer-vocabulary.yaml)
+  defines the Hermes display names and role keys.
 - A `DomainxFactory` is an instantiated domain stack such as `MedxFactory`,
   `LedgerxFactory`, `OpsxFactory`, `AdxFactory`, or `codexFactory`.
 
@@ -42,8 +46,9 @@ It defines reusable contracts for:
 `openxFactory` is domain-neutral, but it is a stack, not only a layer.
 
 ```text
-Hermes
-  owns intent, policy, memory, approval, and governance history.
+xFactory Foremen
+  manages intent, policy, memory, approvals, and governance history across
+  the Domain, Tenant, and Subject layers. Hermes is the current provider.
 
 xFactory layer
   owns stack composition, contracts, gates, traceability, routing, state
@@ -76,7 +81,56 @@ OpsxFactory
 
 ## Documentation
 
+[Factory component assemblies](specs/054-factory-component-assembly/spec.md)
+and [checkout, verification and rollback](specs/054-factory-component-assembly/quickstart.md).
+Only assembly roots are direct dependencies. xMuscle selects the Foundry.
+Before running the headless profile, OmniGate Rings, council checks or the
+full test suite, initialize the selected public code from the repository root.
+
+```sh
+git submodule update --init --recursive -- components
+python3 -B scripts/verify-factory-components.py
+```
+
+The [runtime guide](specs/054-factory-component-assembly/quickstart.md)
+also covers exporting a single offline decision interpreter.
+
 Core domain-neutral docs:
+
+- [Omnigate Rings](openspec/changes/add-omnigate-rings/proposal.md)
+  · [Design](openspec/changes/add-omnigate-rings/design.md)
+  · [Handoff](openspec/changes/add-omnigate-rings/tasks.md)
+  · [Ratification at 911804c8a](openspec/changes/add-omnigate-rings/review/ratification.md)
+  · [Approved inputs](openspec/changes/add-omnigate-rings/review/packet.sha256)
+  · [Owner and steward walkthrough](openspec/changes/add-omnigate-rings/review/walkthrough.md)
+  · [Feature 051](specs/051-omnigate-ring-contracts/spec.md)
+  · [Scenario map](specs/051-omnigate-ring-contracts/traceability.md)
+  · [Requirements checklist](specs/051-omnigate-ring-contracts/checklists/requirements.md)
+  · [Plan](specs/051-omnigate-ring-contracts/plan.md)
+  · [Research](specs/051-omnigate-ring-contracts/research.md)
+  · [Data model](specs/051-omnigate-ring-contracts/data-model.md)
+  · [Decision interface](specs/051-omnigate-ring-contracts/contracts/decisions.md)
+  · [Conformance](specs/051-omnigate-ring-contracts/contracts/conformance.md)
+  · [Quickstart](specs/051-omnigate-ring-contracts/quickstart.md)
+  · [Tasks](specs/051-omnigate-ring-contracts/tasks.md)
+  · [Offline qualification](specs/051-omnigate-ring-contracts/evidence/qualification.md)
+  · [Comparison evidence](specs/051-omnigate-ring-contracts/evidence/conformance.json)
+  · [Adoption handoff](specs/051-omnigate-ring-contracts/evidence/handoff.md)
+- [Headless, API-first DomainXfactories (ratified opt-in profile)](openspec/changes/standardize-headless-api-first-factories/proposal.md)
+  · [Architecture and phased migration](openspec/changes/standardize-headless-api-first-factories/design.md#phased-migration-plan)
+  · [Governance handoff](openspec/changes/standardize-headless-api-first-factories/tasks.md)
+  · [Decision request](openspec/changes/standardize-headless-api-first-factories/review/decision-request.md)
+  · [Ratification at 990ef6ef9](openspec/changes/standardize-headless-api-first-factories/review/ratification.md)
+  · [Feature 050](specs/050-headless-factory-profile/spec.md) · [Clarifications](specs/050-headless-factory-profile/clarify-questions.md) · [Implementation plan](specs/050-headless-factory-profile/plan.md)
+  · [Research](specs/050-headless-factory-profile/research.md) · [Data model](specs/050-headless-factory-profile/data-model.md) · [Component contract](specs/050-headless-factory-profile/contracts/profile.md)
+  · [Conformance and pilot evidence](specs/050-headless-factory-profile/contracts/conformance.md) · [Tasks](specs/050-headless-factory-profile/tasks.md) · [Scenario map](specs/050-headless-factory-profile/traceability.md)
+  · [Quickstart](specs/050-headless-factory-profile/quickstart.md) · [Requirements checklist](specs/050-headless-factory-profile/checklists/requirements.md)
+  · [Approved baseline](specs/050-headless-factory-profile/evidence/baseline.md) · [Ownership](specs/050-headless-factory-profile/evidence/ownership.md)
+  · [Offline profile verification](specs/050-headless-factory-profile/evidence/offline.md)
+  · [Provisional review](specs/050-headless-factory-profile/evidence/provisional-review.md)
+  · [Landed profile and rollback verification](specs/050-headless-factory-profile/evidence/provisional-release.md)
+
+- [Remote lifecycle physical accounting proposal (draft)](openspec/changes/bound-remote-lifecycle-accounting/proposal.md): [design](openspec/changes/bound-remote-lifecycle-accounting/design.md), [requirements](openspec/changes/bound-remote-lifecycle-accounting/specs/remote-lifecycle-accounting/spec.md), [policy and call inventory](openspec/changes/bound-remote-lifecycle-accounting/supporting-docs/call-inventory.md), [source-only handoff](openspec/changes/bound-remote-lifecycle-accounting/tasks.md). Exact paired acceptance is pending.
 
 - [Protected runtime hosting/issuance source proposal (draft)](openspec/changes/add-protected-runtime-hosting-issuance/proposal.md): [design](openspec/changes/add-protected-runtime-hosting-issuance/design.md), [finalization requirements](openspec/changes/add-protected-runtime-hosting-issuance/specs/hosted-runtime-finalization/spec.md), [hosting requirements](openspec/changes/add-protected-runtime-hosting-issuance/specs/protected-runtime-hosting-issuance/spec.md) and [feature017 handoff](openspec/changes/add-protected-runtime-hosting-issuance/tasks.md). Source preparation only; no operational authority.
 
@@ -561,6 +615,29 @@ Every DomainxFactory must validate against the canonical contract:
   and [contracts/CHANGELOG.md](contracts/CHANGELOG.md).
 
 ## OpenSpec Records
+
+- [OpenSpec migration assurance](openspec/changes/add-openspec-migration-assurance/proposal.md)
+  — [Feature 053](specs/053-openspec-migration-assurance/spec.md) is a draft.
+  Use the [comparison procedure](docs/openspec-migration-assurance.md) to check committed
+  corpus changes and rehearse both verified CLIs before any upgrade decision.
+
+- [Read provenance extensions](openspec/changes/read-openspec-provenance-extensions/proposal.md)
+  — [Feature 052](specs/052-openspec-provenance-readers/spec.md) is a draft.
+  It adds compatible readers while retaining the current CLI pin and writer format.
+
+- [Independent factory components](openspec/changes/split-factory-components/proposal.md)
+  · [Ratified 2026-12-27](openspec/changes/split-factory-components/review/ratification.md)
+  · [Public assemblies and checks](openspec/changes/split-factory-components/review/qualification.md)
+  · [Foundry mount merged](https://github.com/opensoft/openXmuscle/pull/1)
+  · Reference stack adoption pending
+
+- [admit-read-only-station-preflight](openspec/changes/admit-read-only-station-preflight/proposal.md)
+  — [ratified 2026-12-03](openspec/changes/admit-read-only-station-preflight/review/ratification-2026-12-03.md)
+  for scoped realization. Contract review and landing are separate; this
+  ratification does not authorize a host job or prove enrollment.
+
+- `retain-original-registration-manifest`: proposed original descriptor/retention handoff for existing P08 after its caller-capability eligibility failure; unratified source only.
+
 
 - [qualify-private-headscale-without-sonarcloud](openspec/changes/qualify-private-headscale-without-sonarcloud/proposal.md) — ratified by Brett Heap on 2026-11-22 for source-quality qualification of the private Headscale T023 package. [Ratification record](openspec/changes/qualify-private-headscale-without-sonarcloud/review/ratification.md) · [PR #1361](https://github.com/opensoft/openXfactory/pull/1361). Exact implementation scope and release evidence remain subject to their existing gates.
 

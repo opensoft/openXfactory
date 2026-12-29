@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
 """Validate the `clearing` contract family — the neutral clearing-dispatch boundary.
 
-The openxFactory-owned canonical validator for the six kinds
+The openxFactory-owned canonical validator for the seven kinds
 `xfactory_sealed_bundle_manifest`,
 `xfactory_clearing_permitted_operations_registry`,
 `xfactory_clearing_operation_report`,
 `xfactory_clearing_deliberation_return`,
-`xfactory_clearing_dispatch_record` and
-`xfactory_clearing_single_door_attestation`
+`xfactory_clearing_dispatch_record`,
+`xfactory_clearing_single_door_attestation` and
+`xfactory_clearing_station_preflight_receipt` and `xfactory_clearing_qa_workload_preflight_receipt`
 (`contracts/clearing/*.schema.yaml`). Run from the pinned openxFactory checkout,
 never copied into a domain repo:
 
@@ -126,6 +127,10 @@ SCHEMA_FILENAMES = (
     "deliberation-return.schema.yaml",
     "dispatch-record.schema.yaml",
     "single-door-attestation.schema.yaml",
+    "station-preflight-receipt.schema.yaml",
+    "qa-workload-preflight-receipt.schema.yaml",
+    "qa-browser-acceptance-receipt.schema.yaml",
+    "qa-component-maintenance-receipt.schema.yaml",
 )
 
 #: A RECORD IS ROUTED TO ITS SCHEMA BY ITS `kind`, AND AN UNROUTED KIND IS NOT
@@ -139,6 +144,10 @@ KIND_TO_SCHEMA = {
     "xfactory_clearing_deliberation_return": "deliberation-return.schema.yaml",
     "xfactory_clearing_dispatch_record": "dispatch-record.schema.yaml",
     "xfactory_clearing_single_door_attestation": "single-door-attestation.schema.yaml",
+    "xfactory_clearing_station_preflight_receipt": "station-preflight-receipt.schema.yaml",
+    "xfactory_clearing_qa_workload_preflight_receipt": "qa-workload-preflight-receipt.schema.yaml",
+    "xfactory_clearing_qa_browser_acceptance_receipt": "qa-browser-acceptance-receipt.schema.yaml",
+    "xfactory_clearing_qa_component_maintenance_receipt": "qa-component-maintenance-receipt.schema.yaml",
 }
 
 #: THE TEN DECLARED FIELDS, in the ratified order. The completeness rule names a
@@ -157,11 +166,12 @@ DECLARED_FIELDS = (
     "origin_attestation",
 )
 
-#: THE RATIFIED MEMBER SET of the closed permitted-operations register. TWO
+#: THE RATIFIED MEMBER SET of the closed permitted-operations register. THREE
 #: members: `readiness-diagnostic`, register entry number one
 #: (`add-clearing-dispatch-boundary`, ratified 2026-09-01), and `deliberation`,
 #: register entry number two (`admit-deliberation-clearing-operation`, ratified
-#: 2026-09-04, merged `3cf917b7`).
+#: 2026-09-04, merged `3cf917b7`), and `station-preflight`, register entry
+#: number three (`admit-read-only-station-preflight`, ratified 2026-12-03).
 #:
 #: `coding` is the next real LATER GOVERNED CHANGE and is deliberately absent —
 #: `add-clearing-dispatch-boundary` design D11 names it, the estate already holds
@@ -176,7 +186,11 @@ DECLARED_FIELDS = (
 #: `.github/workflows/clearing-dispatch-gate.yml`'s literal member-count grep,
 #: and the test that pins that grep from a second file. Do not import one from
 #: another: the independence is the control.
-RATIFIED_OPERATIONS = frozenset({"readiness-diagnostic", "deliberation"})
+RATIFIED_OPERATIONS = frozenset({
+    "readiness-diagnostic", "deliberation", "station-preflight", "qa-workload-preflight",
+    "qa-browser-acceptance",
+    "qa-component-maintenance",
+})
 
 #: The digest subject this family's manifest is admitted under, in
 #: `signed-execution-chain`'s closed enumeration.
@@ -235,6 +249,11 @@ REFUSAL_CODES = frozenset({
     "clearing-attestation-dark-lane-as-breach",
     "clearing-attestation-overclaims-completeness",
     "clearing-artifact-unparseable",
+    "clearing-browser-pdf-hash-mismatch",
+    "clearing-maintenance-inventory-mismatch",
+    "clearing-maintenance-source-bundle",
+    "clearing-browser-draft-totals-mismatch",
+    "clearing-register-duplicate-operation",
 })
 
 
@@ -450,6 +469,10 @@ def check_register(f: Findings, doc: Any, where: str) -> dict[str, dict]:
         if not isinstance(entry, dict):
             continue
         op = entry.get("operation_id")
+        if op in entries:
+            f.error("clearing-register-duplicate-operation",
+                    f"{where}: {op!r} appears more than once in the operations register")
+            continue
         entries[op] = entry
         if op not in RATIFIED_OPERATIONS:
             f.error("clearing-register-member-unratified",
@@ -580,7 +603,10 @@ def check_manifest(f: Findings, doc: dict, where: str,
     # --- field (5)/(7): the register governs ---------------------------------
     operation = doc.get("operation")
     entry = entries.get(operation)
-    if operation is not None and entry is None:
+    if operation == "qa-component-maintenance":
+        f.error("clearing-maintenance-source-bundle",
+                f"{where}: only an approved QA Portfolio reference may request maintenance")
+    elif operation is not None and entry is None:
         f.error("clearing-unregistered-operation",
                 f"{where}: operation {operation!r} has no entry in the closed "
                 f"permitted-operations register, so the dispatch is refused "
@@ -949,7 +975,8 @@ def validate_record(f: Findings, doc: Any, where: str, registry: Registry,
     schema = docs[schema_name]
     validator = Draft202012Validator(schema, registry=registry,
                                      format_checker=FormatChecker())
-    for error in sorted(validator.iter_errors(doc), key=lambda e: list(e.path)):
+    schema_errors = sorted(validator.iter_errors(doc), key=lambda e: list(e.path))
+    for error in schema_errors:
         location = "/".join(str(p) for p in error.path) or "<root>"
         f.error("schema", f"{where}: {location}: {error.message}")
     if kind == "xfactory_sealed_bundle_manifest":
@@ -964,6 +991,27 @@ def validate_record(f: Findings, doc: Any, where: str, registry: Registry,
         check_dispatch_record(f, doc, where, schema)
     elif kind == "xfactory_clearing_single_door_attestation":
         check_attestation(f, doc, where)
+    elif kind == "xfactory_clearing_qa_component_maintenance_receipt" and not schema_errors:
+        # Only internal consistency. The consumer must authenticate each independent
+        # statement and compare it to the approved job and the protected profile.
+        if doc["outcome"] != "refused":
+            evidence = doc["evidence"]
+            measured = evidence["measured_sha256"]
+            pins = doc.get("reconciliation", {})
+            if (measured != evidence["target_sha256"]
+                    or (pins and measured != pins["portfolio_pin"])
+                    or (pins and measured != pins["scheduler_pin"])):
+                f.error("clearing-maintenance-inventory-mismatch",
+                        f"{where}: measured inventory differs from target or resume pins")
+    elif kind == "xfactory_clearing_qa_browser_acceptance_receipt" and not schema_errors:
+        fixture = doc["fixture"]
+        if fixture["original_sha256"] != doc["pdf"]["downloaded_sha256"]:
+            f.error("clearing-browser-pdf-hash-mismatch",
+                    f"{where}: the PDF downloaded from the draft differs from the issued fixture")
+        if any(fixture[key] != doc["draft"][key]
+               for key in ("currency", "total_minor_units", "tax_minor_units")):
+            f.error("clearing-browser-draft-totals-mismatch",
+                    f"{where}: draft currency, amount or tax differs from the issued fixture")
 
 
 def load_records(path: Path) -> list[Any]:

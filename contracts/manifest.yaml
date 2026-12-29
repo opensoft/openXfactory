@@ -1,6 +1,6 @@
 schema_version: 1
 # Aggregate contract bundle release; must stay in sync with contracts/CHANGELOG.md.
-contract_bundle_version: contract-v4.4
+contract_bundle_version: contract-v4.9
 # source_compatibility_ref.local_source_path (a host-absolute developer path)
 # was removed at contract-v1.10 after the recorded supported-consumer audit
 # proved no supported consumer requires it; canonical repository and source
@@ -2961,7 +2961,7 @@ contracts:
     source_path: openxFactory/contracts/clearing/sealed-bundle-manifest.schema.yaml
     type: schema
     schema_version: 1
-    sha256: 435e07c5d61d7078a9975eb181ed4f6d015205d4ca1099a2d500a2b810b2846c
+    sha256: a33006f76284468ed38353efba5236d278b7464ad01cdd5a23f06db36f4d5931
     compatibility: canonical_openxfactory_contract
     adapter_owner: openxFactory
     consumption_rule: >-
@@ -2986,7 +2986,7 @@ contracts:
     source_path: openxFactory/contracts/clearing/permitted-operations.schema.yaml
     type: schema
     schema_version: 1
-    sha256: 51d3f23eb701483f1b441a02e38a54ffb840d561c65f79401eb0defd45755906
+    sha256: 6dbfdf57aa7542fbbb957c2661e8ff6fdabfd223d91c3cbc7276235c7aede110
     compatibility: canonical_openxfactory_contract
     adapter_owner: openxFactory
     consumption_rule: >-
@@ -3007,11 +3007,13 @@ contracts:
     source_path: openxFactory/contracts/clearing/permitted-operations.registry.yaml
     type: registry
     schema_version: 1
-    sha256: 406d79bc360093b50903b000c7b42916f6f625c060a88d46f3c93239aeb5e76b
+    sha256: d4a1b05df976542cf2f199a46a2693ef31548b28c1dba9a1f4a1bf2d390c2999
     compatibility: canonical_openxfactory_contract
     adapter_owner: openxFactory
     consumption_rule: >-
-      The CLOSED permitted-operations register itself, holding EXACTLY ONE member: `readiness-diagnostic`, the ratified entry number one.
+      The CLOSED permitted-operations register: `readiness-diagnostic`,
+      `deliberation`, `station-preflight`, `qa-workload-preflight`, `qa-browser-acceptance`,
+      and `qa-component-maintenance`.
       ADDING AN OPERATION IS A GOVERNED CONTRACT CHANGE with a spec delta and
       a reviewer, never a workflow edit and never an edit to this file alone
       — an operation set any lane author may extend is a self-service
@@ -3078,6 +3080,58 @@ contracts:
       number is the cutting session's and is not reserved here. Consumed through
       the pinned openxFactory checkout with per-file sha256 verified before any
       copy is treated as current.
+  - id: clearing-station-preflight-receipt
+    path: contracts/clearing/station-preflight-receipt.schema.yaml
+    source_path: openxFactory/contracts/clearing/station-preflight-receipt.schema.yaml
+    type: schema
+    schema_version: 1
+    sha256: 9a28d62e2beaeb103d24171db50740fd5e342cf7b0100abe39e4f30e3faabb31
+    compatibility: canonical_openxfactory_contract
+    adapter_owner: openxFactory
+    consumption_rule: >-
+      Bounded, non-verdict evidence for admit-read-only-station-preflight.
+      The hosted consumer validates the producing run and enrollment separately
+      from receipt shape. Registered at contract-v4.5; pin the contract and
+      verify the per-file digest before using a copy.
+  - id: clearing-qa-workload-preflight-receipt
+    path: contracts/clearing/qa-workload-preflight-receipt.schema.yaml
+    source_path: openxFactory/contracts/clearing/qa-workload-preflight-receipt.schema.yaml
+    type: schema
+    schema_version: 1
+    sha256: 11054fbf29217950461ee808bdd63397f6dc2edf3083ab352e04b142aef14273
+    compatibility: canonical_openxfactory_contract
+    adapter_owner: openxFactory
+    consumption_rule: >-
+      Bounded, non-verdict evidence for admit-qa-workload-preflight.
+      The consumer validates the job, dispatch, and worker independently of
+      receipt shape. Registered at contract-v4.5; pin the contract and verify
+      the per-file digest before using a copy.
+  - id: clearing-qa-browser-acceptance-receipt
+    path: contracts/clearing/qa-browser-acceptance-receipt.schema.yaml
+    source_path: openxFactory/contracts/clearing/qa-browser-acceptance-receipt.schema.yaml
+    type: schema
+    schema_version: 1
+    sha256: dd4ddb276b7908a274be6d47f2c49e6988eadf56f843449fec97259a2123cf8b
+    compatibility: canonical_openxfactory_contract
+    adapter_owner: openxFactory
+    consumption_rule: >-
+      Registered by admit-client01-browser-acceptance. The consumer validates
+      the approved job, assigned worker, issued fixture and expected totals
+      before accepting the reported draft and downloaded hash. Pin the
+      released contract and verify its per-file digest before using a copy.
+  - id: clearing-qa-component-maintenance-receipt
+    path: contracts/clearing/qa-component-maintenance-receipt.schema.yaml
+    source_path: openxFactory/contracts/clearing/qa-component-maintenance-receipt.schema.yaml
+    type: schema
+    schema_version: 1
+    sha256: ab3b01316a73b346125c2f9693ad1dd9e39afd3d11febc3a714d78f6ec2d8bbf
+    compatibility: canonical_openxfactory_contract
+    adapter_owner: openxFactory
+    consumption_rule: >-
+      Registered by admit-qa-component-maintenance. Pin the released contract and
+      verify per-file digests. Check the signed job, single-use reservation,
+      release, origin and challenged observation independently. Apply and
+      recovery leave admission held until separately authorized resume.
   - id: clearing-dispatch-record
     path: contracts/clearing/dispatch-record.schema.yaml
     source_path: openxFactory/contracts/clearing/dispatch-record.schema.yaml

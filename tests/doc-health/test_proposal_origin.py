@@ -320,6 +320,33 @@ def test_manifest_disagreement_is_contested_mutation(tmp_path):
     assert "post-ratification mutation" in mism[0].rule
 
 
+@pytest.mark.parametrize("key", ["origin", "x-origin"])
+@pytest.mark.parametrize(("headers", "accepted"), [
+    (["repo:staging:topic-a (fragment 2)", "repo:staging:topic-a"], True),
+    (["`repo:staging:topic-a`", "repo:staging:topic-a (fragment 2)"], True),
+    (["repo:staging:topic-a (fragment 2)"], False),
+    (["repo:staging:other (fragment 2)", "repo:staging:topic-a"], False),
+    (["repo:staging:topic-a", "repo:staging:other"], False),
+    (["\nrepo:staging:topic-a"], False),
+    (["`repo:staging:topic-a"], False),
+])
+def test_topic_id_is_consistent_across_documents(tmp_path, key, headers, accepted):
+    folder = tmp_path / "ideation/staging/topic-a"
+    folder.mkdir(parents=True)
+    for name, value in zip(("drive-membrane", "topic-a"), headers):
+        (folder / (name + ".md")).write_text(f"# {name}\nStaging ID: {value}\n")
+    packet = _change(tmp_path, "add-a", STAGED.replace("origin:", key + ":", 1))
+    assert (not support.origin_errors(tmp_path, packet, strict=True)) == accepted
+    assert (not po.check_change("repo", tmp_path, packet, frozenset(), False)) == accepted
+
+
+@pytest.mark.parametrize("value", ["!!bool typo", "!!int ''", "!!timestamp typo"])
+def test_bad_typed_yaml_is_a_finding_in_the_sweep(tmp_path, value):
+    d = _change(tmp_path, "add-typed", f"x-origin: {{approved_on: {value}}}\n", archived=True)
+    assert po.check_change("repo", tmp_path, d, frozenset(), False)[0].severity == ERROR
+    assert any("unreadable" in error for error in support.verify(tmp_path, None))
+
+
 def test_staging_header_linkage_checked_for_active(tmp_path):
     folder = tmp_path / "ideation" / "staging" / "topic-a"
     folder.mkdir(parents=True)
@@ -429,6 +456,55 @@ def test_migration_recorded_but_removed_is_contested(tmp_path):
     [f] = po.check_change("r", tmp_path, d, migrated, True)
     assert f.severity == ERROR and f.resolution == CONTESTED
     assert "removed after the fact" in f.rule
+
+
+@pytest.mark.parametrize("key", ["origin", "x-origin"])
+@pytest.mark.parametrize("migrated", [False, True])
+def test_invalid_date_is_a_packet_finding(tmp_path, key, migrated):
+    name = "add-date"
+    text = f"{key}: {{kind: ad_hoc, approved_on: 2026-13-01}}\n"
+    d = _change(tmp_path, name, text)
+    records = frozenset({name}) if migrated else frozenset()
+    [finding] = po.check_change("r", tmp_path, d, records, False)
+    assert finding.severity == ERROR
+    if migrated:
+        assert finding.resolution == CONTESTED
+    else:
+        assert "does not parse" in finding.rule
+    assert support.load_packet(d) is None
+    assert "unreadable" in support.origin_errors(tmp_path, d, strict=True)[0]
+
+
+@pytest.mark.parametrize("key", ["origin", "x-origin"])
+@pytest.mark.parametrize("ending", ["\r\n", "\n"])
+def test_packet_limit_measures_file_bytes_before_newline_handling(tmp_path, key, ending):
+    d = _change(tmp_path, "add-size")
+    path = d / ".openspec.yaml"
+    prefix = STAGED.replace("origin:", key + ":").replace("\n", ending).encode()
+    prefix += "# café".encode()
+    for size in (65536, 65538):
+        raw = prefix.ljust(size, b"x")
+        path.write_bytes(raw)
+        live = support.origin_errors(tmp_path, d, strict=True)
+        health = po.check_change("r", tmp_path, d, frozenset(), False)
+        if size == 65536:
+            assert not live
+            assert not health
+            assert support.load_packet(d) == support.read_packet(raw.decode())
+        else:
+            with pytest.raises(support.PacketMetadataError):
+                support.read_packet(raw.decode())
+            assert support.load_packet(d) is None
+            assert "ceiling" in live[0] and "ceiling" in health[0].rule
+
+
+def test_null_origin_on_migrated_packet_is_contested(tmp_path):
+    for key in ("origin", "x-origin"):
+        name = "2026-07-01-add-" + key
+        d = _change(tmp_path, name, f"{key}: null\n", archived=True)
+        [finding] = po.check_change("r", tmp_path, d, frozenset({name}), True)
+        assert finding.severity == ERROR and finding.resolution == CONTESTED
+        assert "origin must be a mapping" in finding.rule
 
 
 def test_unparseable_packet_is_distinct_finding(tmp_path):

@@ -71,20 +71,22 @@ _ENTRYPOINT_REPO = Path(__file__).resolve().parents[1]
 if str(_ENTRYPOINT_REPO) not in sys.path:
     sys.path.insert(0, str(_ENTRYPOINT_REPO))
 
-from scripts.council_convening import (  # noqa: E402
-    assignments,
-    classification,
-    corpus,
-    generate,
-    predicates,
-    records,
-    resolution,
-)
-
 EXIT_OK = 0
 EXIT_FINDINGS = 1
 EXIT_HARNESS = 2
 EXIT_ROUTED = 3
+
+try:
+    from scripts.council_convening import (
+        assignments, classification, corpus, generate, predicates, records, resolution,
+    )
+except ImportError:
+    if __name__ != "__main__":
+        raise
+    print("Council dependencies unavailable. Initialize the pinned xMind component.",
+          file=sys.stderr)
+    sys.exit(EXIT_HARNESS)
+
 
 ROUTED_CODE = "council-convening-legacy-protocol-routed"
 
