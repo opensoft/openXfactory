@@ -40,3 +40,5 @@ jobs:
         run: python -B -m pytest -q tests/component_assembly/muscle_parity.py
       - name: Compare xMesh routing and scoped worker evidence with the reference
         run: python -B -m pytest -q tests/component_assembly/mesh_parity.py
+      - name: Compare xMind review planning and intent decisions with the reference
+        run: python -B -m pytest -q tests/component_assembly/mind_parity.py
