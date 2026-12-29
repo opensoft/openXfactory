@@ -18,6 +18,10 @@ RUNTIME = {
         "__init__.py", "execution.py", "managed.py", "independent.py", "worker.py",
         "provider_double.py", "evaluate.py", "data/worker.json",
     ),
+    "openxmesh": (
+        "__init__.py", "bindings.py", "catalog.py", "disclosure.py", "document.py",
+        "messages.py", "router.py", "data/inventory.schema.json", "data/declaration.schema.json",
+    ),
     "openxmind": (
         "__init__.py", "planner.py", "council.py", "tracking.py", "data/tracking.json",
     ),
@@ -115,7 +119,10 @@ def build(root):
     artifacts = {BASE + k: v for k, v in MEMBERS.items()} | {CLI: "validator"}
     artifacts[LOADER] = "validator"
     for name in runtime_files():
-        artifacts[name] = "table" if name.endswith(".json") else "validator"
+        if name.endswith(".schema.json"):
+            artifacts[name] = "schema"
+        else:
+            artifacts[name] = "table" if name.endswith(".json") else "validator"
     files = []
     for path, kind in sorted(artifacts.items()):
         member = root / path

@@ -53,6 +53,7 @@ def test_scenario(case_id, bundle):
 
 
 def test_untrusted_or_incompatible(bundle):
+    check_component_substitution(bundle)
     approved = package.digest(package.build(bundle))
     with pytest.raises(ValueError, match="incompatible"):
         package.verify(bundle, approved, "1.1.0", set())
@@ -73,15 +74,17 @@ def test_untrusted_or_incompatible(bundle):
         package.build(bundle)
 
 
-def test_component_substitution(bundle):
+def check_component_substitution(bundle):
     path = next(iter(package.runtime_files()))
     component = bundle / path
     approved = package.digest(package.build(bundle))
     with pytest.raises(ValueError, match="withdrawn"):
         package.verify(bundle, approved, "1.0.0", {package.digest(component.read_bytes())})
-    component.write_bytes(component.read_bytes() + b" ")
+    original = component.read_bytes()
+    component.write_bytes(original + b" ")
     with pytest.raises(ValueError, match="substitution"):
         package.verify(bundle, approved, "1.0.0", set())
     component.unlink()
     with pytest.raises(ValueError, match="unsafe-member"):
         package.build(bundle)
+    component.write_bytes(original)
