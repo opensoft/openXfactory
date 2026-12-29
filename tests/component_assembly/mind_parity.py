@@ -30,6 +30,11 @@ def mind(monkeypatch):
     return openxmind
 
 
+def same_json(actual, expected):
+    # JSON distinguishes a boolean from an integer even where Python does not.
+    return json.dumps(actual, sort_keys=True) == json.dumps(expected, sort_keys=True)
+
+
 def request(patch):
     fields = SUITE["base"] | patch
     keys = TRACKING["policy"]
@@ -75,9 +80,9 @@ def test_tracking_decision(mind, case):
     assert case["expected"] == expected["decision"] + ":" + expected["reason"]
     assert expected["effects"] == 0
     actual = mind.decide(data)
-    assert actual.pop("trace") == trace_for(data["state"] | data["policy"])
+    assert same_json(actual.pop("trace"), trace_for(data["state"] | data["policy"]))
     for result in (actual, json.loads(node.stdout)):
-        assert json.dumps(result, sort_keys=True) == json.dumps(expected, sort_keys=True)
+        assert same_json(result, expected)
 
 
 def accepted_councils():
@@ -95,10 +100,10 @@ def test_council_projections(mind):
         rules = [{k: v for k, v in c.items() if k != "held"} for c in prov["conditions"]]
         plan = mind.plan(dict(standing_seats=prov["standing_seats"], conditions=rules,
                               facts=prov["consumed_facts"]))
-        assert plan["required_seats"] == vector["expected"]["derived"]["required_seats"]
-        assert plan["effects"] == 0
-        expected = [{k: v for k, v in c.items() if k != "parameters"} for c in prov["conditions"]]
-        assert plan["conditions"] == expected, vector["case_id"]
+        conditions = [{k: v for k, v in c.items() if k != "parameters"} for c in prov["conditions"]]
+        expected = dict(required_seats=vector["expected"]["derived"]["required_seats"],
+                        conditions=conditions, effects=0)
+        assert same_json(plan, expected), vector["case_id"]
 
 
 def test_evidence_is_not_verification(mind, monkeypatch):
