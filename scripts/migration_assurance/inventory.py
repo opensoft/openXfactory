@@ -263,7 +263,8 @@ def _entries(text):
         marker = LIST_ITEM.match(line)
         nested = indent is not None and len(line) - len(line.lstrip()) > indent
         if entry and not nested and (marker or number > previous + 1
-                                     or re.match(r"^(?:#{1,6}\s|---\s*$)", line)):
+                                     or re.match(r"^#{1,6}\s", line)
+                                     or line.rstrip() == "---"):
             yield entry
             entry = []
             indent = None
