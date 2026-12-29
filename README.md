@@ -606,6 +606,11 @@ Every DomainxFactory must validate against the canonical contract:
 
 ## OpenSpec Records
 
+- [OpenSpec migration assurance](openspec/changes/add-openspec-migration-assurance/proposal.md)
+  — [Feature 053](specs/053-openspec-migration-assurance/spec.md) is a draft.
+  Use the [comparison procedure](docs/openspec-migration-assurance.md) to check committed
+  corpus changes and rehearse both verified CLIs before any upgrade decision.
+
 - [Read provenance extensions](openspec/changes/read-openspec-provenance-extensions/proposal.md)
   — [Feature 052](specs/052-openspec-provenance-readers/spec.md) is a draft.
   It adds compatible readers while retaining the current CLI pin and writer format.
