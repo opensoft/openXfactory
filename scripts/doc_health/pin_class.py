@@ -386,8 +386,7 @@ class PinMember:
     # so that member alone states the third axis (verifier finding, PR #816).
     requires_field: str = ""
     requires_value: str = ""
-    # Narrow a measured site to one frozen record. Compare the text supplied
-    # by committed_text before extracting any site from it.
+    # Bind a measured site to the exact committed bytes of a frozen record.
     record_sha256: str = ""
 
     def line_re(self) -> re.Pattern:
@@ -405,17 +404,15 @@ class PinMember:
         return _wide_field_re(self.key)
 
     def record_matches(self, text: str) -> bool:
-        """Check the optional frozen record digest and companion field.
-        A member without either constraint matches every record at its path.
+        """Whether a record's full text carries this member's required
+        companion field:value pair — True unconditionally when the member
+        declares none, which is the ordinary case.
 
         Reuses `_wide_field_re`, the same "any scalar value under this key"
         lookup the non-commit-value classification already trusts, so the
         record's ACTUAL companion field is read rather than guessed at from
         the path alone. Comment lines are skipped for the same reason every
         other scan in this module skips them."""
-        if self.record_sha256:
-            if hashlib.sha256(text.encode("utf-8")).hexdigest() != self.record_sha256:
-                return False
         if not self.requires_field:
             return True
         pattern = _wide_field_re(self.requires_field)
@@ -1970,7 +1967,7 @@ class GitUnavailable(RuntimeError):
 _GIT_TIMEOUT_SECONDS = 30
 
 
-def _git(repo, *args, check: bool = False):
+def _git(repo, *args, check: bool = False, raw: bool = False):
     """`git -C <repo> …`, decoded with `errors="replace"` rather than strictly.
 
     Not a nicety: the scan roots hold committed BINARY blobs (a gzipped
@@ -2003,11 +2000,12 @@ def _git(repo, *args, check: bool = False):
     `tests/` for #1128), so this preserves the parameter's declared contract
     for the first one that does."""
     argv = ["git", "-C", str(repo), *args]
+    # A digest over a frozen record must precede decoding and newline conversion.
+    decoding = {} if raw else dict(text=True, encoding="utf-8", errors="replace")
     try:
         return subprocess.run(
             argv, capture_output=True, check=check,
-            text=True, encoding="utf-8", errors="replace",
-            timeout=_GIT_TIMEOUT_SECONDS)
+            timeout=_GIT_TIMEOUT_SECONDS, **decoding)
     except (OSError, subprocess.TimeoutExpired) as exc:
         if check:
             raise
@@ -2299,6 +2297,17 @@ def _sites_in(text: str, member: PinMember, path: str) -> list[PinSite]:
     return found
 
 
+def _member_text(repo, rev: str, path: str, member: PinMember) -> str | None:
+    if not member.record_sha256:
+        return committed_text(repo, rev, path)
+    blob = _git(repo, "cat-file", "blob", f"{rev}:{path}", raw=True)
+    if blob.returncode:
+        raise GitUnavailable(f"cannot read frozen record {rev}:{path} in {repo}")
+    if hashlib.sha256(blob.stdout).hexdigest() != member.record_sha256:
+        return None
+    return blob.stdout.decode("utf-8")
+
+
 def member_sites(repo, rev: str = "HEAD",
                  *, paths: list[str] | None = None) -> list[PinSite]:
     """Every pin every declared member actually carries at `rev`."""
@@ -2308,7 +2317,7 @@ def member_sites(repo, rev: str = "HEAD",
         for path in paths:
             if not path_matches(path, member.paths):
                 continue
-            text = committed_text(repo, rev, path)
+            text = _member_text(repo, rev, path, member)
             if text is None:
                 continue
             out.extend(_sites_in(text, member, path))

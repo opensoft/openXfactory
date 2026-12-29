@@ -2672,6 +2672,21 @@ def test_qa_edge_draft_classification_cannot_move_or_expand(tmp_path):
                    for site in pc.member_sites(repo, paths=[C01_SCOPE]))
 
 
+def test_qa_edge_draft_requires_exact_committed_bytes(tmp_path):
+    repo = _init(tmp_path / "crlf")
+    _git(repo, "config", "core.autocrlf", "false")
+    text = pc.committed_text(REPO_ROOT, "HEAD", C01_SCOPE)
+    crlf = text.replace("\n", "\r\n").encode("utf-8")
+    _write(repo, ".gitattributes", "*.json -text\n")
+    _write(repo, C01_SCOPE, "").write_bytes(crlf)
+    _commit(repo, "change only line endings")
+    blob = subprocess.run(["git", "-C", str(repo), "cat-file", "blob", "HEAD:" + C01_SCOPE],
+                          capture_output=True, check=True)
+    assert blob.stdout == crlf
+    assert all(site.member_id != C01_MEMBER
+               for site in pc.member_sites(repo, paths=[C01_SCOPE]))
+
+
 def test_qa_edge_handoff_base_references_are_exact_local_pins(tmp_path):
     import json
 
