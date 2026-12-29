@@ -614,6 +614,15 @@ Every DomainxFactory must validate against the canonical contract:
 - [add-broker-held-model-credential](openspec/changes/add-broker-held-model-credential/proposal.md)
   — draft [PR #1404](https://github.com/opensoft/openXfactory/pull/1404) that lets a key broker hold a model key. Not ratified.
 
+- [OpenSpec migration assurance](openspec/changes/add-openspec-migration-assurance/proposal.md)
+  — [Feature 053](specs/053-openspec-migration-assurance/spec.md) is a draft.
+  Use the [comparison procedure](docs/openspec-migration-assurance.md) to check committed
+  corpus changes and rehearse both verified CLIs before any upgrade decision.
+
+- [Read provenance extensions](openspec/changes/read-openspec-provenance-extensions/proposal.md)
+  — [Feature 052](specs/052-openspec-provenance-readers/spec.md) is a draft.
+  It adds compatible readers while retaining the current CLI pin and writer format.
+
 - [Independent factory components](openspec/changes/split-factory-components/proposal.md)
   · [Ratified 2026-12-27](openspec/changes/split-factory-components/review/ratification.md)
   · [Public assemblies and checks](openspec/changes/split-factory-components/review/qualification.md)
