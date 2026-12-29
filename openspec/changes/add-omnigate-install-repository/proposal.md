@@ -25,8 +25,6 @@ Neither set belongs with the other, and today neither has a home.
 - **Keep every client detail out of the shared repository,** including Opensoft's. Opensoft
   installs omniGate the same way as any other client.
 - **Never overwrite a client's settings.** An upgrade shows what would change and can be undone.
-- **Move the [omniGate roadmap](../../../docs/omnigate-roadmap.md) to the `omniGate` repository**
-  once that exists. openXfactory keeps a link, so there is one copy to maintain.
 
 ## Capabilities
 
@@ -44,7 +42,8 @@ None.
 - **omniGate** stays free of deployment details. Its repositories are proposed in
   [pull request 1414](https://github.com/opensoft/openXfactory/pull/1414).
 - **omniGate-Install** installs released omniGate versions. It can hold its rules and checks before
-  the service exists, but it has nothing to install until then.
+  the service exists, but it has nothing to install until then. The
+  [omniGate roadmap](https://github.com/opensoft/omniGate/blob/main/ROADMAP.md) shows when that is.
 - **Existing install repositories** keep their boundaries. Some hold one directory per client in a
   shared private repository. This one does not, because it is public.
 - **Clients** need a private place for their directory and a person responsible for it.

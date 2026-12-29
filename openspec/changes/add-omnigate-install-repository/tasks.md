@@ -9,7 +9,6 @@
 
 - [ ] 2.1 Get the owner's go-ahead, then create the public repository with its boundary check first. Verify that the check refuses a change with a real-looking address, account and key.
 - [ ] 2.2 Hand off the installer to a Speckit feature in that repository. Its entry condition is a released omniGate version.
-- [ ] 2.3 Once the `omniGate` repository exists, make the [roadmap](../../../docs/omnigate-roadmap.md) one of its first files, with the source commit recorded. Then replace the copy here with a short page that links to it. Verify that every link to the old page still leads to the roadmap.
 
 ## 3. Verify the whole change
 
