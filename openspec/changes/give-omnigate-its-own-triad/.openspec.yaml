@@ -7,5 +7,7 @@ origin:
     The ratified component layout has no separate place for omniGate. Brett Heap
     judged that splitting it out later would be much harder than combining it
     later, chose a public repository on 2026-12-29 and asked for the Triad shape.
+  approved_by: Brett Heap in session, recorded in review/ratification.md
+  approved_on: '2026-12-29'
   proposed_by: Claude at Brett Heap's request
   proposed_on: 2026-12-29

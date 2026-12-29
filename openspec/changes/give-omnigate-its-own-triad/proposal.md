@@ -1,5 +1,6 @@
 ---
-Status: draft
+Status: ratified
+Ratified: 2026-12-29 by Brett Heap at 92907bb20 (review/ratification.md)
 Authored: 2026-12-29
 Kind: governance
 code_surface: openxFactory

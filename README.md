@@ -632,7 +632,7 @@ Every DomainxFactory must validate against the canonical contract:
   · Reference stack adoption pending
 
 - [give-omnigate-its-own-triad](openspec/changes/give-omnigate-its-own-triad/proposal.md)
-  — draft [PR #1414](https://github.com/opensoft/openXfactory/pull/1414) that gives omniGate its own public repositories, selected by openXfoundry. Not ratified.
+  — [ratified 2026-12-29](openspec/changes/give-omnigate-its-own-triad/review/ratification.md). Gives omniGate its own public repositories, selected by openXfoundry ([PR #1414](https://github.com/opensoft/openXfactory/pull/1414)). The [three repositories](https://github.com/opensoft/omniGate) exist. No code has moved yet.
 
 - [admit-read-only-station-preflight](openspec/changes/admit-read-only-station-preflight/proposal.md)
   — [ratified 2026-12-03](openspec/changes/admit-read-only-station-preflight/review/ratification-2026-12-03.md)

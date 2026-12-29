@@ -2,13 +2,13 @@
 
 - [x] 1.1 Compare the [modified requirement](specs/factory-component-assembly/spec.md) with the [ratified one](../split-factory-components/specs/factory-component-assembly/spec.md). Confirm that all ratified text and both scenarios are still there.
 - [x] 1.2 [Rehearse the Triad locally](review/rehearsal.md) with the pinned generator. Record which checks accept it and which refuse it.
-- [ ] 1.3 Confirm that the three names are free on GitHub on the day they are created.
+- [x] 1.3 Confirm that the three names are free on GitHub on the day they are created.
 - [x] 1.4 When a pull request exists, generate the sequencing ledger row with its real number and inspect the difference. Require `scripts/validate-sequenced-after.py . --ledger-diff` to pass. Add the `README.md` record.
-- [ ] 1.5 Record the owner's decision on the exact revision. Create no repository and move no code before then.
+- [x] 1.5 Record the [owner's decision](review/ratification.md) on the exact revision. Create no repository and move no code before then.
 
 ## 2. Create omniGate
 
-- [ ] 2.1 Get the owner's go-ahead for the three public repositories. Then create them with the pinned generator. Verify a fresh checkout and the generated checks.
+- [x] 2.1 Get the owner's go-ahead for the three public repositories. Then create them with the pinned generator. Verify a fresh checkout and the generated checks. See the [record](review/ratification.md#creating-the-repositories).
 - [ ] 2.2 Copy the ring rules from openXfoundry-code, with the source commit and digest of each file. Verify the same 40 families, 90 variants and 144 steps, with zero differences between the two readers.
 - [ ] 2.3 Publish the ring rule reader as an interface of omniGate-code. Copy the tests of its inner parts from openXfactory. Verify that both copies give the same results.
 - [ ] 2.4 Publish the minimum list for the ring rules in openXfactory, from the shared examples that exist today. Verify that it has every family and variant, with the digests of its input and expected decision, and that every ring rule case belongs to a group for all releases.
