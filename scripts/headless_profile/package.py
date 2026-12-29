@@ -15,15 +15,15 @@ else:
 # Selection stays in the gitlinks. The job can withdraw an individual source digest.
 RUNTIME = {
     "openxmuscle": (
-        "__init__.py", "execution.py", "managed.py", "independent.py", "worker.py",
+        "execution.py", "managed.py", "independent.py", "worker.py",
         "provider_double.py", "evaluate.py", "data/worker.json",
     ),
     "openxmesh": (
-        "__init__.py", "bindings.py", "catalog.py", "disclosure.py", "document.py",
+        "bindings.py", "catalog.py", "disclosure.py", "document.py",
         "messages.py", "router.py", "data/inventory.schema.json", "data/declaration.schema.json",
     ),
     "openxmind": (
-        "__init__.py", "planner.py", "council.py", "tracking.py", "data/tracking.json",
+        "planner.py", "council.py", "tracking.py", "data/tracking.json",
     ),
 }
 LOADER = "scripts/factory_components.py"
@@ -32,7 +32,7 @@ LOADER = "scripts/factory_components.py"
 def runtime_files():
     return {
         f"{MOUNTS[name][0]}/code/src/{name}/{path}": name
-        for name, paths in RUNTIME.items() for path in paths
+        for name, paths in RUNTIME.items() for path in ("__init__.py", *paths)
     }
 
 
@@ -103,8 +103,7 @@ def digest(raw):
     return hashlib.sha256(raw).hexdigest()
 
 
-def build(root):
-    root = Path(root).resolve()
+def check_membership(root):
     directory = root / BASE
     require(not (root / "scripts").is_symlink() and not directory.is_symlink(), "unsafe-root")
     found = set()
@@ -116,6 +115,11 @@ def build(root):
             continue
         found.add(p.relative_to(directory).as_posix())
     require(found == MEMBERS.keys(), "membership")
+
+
+def build(root):
+    root = Path(root).resolve()
+    check_membership(root)
     artifacts = {BASE + k: v for k, v in MEMBERS.items()} | {CLI: "validator"}
     artifacts[LOADER] = "validator"
     for name in runtime_files():

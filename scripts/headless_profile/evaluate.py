@@ -57,17 +57,24 @@ def decode(raw):
     return engine(table).decode(raw)
 
 
-def export(name, destination):
+def export(name):
     """Install one self-contained, pinned interpreter and its table into a new directory."""
     import inspect
-    import shutil
 
+    if name == "tracking":
+        target = Path("offline-tracker")
+        filename = "tracking.json"
+    elif name == "worker":
+        target = Path("offline-worker")
+        filename = "worker.json"
+    else:
+        raise ValueError("unknown table")
     source = Path(engine(name).__file__)
-    target = Path(destination)
     target.mkdir()
     (target / "data").mkdir()
-    table = source.parent / "data" / (name + ".json")
-    shutil.copyfile(table, target / "data" / table.name)
+    table = source.parent / "data" / filename
+    with (target / "data" / filename).open("xb") as output:
+        output.write(table.read_bytes())
     # Reuse the same CLI for the exported source. It needs only the standard library.
     with (target / "evaluate.py").open("xb") as program:
         program.write(source.read_bytes())
@@ -77,7 +84,11 @@ def export(name, destination):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) == 4 and sys.argv[1] == "--export":
-        export(*sys.argv[2:])
+    if len(sys.argv) == 3 and sys.argv[1] == "--export":
+        try:
+            export(sys.argv[2])
+        except (ImportError, OSError, ValueError):
+            print("export requires a selected table and a new output directory", file=sys.stderr)
+            raise SystemExit(2) from None
     else:
         raise SystemExit(main())

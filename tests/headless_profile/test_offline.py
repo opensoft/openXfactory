@@ -21,11 +21,13 @@ def sample(name):
 def test_scenario(case_id, tmp_path):
     # Only the interpreter and the selected table are installed.
     table = DATA / "tracking.json"
-    tmp_path = tmp_path / "tracker"
-    subprocess.run(
-        [sys.executable, DATA.parent / "evaluate.py", "--export", "tracking", tmp_path],
-        check=True, timeout=30,
-    )
+    command = [sys.executable, DATA.parent / "evaluate.py", "--export"]
+    for args in (["../tracking"], ["tracking", "../outside"]):
+        assert subprocess.run(command + args, cwd=tmp_path, timeout=30).returncode == 2
+    assert not list(tmp_path.iterdir())
+    subprocess.run(command + ["tracking"], cwd=tmp_path, check=True, timeout=30)
+    assert subprocess.run(command + ["tracking"], cwd=tmp_path, timeout=30).returncode == 2
+    tmp_path = tmp_path / "offline-tracker"
     assert sorted(p.relative_to(tmp_path).as_posix() for p in tmp_path.rglob("*") if p.is_file()) == [
         "data/tracking.json", "evaluate.py"
     ]

@@ -58,10 +58,12 @@ the submodule command above and start a new process.
 | `scripts/validate-council-convening.py` | xMind predicates and roster | Registry, evidence, protocol checks, admission and live head |
 
 Run scripts with Python 3. To install just one offline interpreter, choose
-`tracking` or `worker` and a new directory. For example, run
+`tracking` or `worker`. The command creates `offline-tracker` or
+`offline-worker` in the current directory and refuses an existing target.
+For example, run
 
 ```sh
-python3 -B scripts/headless_profile/evaluate.py --export tracking ./offline-tracker
+python3 -B scripts/headless_profile/evaluate.py --export tracking
 ```
 
 Copy the resulting `evaluate.py` and `data/tracking.json` together.

@@ -18,13 +18,13 @@ def main():
 
         result = consume(parse(args.scope.read_bytes()), parse(args.report.read_bytes()))
     except ImportError:
-        print(json.dumps(dict(status="blocked", reason="missing-input-or-dependency")))
+        print(json.dumps({"status": "blocked", "reason": "missing-input-or-dependency"}))
         return 2
     except Finding as exc:
         print(json.dumps(dict(status="fail", reason=str(exc))))
         return 1
     except OSError:
-        print(json.dumps(dict(status="blocked", reason="missing-evidence")))
+        print(json.dumps({"status": "blocked", "reason": "missing-evidence"}))
         return 2
     except (ValueError, RecursionError):
         print(json.dumps(dict(status="fail", reason="invalid-evidence")))

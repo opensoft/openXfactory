@@ -7,7 +7,7 @@ try:
 except ImportError:
     if __name__ != "__main__":
         raise
-    print(json.dumps(dict(status="blocked", reason="invalid-or-unavailable-lane")))
+    print(json.dumps({"status": "blocked", "reason": "invalid-or-unavailable-lane"}))
     raise SystemExit(2) from None
 
 if __name__ == "__main__":

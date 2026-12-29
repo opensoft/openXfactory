@@ -78,9 +78,10 @@ def check_component_substitution(bundle):
     path = next(iter(package.runtime_files()))
     component = bundle / path
     approved = package.digest(package.build(bundle))
-    with pytest.raises(ValueError, match="withdrawn"):
-        package.verify(bundle, approved, "1.0.0", {package.digest(component.read_bytes())})
     original = component.read_bytes()
+    withdrawn = {package.digest(original)}
+    with pytest.raises(ValueError, match="withdrawn"):
+        package.verify(bundle, approved, "1.0.0", withdrawn)
     component.write_bytes(original + b" ")
     with pytest.raises(ValueError, match="substitution"):
         package.verify(bundle, approved, "1.0.0", set())

@@ -85,11 +85,12 @@ def test_malformed_inputs():
 
 
 @pytest.mark.parametrize("fault", ["cycle", "overlap", "missing", "outcome", "operator"])
-def test_invalid_table(tmp_path, fault):
+def test_invalid_table(tmp_path, fault, monkeypatch):
     from scripts.headless_profile.evaluate import export
 
-    tmp_path = tmp_path / "worker"
-    export("worker", tmp_path)
+    monkeypatch.chdir(tmp_path)
+    export("worker")
+    tmp_path = tmp_path / "offline-worker"
     req = request(SOURCE, "worker", {})
     path = "data/worker.json"
     table = json.loads((SOURCE / path).read_bytes())

@@ -307,7 +307,8 @@ def test_loader_ignores_unchecked_bytecode_for_package_and_children(leaf):
         "import sys; sys.modules['openxmind.tracking'] = object(); "
         "from factory_components import load; load('openxmind')"
     ], cwd=scripts, text=True, capture_output=True, check=False)
-    assert foreign.returncode and "Foreign package" in foreign.stderr
+    assert foreign.returncode != 0
+    assert "Foreign package" in foreign.stderr
 
 
 @pytest.mark.parametrize(("command", "arguments"), [
