@@ -2,9 +2,9 @@ schema_version: 1
 kind: pinned_contract_manifest
 source_repository: opensoft/openXmind
 submodule_path: components/openXmind
-commit: 96e8277e5a8c247eda5fc72d6f66010eb59cef3d
+commit: 2d0a9cc4fb38802d6b399f5e7747518c4a1385a7
 revision_kind: commit
 digest_algorithm: sha256
 digest_definition: sorted-ls-tree-r-v1
 digests:
-  tree_sha256: b260ff16128cb8903d4ecc147050e1b22e863d1fddbbadb3cab90aa66fe9fc2a
+  tree_sha256: 86e336bd1fba4720f2add5b66acb0f8562747806e77cbece120c8c30f11345b8
