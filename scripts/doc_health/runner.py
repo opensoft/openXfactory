@@ -31,6 +31,7 @@ from . import corpus, fs_probe, promotion_fidelity, report
 from .factory_checkout_paths import checkout_name
 from .families import FAMILIES, FAMILY_NOTES
 from .preflight import run_preflight
+from .repo_renames import renames_for
 
 SYNC_SCRIPT = "scripts/sync-notebooklm-books.py"
 
@@ -725,6 +726,13 @@ def main(argv=None) -> int:
         previous_text = Path(args.previous_report).read_text(
             encoding="utf-8")
         previous_repo_slugs = report.parse_repo_identity(previous_text)
+        # A renamed repository is the same corpus under a new name, so its
+        # baseline rows are read under the name this run uses. Any other
+        # uncovered repository is still refused below.
+        renames = renames_for(current_repo_slugs, previous_repo_slugs or ())
+        if previous_repo_slugs is not None:
+            previous_repo_slugs = frozenset(
+                renames.get(repo, repo) for repo in previous_repo_slugs)
         if previous_repo_slugs is None:
             # BACKWARD COMPATIBILITY (issue #342 fix-shape item 3). Every
             # report written before this change — including every dated
@@ -790,9 +798,12 @@ def main(argv=None) -> int:
             # unaffected.
             unavailable_repos = set(
                 previous_repo_slugs - current_repo_slugs)
-        previous_keys, previous_contested = report.parse_previous(
-            previous_text)
+        previous_keys, previous_contested = (
+            {(family, renames.get(repo, repo), path)
+             for family, repo, path in keys}
+            for keys in report.parse_previous(previous_text))
     dispositions = set()
+    disposition_renames = renames_for(current_repo_slugs)
     dispo_path = (ctx.agg_root / "health" / "dispositions.yaml"
                   if ctx.agg_root else None)
     if dispo_path and dispo_path.is_file():
@@ -830,7 +841,9 @@ def main(argv=None) -> int:
                     hash(_key)
                 except TypeError:
                     continue
-                dispositions.add(_key)
+                family, repo, path = _key
+                dispositions.add(
+                    (family, disposition_renames.get(repo, repo), path))
     unavailable_families = set()
     # A family this run was CONFIGURED not to execute never gets a chance to
     # re-confirm or refute its prior findings, so its absence from

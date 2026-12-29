@@ -44,6 +44,7 @@ from . import (client_identity_composition, corpus, document_catalog,
                promotion_fidelity, proposal_origin, release_inventory,
                release_tag_publication)
 from .lines import split_keepends
+from .repo_renames import renames_for
 
 # The NEUTRAL containment helper at the top of `scripts/` — in neither package,
 # standard library only, and shared with `scripts/validate-pin-registrations.py`
@@ -470,6 +471,7 @@ def _grandfather_cites(ctx) -> dict[tuple[str, str], str]:
     except (OSError, yaml.YAMLError):                       # pragma: no cover
         return {}                # unreachable for the same reason
     cites: dict[tuple[str, str], str] = {}
+    renames = renames_for(getattr(ctx, "repo_paths", None) or ())
     for entry in entries:
         if not isinstance(entry, dict):
             continue
@@ -508,7 +510,7 @@ def _grandfather_cites(ctx) -> dict[tuple[str, str], str]:
         # (PR #945, Copilot's third thread).
         if not isinstance(repo, str) or not isinstance(doc_path, str):
             continue
-        key = (repo, doc_path)
+        key = (renames.get(repo, repo), doc_path)
         cite = entry.get("cite")
         # THE CITE MUST BE TEXT THAT SAYS SOMETHING, and this is the third
         # place the same rule is applied rather than a new one: `cite: '   '`
