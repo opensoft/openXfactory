@@ -23,6 +23,11 @@ def invoke(*args, payload=None):
 
 
 def test_worker_decisions_match_both_reference_readers():
+    from scripts.headless_profile.provider_double import Observer
+    from openxmuscle.provider_double import Observer as SelectedObserver
+
+    assert Observer.handle is SelectedObserver.handle
+    assert Path(evaluate.engine("worker").__file__) == MUSCLE / "src/openxmuscle/evaluate.py"
     for name in ("worker.json", "worker-vectors.json"):
         assert (MUSCLE / "src/openxmuscle/data" / name).read_bytes() == (
             REFERENCE / "data" / name

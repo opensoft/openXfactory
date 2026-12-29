@@ -225,3 +225,47 @@ def test_validator_failure_stops_the_sequence(tmp_path, capfd):
         check.validate_selected(tmp_path, "openXmesh")
     assert error.value.returncode == 7
     assert capfd.readouterr().out == ""
+
+def test_runtime_follows_the_committed_assembly_chain(stack):
+    from scripts.factory_components import code_root, ComponentError
+
+    commit(stack)
+    muscle = stack / "components/openXmuscle"
+    foundry = muscle / "components/openXfoundry"
+    code = foundry / "code"
+    assert code_root("openxfoundry", stack) == code
+    with pytest.raises(ComponentError, match="Unknown"):
+        code_root("../openxfoundry", stack)
+    (code / "source").write_text("staged drift")
+    git(code, "add", "source")
+    with pytest.raises(ComponentError, match="Uncommitted"):
+        code_root("openxfoundry", stack)
+    commit(code)
+    with pytest.raises(ComponentError, match="gitlink for code"):
+        code_root("openxfoundry", stack)
+    git(foundry, "add", "code")
+    commit(foundry)
+    with pytest.raises(ComponentError, match="gitlink for components/openXfoundry"):
+        code_root("openxfoundry", stack)
+    git(muscle, "add", "components/openXfoundry")
+    commit(muscle)
+    git(stack, "add", "components/openXmuscle")
+    with pytest.raises(ComponentError, match="gitlink for components/openXmuscle"):
+        code_root("openxfoundry", stack)
+
+
+def test_missing_checkout_never_falls_back_to_ambient_source(tmp_path):
+    import sys
+
+    scripts = tmp_path / "scripts"
+    scripts.mkdir()
+    helper = SCRIPT.with_name("factory_components.py")
+    (scripts / helper.name).write_bytes(helper.read_bytes())
+    (scripts / "openxmind.py").write_text("raise AssertionError('ambient module ran')")
+    result = subprocess.run(
+        [sys.executable, "-B", "-c", "from factory_components import load; load('openxmind')"],
+        cwd=scripts, text=True, capture_output=True, check=False,
+    )
+    assert result.returncode != 0
+    assert "git submodule update --init --recursive -- components" in result.stderr
+    assert "ambient module ran" not in result.stderr

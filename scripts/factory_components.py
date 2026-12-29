@@ -25,7 +25,7 @@ def git(root, *args):
     try:
         return subprocess.check_output(
             ["git", "--no-replace-objects", *args], cwd=root, env=env
-        ).strip()
+        )
     except (OSError, subprocess.CalledProcessError) as exc:
         raise ComponentError(f"Cannot verify component checkout at {root}") from exc
 
@@ -34,8 +34,8 @@ def selected(parent, mount):
     child = parent / mount
     if child.resolve() != child or not (child / ".git").exists():
         raise ComponentError(f"Initialize {mount}: git submodule update --init --recursive -- components")
-    entry = git(parent, "ls-tree", "HEAD", "--", mount)
-    expected = b"160000 commit " + git(child, "rev-parse", "HEAD") + b"\t" + mount.encode()
+    entry = git(parent, "ls-tree", "HEAD", "--", mount).rstrip(b"\n")
+    expected = b"160000 commit " + git(child, "rev-parse", "HEAD").strip() + b"\t" + mount.encode()
     if entry != expected:
         raise ComponentError(f"Checkout differs from gitlink for {mount}")
     return child

@@ -21,18 +21,24 @@ def git(root, *args):
     return subprocess.check_output(["git", "-C", str(root), *args], text=True).strip()
 
 
-def test_candidate_bytes():
+def test_candidate_bytes(tmp_path):
     record = RECORD.read_text()
     manifest = pins.manifest(ROOT)
     assert manifest == pins.manifest(ROOT)
     # The review qualifies the original 56 files only. Component-backed
     # candidates need their own approval and cannot inherit the pilot digest.
-    original = {
-        name: hashlib.sha256(subprocess.check_output(
-            ["git", "show", PILOT_MERGE + ":" + name], cwd=ROOT
-        )).hexdigest()
-        for name in manifest if name != pins.LOADER and not name.startswith("components/")
-    }
+    for name in manifest:
+        if name == pins.LOADER or name.startswith("components/"):
+            continue
+        path = tmp_path / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(subprocess.check_output(
+            ["git", "--no-replace-objects", "show", PILOT_MERGE + ":" + name], cwd=ROOT
+        ))
+    with pytest.raises(Finding, match="missing-or-linked-component"):
+        pins.manifest(tmp_path)
+    original = pins.manifest(tmp_path, approved_digest=pins.ORIGINAL_PILOT)
+    assert pins.hash_manifest(original) == pins.ORIGINAL_PILOT
     assert len(original) == 56
     assert pins.hash_manifest(original) in record
     assert pins.hash_manifest(manifest) != pins.hash_manifest(original)

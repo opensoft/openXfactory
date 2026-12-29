@@ -84,6 +84,16 @@ OpsxFactory
 [Factory component assemblies](specs/054-factory-component-assembly/spec.md)
 and [checkout, verification and rollback](specs/054-factory-component-assembly/quickstart.md).
 Only assembly roots are direct dependencies. xMuscle selects the Foundry.
+Before running the headless profile, OmniGate Rings, council checks or the
+full test suite, initialize the selected public code from the repository root.
+
+```sh
+git submodule update --init --recursive -- components
+python3 -B scripts/verify-factory-components.py
+```
+
+The [runtime guide](specs/054-factory-component-assembly/quickstart.md)
+also covers exporting a single offline decision interpreter.
 
 Core domain-neutral docs:
 
