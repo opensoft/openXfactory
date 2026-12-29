@@ -36,3 +36,5 @@ jobs:
           tests/doc-health/test_tag_hygiene_pinned_targets.py
       - name: Compare the selected Foundry with the offline reference
         run: python -B -m pytest -q tests/component_assembly/foundry_parity.py
+      - name: Compare xMuscle execution with the reference worker decisions
+        run: python -B -m pytest -q tests/component_assembly/muscle_parity.py
