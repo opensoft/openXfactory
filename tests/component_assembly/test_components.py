@@ -269,3 +269,62 @@ def test_missing_checkout_never_falls_back_to_ambient_source(tmp_path):
     assert result.returncode != 0
     assert "git submodule update --init --recursive -- components" in result.stderr
     assert "ambient module ran" not in result.stderr
+
+
+def test_loader_ignores_unchecked_bytecode_for_package_and_children(leaf):
+    import py_compile
+    import shutil
+    import sys
+
+    def source(repo, name):
+        module = repo / "src/openxmind"
+        module.mkdir(parents=True)
+        (repo / ".gitignore").write_text("__pycache__/\n")
+        for file, content in [
+            ("__init__.py", "from .tracking import value"),
+            ("tracking.py", "value = 42"),
+        ]:
+            path = module / file
+            path.write_text("raise AssertionError('stale bytecode')")
+            py_compile.compile(str(path), doraise=True,
+                               invalidation_mode=py_compile.PycInvalidationMode.UNCHECKED_HASH)
+            path.write_text(content + "\n")
+        git(repo, "add", "src", ".gitignore")
+
+    def assembly(repo, name):
+        mount(repo, "code", name + "-code", source)
+
+    mount(leaf, "components/openXmind", "openXmind", assembly)
+    commit(leaf)
+    scripts = leaf / "scripts"
+    scripts.mkdir()
+    shutil.copyfile(SCRIPT.with_name("factory_components.py"), scripts / "factory_components.py")
+    cmd = [sys.executable, "-B", "-c"]
+    subprocess.run(cmd + [
+        "from factory_components import load; assert load('openxmind').value == 42"
+    ], cwd=scripts, check=True)
+    foreign = subprocess.run(cmd + [
+        "import sys; sys.modules['openxmind.tracking'] = object(); "
+        "from factory_components import load; load('openxmind')"
+    ], cwd=scripts, text=True, capture_output=True, check=False)
+    assert foreign.returncode and "Foreign package" in foreign.stderr
+
+
+@pytest.mark.parametrize("command", ["validate-council-convening.py", "check-headless-architecture.py",
+                                     "validate-headless-profile.py", "validate-headless-evidence.py",
+                                     "validate-omnigate-rings.py"])
+def test_missing_runtime_is_a_dependency_failure(command):
+    import json
+    import sys
+
+    result = subprocess.run(
+        [sys.executable, "-B", SCRIPT.with_name(command)],
+        env={"PATH": ""}, text=True, capture_output=True, check=False,
+    )
+    assert result.returncode == 2
+    assert "Traceback" not in result.stderr
+    if "headless" in command:
+        assert json.loads(result.stdout)["status"] == "blocked"
+    else:
+        assert not result.stdout
+        assert "unavailable" in result.stderr or "Cannot verify" in result.stderr

@@ -2,6 +2,7 @@
 
 from hashlib import sha256
 import json
+import operator
 from pathlib import Path
 import subprocess
 import sys
@@ -59,7 +60,15 @@ def trace_for(fields):
     trace = []
     while node in TRACKING["nodes"]:
         row = TRACKING["nodes"][node]
-        held = evaluate.matches(row, fields)
+        # Reconstruct the trace independently. Different paths can yield
+        # exactly the same action and reason (lost key vs lost handle).
+        field, op, operand = row[:3]
+        if op == "fits":
+            elapsed, limit = operand
+            held = fields[field] + fields[elapsed] <= fields[limit]
+        else:
+            right = fields[operand[1:]] if str(operand).startswith("$") else operand
+            held = {"eq": operator.eq, "lt": operator.lt, "le": operator.le}[op](fields[field], right)
         trace.append(dict(node=node, field=row[0], held=held))
         node = row[3 if held else 4]
     return trace

@@ -16,8 +16,10 @@ def test_selected_foundry_matches_reference():
     assert compare.NODE == SOURCE / "read.mjs"
     assert loader.DATA == SOURCE / "data"
     reference = ROOT / "scripts/omnigate_rings/data"
-    for path in reference.rglob("*.json"):
-        assert path.read_bytes() == (loader.DATA / path.relative_to(reference)).read_bytes()
+    def fixtures(root):
+        return {p.relative_to(root): p.read_bytes() for p in root.rglob("*.json")}
+
+    assert fixtures(reference) == fixtures(loader.DATA)
     assert compare.evaluate() == {
         "families": 40, "variants": 90, "steps": 144, "readers": 2, "differences": 0,
     }

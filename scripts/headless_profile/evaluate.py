@@ -51,8 +51,10 @@ def main():
 
 
 def decode(raw):
-    # Both engines implement the same strict wire format.
-    return engine("worker").decode(raw)
+    # Route only by table. The selected reader strictly decodes the original
+    # bytes, including duplicate fields and numbers, before any evaluation.
+    table = json.loads(raw.decode("utf-8"))["table"]
+    return engine(table).decode(raw)
 
 
 def export(name, destination):
