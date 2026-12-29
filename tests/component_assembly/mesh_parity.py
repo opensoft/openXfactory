@@ -20,8 +20,7 @@ SAMPLE = dict(correlation="case", version="1.0.0", operation="evidence", effect=
 
 
 @pytest.fixture
-def mesh(monkeypatch):
-    monkeypatch.syspath_prepend(str(MESH.parent))
+def mesh():
     import openxmesh
 
     assert Path(openxmesh.__file__).resolve() == MESH / "__init__.py"
@@ -35,7 +34,13 @@ def client(mesh):
 
 def test_pilot_inputs_and_decision_delivery(mesh):
     source = document.DATA.parent
-    for name in ("bindings.py", "document.py", "data/declaration.schema.json",
+    assert bindings.translate is mesh.bindings.translate
+    assert bindings.check_bindings is mesh.bindings.check_bindings
+    assert bindings.discover is mesh.bindings.discover
+    assert document.load_pair is mesh.document.load_pair
+    assert disclosure.deliver is mesh.park
+    assert disclosure.project is mesh.disclosure.project
+    for name in ("data/declaration.schema.json",
                  "data/inventory.schema.json", "data/examples/read-only.json",
                  "data/examples/read-only-inventory.json", "data/examples/durable.json",
                  "data/examples/durable-inventory.json"):
@@ -43,9 +48,8 @@ def test_pilot_inputs_and_decision_delivery(mesh):
     packet = dict(situation="held", evidence="report", options={"one": "wait"},
                   recommendation="one", silence="blocked")
     assert mesh.park(packet) == disclosure.deliver(packet) == "parked"
-    for deliver in (mesh.park, disclosure.deliver):
-        with pytest.raises(ValueError):
-            deliver(packet | {"silence": "proceed"})
+    with pytest.raises(ValueError):
+        disclosure.deliver(packet | {"silence": "proceed"})
 
 
 @pytest.mark.parametrize("mode,count", [("read-only", 7), ("durable", 13)])
@@ -61,7 +65,9 @@ def test_declared_routes_and_outcomes(mesh, mode, count):
         permitted = frozenset(r["operation"] for r in caller["requests"])
         access = replace(client(mesh), identity=caller["identity"], principal=caller["principal"],
                          owner=caller["owner"], operations=permitted)
-        expected = bindings.discover(profile, dict.fromkeys(permitted, "r1"), permitted)
+        expected = dict(versions=profile["versions"], available=True,
+                        actions=dict.fromkeys(permitted, "r1"))
+        assert bindings.discover(profile, expected["actions"], permitted) == expected
         assert router.available(access) == expected
         for request in caller["requests"]:
             service = "reader" if request["effect"] == "read" else "writer"
@@ -74,7 +80,7 @@ def test_declared_routes_and_outcomes(mesh, mode, count):
                 receipt = router.send(json.dumps(message).encode(), access)
                 assert vars(receiver.call_args.args[0]) == message
                 assert receipt == dict(correlation=str(calls), operation=request["operation"],
-                                       result=bindings.translate(profile, outcome["code"]),
+                                       result=outcome["result"],
                                        replay=False, evidence={})
     assert calls == count * 9 == sum(r.call_count for r in receivers.values())
 

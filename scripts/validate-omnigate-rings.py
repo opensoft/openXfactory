@@ -5,8 +5,6 @@ import argparse
 import json
 import sys
 
-from omnigate_rings.compare import Difference, evaluate
-from omnigate_rings.loader import Invalid
 
 
 def main():
@@ -16,6 +14,12 @@ def main():
     select.add_argument("--case")
     parser.add_argument("--compare", action="store_true")
     args = parser.parse_args()
+    try:
+        from omnigate_rings.compare import Difference, evaluate
+        from omnigate_rings.loader import Invalid
+    except ImportError as exc:
+        print(str(exc), file=sys.stderr)
+        return 2
     try:
         print(json.dumps(evaluate(args.case, args.compare), sort_keys=True))
     except Difference as exc:
