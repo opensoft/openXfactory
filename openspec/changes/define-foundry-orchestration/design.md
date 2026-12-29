@@ -247,6 +247,10 @@ is approved for one piece of evidence and skips only the check for that evidence
 | A node's readiness for a ring | The Rings rules |
 | A changed launcher or runtime | The change's own canary check |
 
+An escape test cannot wait for proof of a skill, because that proof needs a node that has
+already passed. The owner's approval of the exact test programs takes its place, for that
+test only. The approval also names the openings that the tests make on purpose.
+
 It uses only inputs made for the test and no protected data. The permit, limits, spending
 cap and records apply as usual. Its output never counts as work.
 
@@ -289,13 +293,14 @@ A launch request carries references to an attempt and its permit. It carries no
 usable inputs, credentials or instructions. omniManager redeems the permit
 to receive the work.
 
-1. omniGate creates the attempt and reservation together. It then asks the owning
-   factory to sign the worker out to that node, and issues the **permit** once the
-   factory agrees. A refusal closes the attempt and frees the capacity. The
-   short-lived, single-use permit binds the job and attempt to the worker, its version
-   and check-out, node, lease and binding revision, approved execution record, key
-   grant, remaining spending allowance, deadlines and expiry. It carries the digest of the **approved work order**, which lists
-   every allowed action and network address, and the current recovery number.
+1. omniGate creates the attempt and reservation together. It then asks the owning factory
+   to sign the worker out to that node, and issues the **permit** once the factory agrees.
+   A refusal closes the attempt and frees the capacity. Without an answer it repeats the
+   request. The short-lived, single-use permit binds the job and attempt to the worker, its
+   version and check-out, node, lease and binding revision, approved execution record, key
+   grant, remaining spending allowance, deadlines and expiry. It carries the digest of the
+   **approved work order**, which lists every allowed action and network address, and the
+   current recovery number.
 2. The launcher delivers the launch request to that node.
 3. omniManager checks the local worker mapping, lease, owner limits and
    journal. It journals its intent, then asks the Enrollment Broker for a
@@ -317,11 +322,11 @@ to receive the work.
    worker reference scoped to this attempt. The host retains the full
    mapping. The action gate enforces the intersection of job, profile,
    class and owner limits.
-6. On a host outside the governed estate, omniManager reports directly to
-   omniGate. On a governed host, the result passes clearing's hosted check first.
-   Verify the original execution record against the returned evidence and
-   recheck current authority. Preserve a late or refused outcome in the
-   restricted audit history.
+6. On a host outside the governed estate, omniManager reports directly to omniGate. On a
+   governed host, the result passes clearing's hosted check first. Verify the original
+   execution record against the returned evidence and recheck current authority. Preserve a
+   late or refused outcome in the restricted audit history. When the attempt closes,
+   omniGate reports the end to the factory, which checks the worker in.
 
 If the answer to a redemption is lost, the same host may ask again with the same
 one-time value. It gets the same answer until it reports a start or the permit
@@ -497,9 +502,9 @@ a hold, and neither does one that requested the job or worked on it. For the fir
 workstation, the owner alone settles outcomes. Name a deputy before the first governed
 lane opens.
 
-**When a host loses contact,** work may continue only until its offline limit. The
-permit fixes the limit when it is redeemed. The run deadline or the lease expiry can
-end the work sooner.
+**When a host loses contact,** work may continue only until its offline limit. The permit
+fixes the limit when it is redeemed. The run deadline, the lease expiry or the end of the
+signed worker copy can end the work sooner.
 
 | Work | Offline limit |
 | --- | --- |
@@ -554,6 +559,10 @@ or uses level 3.
 Outside code in a container shares the machine's kernel. The level 1 tests therefore treat
 the code inside as hostile, and it never gets client data or the open internet.
 
+**The agent needs the same care as the data.** An agent reads what its job reads, but it
+runs outside the sandbox that carries out its actions. With client or other protected data
+it gets a virtual machine of its own. For any other job a tested container is enough.
+
 1. **Apply the rules.** omniGate compares the rules with the facts of the job: its
    rights, whose code it runs, its data, its network access and its keys.
 2. **Ask the Foremen when no rule fits.** The job waits if no rule fits or a fact is
@@ -565,15 +574,20 @@ the code inside as hostile, and it never gets client data or the open internet.
    runtime or launcher can never lower it. A Foremen decision covers that one job and
    grants no rights. A changed job needs a new decision.
 4. **Pick a node that supports it.** omniGate chooses only an omniNode with current
-   evidence for that level or a higher one. If none is free the job waits. It never
-   moves down a level.
+   evidence for that level or a higher one. The job then runs at a level that the node has
+   passed. Level 2 never takes outside code that is not on the approved list, so such a job
+   moves from level 1 straight to level 3. If no node is free the job waits. It never moves
+   down a level.
 
 When the same kind of job keeps reaching the Foremen, they can propose a new rule for
 the owner to approve.
 
 **How a node earns a level.** It passes the escape tests for that level. The owner approves
-the tests. A passed result counts for 30 days if nothing on the node changes. How the
-tests run, and what WSL does not separate, is in [openXfoundry's draft](https://github.com/opensoft/openXfoundry-spec/pull/2).
+the tests. A passed result counts for 30 days if nothing on the node changes, and only for
+the setup that was tested. A job that needs a network waits until that setup has passed
+too. At level 1 a waiting security update can end the result sooner. How the tests run, and
+what WSL does not separate, is in [openXfoundry's
+draft](https://github.com/opensoft/openXfoundry-spec/pull/2).
 
 A level 2 account can still read the files that Windows shares with every account. That is
 the narrow exception. It is one reason why level 2 never gets client data, or outside code
@@ -586,8 +600,8 @@ as Intune. **Node maintenance** covers what that service cannot do, such as
 diagnosing a broken container engine or an installation that keeps failing. An
 agent may do this work with administrator rights under these rules.
 
-1. **Diagnose first.** A read-only job inspects the node and returns a proposed
-   repair, with its commands or allowed actions, expected result and recovery
+1. **Diagnose first.** The node is emptied. A read-only job then inspects it and returns
+   a proposed repair, with its commands or allowed actions, expected result and recovery
    plan.
 2. **Review and approve that repair.** The Foremen review the proposal first. The
    named owner of that group of nodes then approves its digest for one node and one
@@ -597,8 +611,9 @@ agent may do this work with administrator rights under these rules.
    Foremen, the job that wrote the proposal and its agent cannot approve it. For a device that an operations factory administers, that
    factory's named owner approves, within the same limit. Work outside the approved
    actions needs a new approval.
-Before and after the repair, the node is emptied, recorded and checked. Those steps are in
-[openXfoundry's draft](https://github.com/opensoft/openXfoundry-spec/pull/2).
+
+The node is emptied before the diagnosis, recorded during the repair and checked afterward.
+Those steps are in [openXfoundry's draft](https://github.com/opensoft/openXfoundry-spec/pull/2).
 
 Diagnosis and repair work on the node itself, so they have no isolation level. The
 emptied node, approved actions, short window, off-node records and independent check
@@ -653,6 +668,7 @@ This draft changes none of these. Each belongs to its own owner and record.
 | Held work ties up capacity | Show its age and owner to operators. Safe recovery takes longer than a blind retry. |
 | An agent escapes a privileged sandbox | Match the isolation to the risk, keep host credentials out and test each node's boundary. WSL is weaker than a virtual machine, so it gets only test data and the organization's own code or approved packages. Virtual machines cost more memory and start time. |
 | Outside code in a container attacks the kernel it shares with the machine | Test level 1 against hostile code and keep client data, administrator rights and the open internet out of it. The owner accepted the remaining risk. |
+| The agent of a client-data job handles that data outside the sandbox | Give the agent its own virtual machine. Each such job then needs two, which costs more memory and start time. |
 | An approved package turns out to be harmful | The list fixes its version and digest. The job has only test data and approved addresses. Taking the package off the list stops new jobs from using it at level 2. |
 | The rules miss a new kind of risk | The job waits for the Foremen, and the highest level wins. This costs time and model calls. |
 | No node supports the level a job needs | The job waits and shows why. It never runs at a lower level. |
@@ -660,6 +676,7 @@ This draft changes none of these. Each belongs to its own owner and record.
 | The Formen let uncertain work run again | All three layers must agree, another attempt needs a fresh approval, and no attempt changes an outside service. |
 | A lookup during a job exposes a record | Approve the scope first, check every request at the gate and the gateway, and record each one. The route stays closed until it has been tested. |
 | A repair agent damages or compromises a node | Empty the node first, verify it independently and rebuild on doubt. The node is out of service meanwhile. |
+| A diagnosis reads the data of other jobs | Empty the node first. A node with a held job waits until someone settles that job. |
 | Repairs make nodes drift apart | Turn repeated repairs into managed packages. |
 
 ## Migration Plan
@@ -668,7 +685,7 @@ This draft changes none of these. Each belongs to its own owner and record.
 | --- | --- | --- |
 | 1. Specify | openXfactory writes candidate contracts for callers, launchers, permits and work orders with an offline conformance suite. openXfoundry writes the runtime contract and the tests for its own rules. Each contract stays a candidate until two real implementations use it. | Two fake launchers and two fake runtimes pass in every combination. No production access. |
 | 2. Prepare | Hermes makes its claim and approval changes. openBot runs one real agent through the gate and key broker. The factory's private ring, membership, consent and device plan work for one node. xFactory-Installer delivers the signed installer. codeXfactory runs its worker record service. omniManager can run test attempts for level 1 isolation and the ring. Owners settle what stage 3 needs. | Hermes passes its fault tests. The agent fixes one test bug. The installer's signature is verified on the node. Each dependency for stage 3 is accepted. |
-| 3. First workstation | omniGate and omniManager run on hosts the organization owns, outside the governed estate, using host pull. Pass the level 1 isolation tests and the ring test first. Run a fixed command next, then the qualifying tests, then one direct Claude Code command. | An approved job goes from request to recorded result. A withdrawn, reused or expired permit starts nothing. |
+| 3. First workstation | omniGate and omniManager run on hosts the organization owns, outside the governed estate, using host pull. Pass the level 1 isolation tests first. Qualify one fixed command, then pass the ring test with it. Run that command as a job next. Then run the agent's qualifying tests and one direct Claude Code command. | An approved job goes from request to recorded result. A withdrawn, reused or expired permit starts nothing. |
 | 4. Second runtime | Add Omnigent. Qualify each profile revision for the direct command and Omnigent, then a second model. | Observe Atlas against the same behavioral cases on each candidate. Switch and roll back runtimes without changing enrollment or launcher. |
 | 5. Observe a governed lane | xFactory runs omniGate read-only beside one existing lane. | At least 14 days and 20 jobs with no unexplained difference in placement or state. |
 | 6. Front that lane | omniGate starts the lane through the clearing launcher. omniManager redeems permits. Choose a lane that runs a fixed command. A deputy is named. | At least 20 jobs under permits. Callers use only the omniGate API. No unauthorized start or input release. |
@@ -765,13 +782,17 @@ placement, openBot, costs, sandboxes, recovery and replacement are in
 | Outside code without administrator rights | Level 1 with test data and approved addresses. Level 3 once client data or the open internet is added. |
 | An administrator job uses approved packages | Level 2. A package that is not on the list, or has another version or digest, raises the job to level 3. |
 | An escape test passed more than 30 days ago | No new job at that level until the tests pass again |
+| A node with no evidence takes its first escape test | Allowed with the approved programs and openings, and refused with any others. The node gets no ordinary job before it passes. |
+| A level 1 job needs a network and the node was tested without one | The job waits |
+| A node has evidence only for a higher level | The job runs at that level, never in an untested container. Outside code that is not on the approved list never runs at level 2. |
+| An agent works with protected data | The agent and its actions get separate virtual machines |
 | A rule fits the job | The permit carries that level. A node without current evidence for it gets nothing, and the job waits. |
 | No rule fits, or a fact is missing | The job waits. Three Foremen answers produce the highest level. With one missing or unsure, nothing starts until the owner decides. |
 | An agent, runtime or launcher asks for a lower isolation level | Refused, with a record |
 | An agent looks up a record outside the scope, past the limit or after consent is withdrawn | No record is returned. The refusal is recorded without its content. |
 | A profile needs lookups before that route has been tested | Refused before placement |
 | Privileged agent tries to reach the host | Blocked and recorded. Host files, settings and accounts are unchanged. |
-| Maintenance requested on a busy or personal node | Zero administrator grants |
+| Maintenance requested on a busy or personal node | No diagnosis or repair starts. Zero administrator grants. |
 | Repair differs from its approved digest | Refused before any administrator grant |
 | Repair was not reviewed by the Foremen, they are not in service, or its window is longer than two hours | Refused before any administrator grant |
 | Caller without access asks about a job | A refusal that does not reveal whether the job exists |
@@ -830,5 +851,14 @@ The owner settled where these rules live on the same day.
 | Which rules move to openXfoundry's own specification? | Eight that only the Foundry itself carries out, including the whole rule on the agent runtime and openBot. Six more are split. For those, who decides and the safety limits stay here. |
 | When do they move? | Before either draft is ratified |
 
-No question about these rules is open. The escape tests still have to be written and
-approved before the first workstation runs a job.
+The owner settled these after both drafts were reviewed together.
+
+| Question | Answer |
+| --- | --- |
+| How can a new node take its first escape test? | The owner approves the exact test programs. For that test only, this takes the place of proof that the worker has the skill. |
+| Where does the agent of a client-data job run? | In a virtual machine of its own |
+| Is a node emptied before its diagnosis? | Yes, as before a repair |
+
+No question about these rules is open. The level 1 escape tests are written and approved in
+openXfoundry's draft. Their programs must still be built and passed before the first
+workstation runs a job. The tests for levels 2 and 3 still have to be written.

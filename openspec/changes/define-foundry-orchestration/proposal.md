@@ -69,8 +69,8 @@ other, so one replaceable slot for both would not make either replaceable.
 - [Match the isolation to the risk](design.md#match-the-isolation-to-the-risk) of each
   job: a container, WSL under its own account or a virtual machine. Fixed rules in
   omniGate choose the level. A job with client data or the open internet always gets a
-  virtual machine. The xFactory Foremen decide when no rule fits. The job runs only on a
-  node that supports its level.
+  virtual machine. With client data its agent gets one too. The xFactory Foremen decide
+  when no rule fits. The job runs only on a node that supports its level.
 - Add a **privileged sandbox** where an agent can have administrator rights without
   having them on the machine. Several jobs can build, verify, reuse and destroy it.
 - Let an agent [look up protected records](design.md#look-up-protected-records-during-a-job)

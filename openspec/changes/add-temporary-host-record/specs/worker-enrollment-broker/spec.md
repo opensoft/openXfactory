@@ -4,12 +4,12 @@
 A worker whose app version is below the floor, or whose lease has been refused, expired, or revoked, MUST stop its runner services and MUST NOT execute lane work until it is updated and holds a valid lease again. The worker SHALL report the reason in its heartbeat — `update_required` for the version floor, the refusing lease state otherwise — so the condition is legible off-machine rather than inferred from silence. The platform SHALL NOT rely on any update machinery reaching an unmanaged workstation; denial of work is the enforcement.
 
 The only exception to needing a lease is a current temporary host record, as the
-`foundry-orchestration` requirement "Temporary host record for first tests" defines.
-A host that holds one MAY run a test job under an omniGate permit without a lease, for the
-one factory worker that the record names.
-The record is not a lease and does not make the host an enrolled worker. The broker
-SHALL NOT accept it for enrollment, renewal, a registration token or a remove token.
-It SHALL NOT permit lane work or restore a refused, expired or revoked lease.
+`foundry-orchestration` requirement "Temporary host record for first tests" defines. A host
+that holds one MAY run the test attempts and test repository work that the record allows,
+under an omniGate permit and without a lease, for the one factory worker that the record
+names. The record is not a lease and does not make the host an enrolled worker. The broker
+SHALL NOT accept it for enrollment, renewal, a registration token or a remove token. It
+SHALL NOT permit lane work or restore a refused, expired or revoked lease.
 
 **Modified over `add-worker-enrollment-broker`'s addition by add-temporary-host-record (2026-12-28):** — that ratified change adds this requirement and has not been archived. This block keeps all of its text and adds the temporary host record as the only exception to needing a lease.
 
@@ -32,4 +32,4 @@ It SHALL NOT permit lane work or restore a refused, expired or revoked lease.
 
 #### Scenario: A host with a temporary record is asked to do lane work
 - **WHEN** a host that holds only a temporary host record is offered work from an execution lane
-- **THEN** the work does not start, because the record covers only test jobs under an omniGate permit
+- **THEN** the work does not start, because the record covers only test attempts and test repository work under an omniGate permit

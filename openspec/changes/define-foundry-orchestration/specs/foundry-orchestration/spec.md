@@ -133,6 +133,12 @@ other check, limit, permit and record SHALL apply. A test attempt SHALL use only
 made for the test and no protected data. Its output SHALL serve only as evidence. It SHALL
 NOT count as the result of a job and SHALL NOT qualify anything by itself.
 
+An escape test checks a node and not the skill of a worker. For that attempt only, the
+Foundry owner's approval of the exact test programs SHALL take the place of the skill
+qualification and the worker approval. The approval SHALL name the digest of the programs
+and every opening that they make on purpose. Only those openings MAY go beyond the limits
+of the level under test.
+
 #### Scenario: A new configuration is tested
 
 - **WHEN** an approved test attempt runs a configuration that has no behavioral evidence yet
@@ -142,6 +148,16 @@ NOT count as the result of a job and SHALL NOT qualify anything by itself.
 
 - **WHEN** a test attempt names a real repository, client data or a use for its output other than evidence
 - **THEN** omniGate refuses it before reserving capacity
+
+#### Scenario: A new node takes its first escape test
+
+- **WHEN** a node that has passed no level runs the approved test programs as a test attempt
+- **THEN** it needs no skill qualification or isolation evidence, every other check applies and the node gets no ordinary job until omniGate accepts the result
+
+#### Scenario: The test programs differ from the approval
+
+- **WHEN** the digest of the test programs differs from the approved one, or a test needs an opening that the approval does not name
+- **THEN** omniGate refuses the attempt and nothing starts
 
 ### Requirement: Host-redeemed start permit
 
@@ -213,12 +229,12 @@ input arrived, and only host evidence or a recorded decision SHALL close the att
 
 ### Requirement: Time limit for a host that loses contact
 
-omniGate SHALL fix an offline limit in each permit. The limit SHALL be at most 60
-minutes for standard work and 15 minutes for a privileged sandbox. Node maintenance
-SHALL stop when contact is lost. Work SHALL stop at the earliest of the offline limit,
-the run deadline and the lease expiry. The host SHALL measure these limits with a
-clock that keeps counting during sleep and SHALL check them on waking before any
-new action.
+omniGate SHALL fix an offline limit in each permit. The limit SHALL be at most 60 minutes
+for standard work and 15 minutes for a privileged sandbox. Node maintenance SHALL stop when
+contact is lost. Work SHALL stop at the earliest of the offline limit, the run deadline,
+the lease expiry and the end of the signed copy of the worker record. The host SHALL
+measure these limits with a clock that keeps counting during sleep and SHALL check them on
+waking before any new action.
 
 #### Scenario: A laptop sleeps past its limit
 
@@ -400,9 +416,10 @@ allow input during a job.
 
 ### Requirement: Isolation matches the risk of the job
 
-Each job except node maintenance SHALL have one isolation level, fixed before placement
-and bound to the permit. Level 1 is a container. Level 2 is WSL under its own Windows
-account. Level 3 is a disposable virtual machine.
+Each job except node maintenance SHALL have one isolation level, fixed before placement and
+bound to the permit. It is the lowest level at which the job may run. Level 1 is a
+container. Level 2 is WSL under its own Windows account. Level 3 is a disposable virtual
+machine.
 
 omniGate SHALL set the level with fixed rules that the Foundry owner has approved. When
 no rule fits or a fact is missing, the job SHALL wait. The Domain, Tenant and Subject
@@ -414,7 +431,9 @@ A job SHALL use level 1 only when it has no administrator rights, no client or o
 protected data and no open internet. It MAY run outside code there. A job with
 administrator rights SHALL use level 2 only with test data, approved addresses and the
 organization's own code or approved packages. A job with protected data or the open
-internet SHALL use level 3. So SHALL every other job with administrator rights.
+internet SHALL use level 3. So SHALL every other job with administrator rights. When a job
+has protected data, its agent SHALL run in a disposable virtual machine of its own, apart
+from the one that runs its actions.
 
 An **approved package** is outside code on a list that names its exact version and
 digest. Everything it installs SHALL be on the list too. The xFactory Foremen SHALL
@@ -426,10 +445,14 @@ MAY raise a level. An agent, a runtime and a launcher SHALL NOT lower it. The Fo
 MAY propose a new rule, which SHALL take effect only after the Foundry owner approves
 it.
 
-omniGate SHALL place a job only on an omniNode with current evidence for the job's level
-or a higher one. When no such node is available the job SHALL wait and SHALL NOT run at
-a lower level. The evidence SHALL come from escape tests. The Foundry owner SHALL
-approve the tests. A passed result SHALL count for at most 30 days.
+omniGate SHALL place a job only on an omniNode with current evidence for the job's level or
+a higher one. The job SHALL run at a level that the node has evidence for, and the permit
+SHALL bind that level too. Level 2 SHALL NOT take outside code that is not an approved
+package, even from a level 1 job. When no such node is available the job SHALL wait and
+SHALL NOT run at a lower level. The evidence SHALL come from escape tests. The Foundry
+owner SHALL approve the tests. A passed result SHALL count only for the setup that was
+tested, which includes whether the sandbox could use a network. It SHALL count for at most
+30 days.
 
 #### Scenario: A rule sets the level
 
@@ -465,6 +488,21 @@ approve the tests. A passed result SHALL count for at most 30 days.
 
 - **WHEN** nothing on a node has changed and its last passed escape test for a level is more than 30 days old
 - **THEN** the node receives no new job at that level until the tests pass again
+
+#### Scenario: A job needs more than was tested
+
+- **WHEN** a level 1 job needs an approved address and the tests on every free node covered only sandboxes without a network
+- **THEN** the job waits and no input is released
+
+#### Scenario: A job runs on a stronger level
+
+- **WHEN** a level 1 job runs outside code that is not an approved package and the free nodes have evidence only for level 2 or level 3
+- **THEN** it runs at level 3 on a node with that evidence, never in a container there and never at level 2
+
+#### Scenario: An agent works with protected data
+
+- **WHEN** a job with protected data uses an agent
+- **THEN** the agent and its actions run in two separate disposable virtual machines, and a node that cannot provide both does not receive the job
 
 ### Requirement: Privileged work stays in a disposable sandbox
 
@@ -503,9 +541,9 @@ identity, security tools or device management. A governed host SHALL also requir
 registered clearing operation for the maintenance.
 
 Diagnosis and repair SHALL run on the node itself and SHALL have no isolation level. The
-diagnosis SHALL hold no administrator rights. The emptied node, approved actions, time
-window, off-node records and independent check SHALL take the place of a sandbox for the
-repair.
+node SHALL be emptied before either one starts. The diagnosis SHALL hold no administrator
+rights. The emptied node, approved actions, time window, off-node records and independent
+check SHALL take the place of a sandbox for the repair.
 
 #### Scenario: The repair changes after approval
 
@@ -520,7 +558,7 @@ repair.
 #### Scenario: The node is not eligible
 
 - **WHEN** maintenance targets a node with an open attempt or a personal or community device
-- **THEN** no administrator rights are granted
+- **THEN** neither a diagnosis nor a repair starts and no administrator rights are granted
 
 ### Requirement: Independent admission and clearing
 
@@ -546,11 +584,11 @@ service. It SHALL return its proposed change for a later approved step.
 
 ### Requirement: One open attempt per job
 
-omniGate SHALL hold the approval service's single claim on a job. A job SHALL have at
-most one open attempt, whatever launcher or runtime created it. An attempt SHALL stay
-open until host evidence, a refused check-out, an expired permit that proves no input
-arrived or a recorded decision closes it. A further attempt SHALL require proof that the
-earlier one never received its inputs or a fresh approval.
+omniGate SHALL hold the approval service's single claim on a job. A job SHALL have at most
+one open attempt, whatever launcher or runtime created it. An attempt SHALL stay open until
+host evidence, a refused check-out, a cancellation before any permit was issued, an expired
+permit that proves no input arrived or a recorded decision closes it. A further attempt
+SHALL require proof that the earlier one never received its inputs or a fresh approval.
 
 An attempt is **held** when its outcome is uncertain. When a person approved the job,
 only that person, or a deputy that person has named, SHALL decide whether it may close

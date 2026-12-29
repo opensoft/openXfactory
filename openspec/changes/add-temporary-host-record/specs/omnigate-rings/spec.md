@@ -13,15 +13,16 @@ MUST isolate inputs, credentials, workspace, caches and outputs across rings.
 Results require current authority, matching origin and independent verification
 by the responsible domain before acceptance.
 
-The only exception to needing a current lease is a current temporary host record, as
-the `foundry-orchestration` requirement "Temporary host record for first tests"
-defines. For a test job under an omniGate permit, omniGate MAY accept that record in
-place of the lease. The record SHALL name exactly one ring, the private ring of the
-factory instance that runs the test, and one worker. It SHALL satisfy the lease check,
-including the lease's link between that worker and the host, and nothing else.
-Membership, device selection, owner limits, workload, isolation, data release and every
-other check in this requirement SHALL still pass. The record SHALL NOT serve another
-ring, a community ring or volunteer hardware. It SHALL NOT give ring rights to any lease.
+The only exception to needing a current lease is a current temporary host record, as the
+`foundry-orchestration` requirement "Temporary host record for first tests" defines. For
+the test attempts and test repository work that the record allows, under an omniGate
+permit, omniGate MAY accept it in place of the lease. The record SHALL name exactly one
+ring, the private ring of the factory instance that runs the test, and one worker. It SHALL
+satisfy the lease check, including the lease's link between that worker and the host, and
+nothing else. Membership, device selection, owner limits, workload, isolation, data release
+and every other check in this requirement SHALL still pass. The record SHALL NOT serve
+another ring, a community ring or volunteer hardware. It SHALL NOT give ring rights to any
+lease.
 
 **Modified over `add-omnigate-rings`'s addition by add-temporary-host-record (2026-12-28):** — that ratified change adds this requirement and has not been archived. This block keeps all of its text and adds the temporary host record as the only exception to the current lease.
 
@@ -42,7 +43,7 @@ ring, a community ring or volunteer hardware. It SHALL NOT give ring rights to a
 
 #### Scenario: A first test host serves its private ring
 
-- **WHEN** a host has no lease, holds a current temporary host record that names its factory instance's private ring, and passes every other check for a test job
+- **WHEN** a host has no lease, holds a current temporary host record that names its factory instance's private ring, and passes every other check for work that the record allows
 - **THEN** omniGate may place that job there and the attempt names that ring
 
 #### Scenario: Another check fails

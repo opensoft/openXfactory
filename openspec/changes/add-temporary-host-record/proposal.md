@@ -36,7 +36,7 @@ the only exception to needing a lease, in the enrollment rule and in the Rings r
 | --- | --- | --- |
 | Who grants it | The Enrollment Broker | The Foundry owner, by hand |
 | Which hosts | Any host that passes enrollment | One named host per record, for its first tests |
-| What it allows | Lane work within its trust tier | Test jobs from omniGate on one test repository, with no protected data |
+| What it allows | Lane work within its trust tier | Test attempts and work on one test repository, from omniGate, with no protected data |
 | How long it lasts | Renewed on a schedule | At most 30 days, with no renewal |
 | How it stops early | The next renewal is refused | The Foundry owner withdraws it |
 | Which worker | The one it names | The one factory worker it names |

@@ -84,9 +84,9 @@ configuration needs observed behavior and independent domain acceptance. See the
 [review and delivery tasks](tasks.md).
 
 The requirements moved here from the Foundry draft without a change to their words.
-Six have since changed to match the owner's answers of December 28, 2026, and the
-rule on guilds and crews is new.
-Several describe a check that omniGate performs. The
+Several have since changed to match the owner's answers of December 28, 2026.
+Sentences that repeated the Memory Gateway rules were removed, and the rule on
+guilds and crews is new. Several describe a check that omniGate performs. The
 [design](design.md#4-what-omnigate-checks) lists those checks in one place.
 
 Neither draft is complete alone. The [dependency table](design.md#dependencies-on-other-decisions)

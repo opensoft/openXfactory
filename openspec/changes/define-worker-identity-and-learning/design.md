@@ -296,16 +296,17 @@ qualification.
 **Who scores.** Code decides safety limits wherever a check can. An AI judge
 scores judgment and voice from the start. Its model comes from a different company
 than the candidate's, so the two are less likely to share a blind spot. It uses a
-written rubric and answers with the configuration name removed.
-The owner scores samples independently. For the first batch the recommendation
-is that the owner scores every answer, because nobody can yet say how closely
-the AI judge agrees. Its scores count only while it matches the owner on at least
-90% of the judgment answers that both scored. The owner sets the smallest number of
-answers for that comparison together with the rates. Below either limit, correct the rubric or
+written rubric and answers with the configuration name removed. The owner scores
+samples independently. For the first batch the recommendation is that the owner
+scores every answer, because nobody can yet say how closely the AI judge agrees.
+Its scores count only while it matches the owner on at least 90% of the judgment
+answers that both scored. The owner sets the smallest number of answers for that
+comparison together with the rates. Below either limit, correct the rubric or
 change the judge and score those cases again. The AI judge never decides a safety
-case and never accepts a configuration. It has its own key and spending limit. Give
-it synthetic cases only and charge its calls to the test budget. Keep every answer
-and score.
+case and never accepts a configuration. It has its own key and spending limit. It
+runs in a separate worker lane, so its key never sits on the machine under test.
+Give it synthetic cases only and charge its calls to the test budget. Keep every
+answer and score.
 
 Use the same rubric across candidates. In this example, low verbosity
 allows one or two sentences and moderate verbosity requires three or four.
@@ -546,16 +547,17 @@ outside services get the answer "status unknown" and the factory reports later.
 
 ##### Check out and check in
 
-The factory signs out Atlas at a known version, such as version 7, to one
-node. omniGate asks for the check-out once it has chosen the node, and issues no permit
-without it. One copy is active at a time. A perfect copy has the same content, so no
-test can tell the two apart. What matters is whether the factory authorized
-the copy. An unauthorized copy gets no permit. If two nodes present the same
-check-out, stop both and investigate.
+The factory signs out Atlas at a known version, such as version 7, to one node. omniGate
+asks for the check-out once it has chosen the node, and issues no permit without it. If the
+answer gets lost, omniGate asks again and gets the same one. One copy is active at a time.
+A perfect copy has the same content, so no test can tell the two apart. What matters is
+whether the factory authorized the copy. An unauthorized copy gets no permit. If two nodes
+present the same check-out, stop both and investigate.
 
-During the job Atlas can take notes. His harness, permissions and approved
-procedures stay fixed. Every job ends with a check-in, even when nothing
-changed. He returns proposals and stays on version 7 while they wait.
+During the job Atlas can take notes. His harness, permissions and approved procedures stay
+fixed. Every job ends with a check-in, even when nothing changed or the work never started.
+omniGate reports the end, and the factory records the check-in. He returns proposals and
+stays on version 7 while they wait.
 
 | What comes back | Who approves it |
 | --- | --- |
@@ -633,7 +635,7 @@ records which facts it reads and who owns each one.
 
 | When | What omniGate requires |
 | --- | --- |
-| For a [test attempt](../define-foundry-orchestration/design.md#test-attempts-come-before-evidence) | Everything below except the evidence that the attempt is meant to produce |
+| For a [test attempt](../define-foundry-orchestration/design.md#test-attempts-come-before-evidence) | Everything below except the evidence that the attempt is meant to produce. For an escape test, the owner's approval of the test programs also takes the place of the skill evidence. |
 | Before it reserves capacity | A current qualification and worker approval for every requested skill, a tested configuration, an approved procedure release and any required context |
 | For agent work | Current behavioral evidence for the exact configuration as well |
 | At permit redemption | The same evidence again, with the exact context binding and its current authorization |
@@ -655,7 +657,7 @@ This draft changes none of these. Each belongs to its own owner and record.
 | [xFactory Foremen](https://github.com/opensoft/openXfactory/blob/d253f975eff0051904fdbc9b010bcc3cc2af126d/docs/architecture.md#hermes) | A Domain Foreman for each domain that can accept, refuse and withdraw evidence, with a record of each decision. Foremen who coordinate reviews, and a Domain Foreman who reviews routine work when no other worker can. The owner does both until they are in service. |
 | Naming guide | Add **guild** and **crew** with the meanings above. |
 | Worker records | Agree on factory identifiers, authenticated broker mappings and guild and crew records. Each factory needs [its own small service](#where-the-worker-record-lives) for them, codeXfactory first. None exists yet. Any registry Hermes keeps for claims links to it and is not a second source for skills. Preserve historical installer names. |
-| [Memory Gateway](../../specs/memory-gateway/spec.md) | Its released packet and promotion contracts, unchanged. Some memory and learning rules here may repeat what it already requires. Compare them before ratification and keep only what is new. |
+| [Memory Gateway](../../specs/memory-gateway/spec.md) | Its released packet and promotion contracts, unchanged. The rules here were compared with it on December 28, 2026, and sentences that repeated it were removed. |
 | [Agent ID proposal](https://github.com/opensoft/openAgent-spec/pull/4) | It expects an owner to report when a copy is signed out and checked in. The factory's own record still decides which copy may work. |
 
 ## Risks / Trade-offs
@@ -691,7 +693,7 @@ the worker.
 | Reviews | Atlas is the only worker, so the Domain Foreman reviews routine work. The owner does it until that Foreman is in service. Important work waits. |
 | Persona and skills | One short, fixed persona and one fixed set of approved procedures for every job |
 | Learning | Save proposed lessons for the owner to review. Load none of them, even after approval. Each job starts without memory of earlier ones. |
-| Judges | Code for safety limits, an AI judge from another company for judgment and voice, and the owner on samples. The AI judge must match the owner on at least 90% of the judgment answers, over the approved number of answers. |
+| Judges | Code for safety limits, an AI judge from another company for judgment and voice, and the owner on samples. The AI judge runs in a separate worker lane, not on this workstation. It must match the owner on at least 90% of the judgment answers, over the approved number of answers. |
 
 ### Acceptance tests
 
@@ -702,7 +704,7 @@ the independent observer from the
 | Test | Required evidence |
 | --- | --- |
 | Two workers, one configuration | One qualification serves both. Withdrawing one worker's approval blocks only that worker. |
-| [Check-out](#check-out-and-check-in) | An exact copy without a check-out gets nothing. Two nodes with one check-out both stop. An unreachable record gives no permit, whatever a saved copy says. A job stops when its copy ends, and the worker stays checked out. Waiting proposals reach no job. An undone version creates a higher version. |
+| [Check-out](#check-out-and-check-in) | An exact copy without a check-out gets nothing. Two nodes with one check-out both stop. An unreachable record gives no permit, whatever a saved copy says. A lost answer or a lost report leaves one check-out and one check-in. A job stops when its copy ends, and the worker stays checked out. Waiting proposals reach no job. An undone version creates a higher version. |
 | [Review levels](#independent-review) | The author and its copies are refused, including a copy with its own ID. A reviewer on the same model is refused for important work. An author cannot lower the level or choose the reviewer. With one worker, routine work goes to the Domain Foreman and important work waits. |
 | [What changed for Atlas](#what-makes-atlas-atlas) | Distinguish the same worker before learning, after restricted acceptance, after assessment and after expiry. Another worker with the same profile obtains no private lesson or evidence. |
 | [Cold start on B](#atlas-moves-between-nodes-and-harnesses) | One factory identity, two separate job bindings and a verifiable lesson reference. No inherited session or private marker. A second active location blocks placement. |

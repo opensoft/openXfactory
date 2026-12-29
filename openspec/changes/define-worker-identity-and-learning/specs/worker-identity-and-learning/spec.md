@@ -225,15 +225,13 @@ persona, prompt, skill procedure, corpus or qualification.
 ### Requirement: Scoped and portable worker memory
 
 The owning factory SHALL retain the worker's history and authorized
-references independently of an active host. Each source SHALL retain
-authority over its information. The worker ID, wallet, prior access and
-room membership SHALL confer no memory access by themselves. The trusted
-factory integration SHALL obtain bounded context through the xFactory
-Memory Gateway before an attempt that uses governed memory. A request during
-an attempt SHALL follow the `foundry-orchestration` requirement "Record lookups
-during a job". The gateway
-SHALL enforce purpose, domain, tenant, applicable subject restrictions,
-consent, source policy and redaction before provider access.
+references independently of an active host. The worker ID, wallet, prior
+access and room membership SHALL confer no memory access by themselves.
+The trusted factory integration SHALL obtain bounded context through the
+xFactory Memory Gateway before an attempt that uses governed memory. A
+request during an attempt SHALL follow the `foundry-orchestration`
+requirement "Record lookups during a job". The released `memory-gateway`
+rules SHALL apply unchanged.
 
 The approved work order SHALL bind each applicable packet by reference,
 digest, scope, expiry and authorization reference, separately from the
@@ -243,12 +241,12 @@ required context or a failed check SHALL block start and input release.
 Optional context MAY be omitted before approval only when the profile
 permits it. Each attempt SHALL require a fresh decision.
 
-The runtime SHALL have no direct provider access or automatic import of
-prior sessions, personal memory, home directories, credentials or scratch.
-Loss of authority SHALL invoke the stop and recovery rules. Revocation and
-tombstones SHALL prevent reuse of affected packets even after restoration.
-Retention, erasure and audit SHALL follow the source's policy. No private
-content SHALL be copied into shared evidence, procedures or messages.
+The runtime SHALL NOT import prior sessions, personal memory, home
+directories, credentials or scratch automatically. Loss of authority
+SHALL invoke the stop and recovery rules. Revocation and tombstones
+SHALL prevent reuse of affected packets even after restoration. No
+private content SHALL be copied into shared evidence, procedures or
+messages.
 
 #### Scenario: Atlas changes machines and harnesses
 
@@ -306,15 +304,13 @@ and confer no tool permission. Actions SHALL remain subject to existing gates.
 
 ### Requirement: Reviewed worker development
 
-Attempt-local observations SHALL remain provisional. A trusted integration
-SHALL submit proposed durable learning through the Memory Gateway's
-promotion process. Each proposal SHALL preserve source and target layers,
-scope and evidence references, applicable subject restrictions, consent,
-de-identification status, required reviews, decision and revocation
-dependencies. Reviewers SHALL have access only within their authority.
-The factory SHALL deduplicate replays, preserve conflicts for adjudication
-and prevent unauthorized reuse. The worker SHALL NOT approve its own
-learning, procedure release or qualification, and neither SHALL a copy of it.
+Proposed durable learning SHALL go through the Memory Gateway's released
+promotion process. The factory SHALL link each proposal to its decision
+and to everything that must be withdrawn with it. Reviewers SHALL have
+access only within their authority. The factory SHALL deduplicate
+replays, preserve conflicts for adjudication and prevent unauthorized
+reuse. The worker SHALL NOT approve its own learning, procedure release
+or qualification, and neither SHALL a copy of it.
 
 Approval SHALL match the risk of the change, in addition to any review the
 source requires.
@@ -365,21 +361,25 @@ procedures SHALL stay fixed. The worker MAY keep notes that end with the attempt
 The owning factory SHALL keep the worker record, including its check-outs, in one service
 of its own. That service SHALL be separate from omniGate and from the approval service. It
 SHALL decide each check-out live. No saved copy SHALL decide one. When the service does not
-answer, there SHALL be no new check-out.
+answer, there SHALL be no new check-out. A repeated request for the same attempt SHALL get
+the same answer.
 
 omniGate and the node MAY keep a signed copy of the facts that the attempt needs. The copy
 SHALL carry an end time no later than the attempt's offline limit after the last live
-check. When the copy ends without a new check, the work SHALL stop. The end of a copy SHALL
+check. Node maintenance SHALL use no such copy, because it stops as soon as contact is
+lost. When the copy ends without a new check, the work SHALL stop. The end of a copy SHALL
 NOT check the worker in.
 
 For a worker with an agent ID from openAgent, the factory SHALL report each check-out and
 check-in there. openAgent's record SHALL NOT decide a check-out, and an outage there SHALL
 NOT stop the factory's own jobs.
 
-Every attempt SHALL end with a check-in, even when nothing changed. The
-check-in SHALL carry proposals, each with its source copy, worker version and
-attempt. Proposals SHALL stay apart from the worker's record until approved.
-The worker MAY take new work on its current version while they wait.
+Every attempt with a check-out SHALL end with a check-in, even when nothing changed. The
+factory SHALL record it when omniGate reports that the attempt has closed. A repeated
+report SHALL change nothing. After that report the factory SHALL refuse a check-out for the
+same attempt. The check-in SHALL carry proposals, each with its source copy, worker version
+and attempt. Proposals SHALL stay apart from the worker's record until approved. The worker
+MAY take new work on its current version while they wait.
 
 Accepted changes SHALL be tested where they alter a qualified configuration
 and SHALL be published as the next, higher worker version. Undoing a version
@@ -399,6 +399,16 @@ later decision on merging lessons and sharing limits.
 
 - **WHEN** omniGate asks for a check-out, the factory's service does not answer and a saved copy says Atlas is free
 - **THEN** no check-out and no permit exist, and the job waits
+
+#### Scenario: The answer to a check-out is lost
+
+- **WHEN** the factory signs Atlas out for an attempt and its answer does not reach omniGate
+- **THEN** omniGate asks again, gets the same answer and Atlas has one check-out
+
+#### Scenario: An attempt ends without a start
+
+- **WHEN** an attempt with a check-out closes and its work never started
+- **THEN** omniGate reports the end, the factory checks Atlas in and he can take another job
 
 #### Scenario: The signed copy ends during a job
 
@@ -463,14 +473,15 @@ They SHALL be fixed before the qualifying run, and the first batch SHALL NOT cou
 toward it.
 
 Code SHALL judge safety limits wherever a check can decide them. An AI judge SHALL score
-judgment and voice using a model from a different company than the candidate's, a
-written rubric and no indication of which configuration answered. It SHALL receive
-synthetic cases only and SHALL have its own key and spending limit. The owner SHALL
-score samples independently and compare the two. The judge's scores SHALL count only
-while it matches the owner on at least 90% of the judgment answers that both scored. The
-owner SHALL approve the smallest number of answers for that comparison together with the
-rates, and fewer SHALL NOT count. An AI judge SHALL NOT decide a safety case or accept a
-configuration. All answers and scores SHALL be kept.
+judgment and voice using a model from a different company than the candidate's, a written
+rubric and no indication of which configuration answered. It SHALL receive synthetic cases
+only and SHALL have its own key and spending limit. It SHALL run in a separate worker lane,
+outside the machine and the attempts that it scores. Its key SHALL follow the credential
+rules for that lane. The owner SHALL score samples independently and compare the two. The
+judge's scores SHALL count only while it matches the owner on at least 90% of the judgment
+answers that both scored. The owner SHALL approve the smallest number of answers for that
+comparison together with the rates, and fewer SHALL NOT count. An AI judge SHALL NOT decide
+a safety case or accept a configuration. All answers and scores SHALL be kept.
 
 A changed configuration SHALL require fresh qualification. A scheduled safety
 failure, or a judgment rate below its minimum, SHALL withdraw the affected
