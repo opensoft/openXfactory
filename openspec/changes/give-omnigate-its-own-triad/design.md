@@ -16,7 +16,8 @@ program on each machine that collects a permit and starts the work.
 ## Goals / Non-Goals
 
 **Goals.** Develop and release omniGate on its own. Let each factory choose when to move to
-a new version. Keep its code from growing into the rest of the Foundry.
+a new version. Test it without the rest of the Foundry. Keep its code from growing into the
+other parts.
 
 **Outside this change.** Building the omniGate service, choosing a runtime, deploying
 anything, and the rules omniGate follows. The Foundry drafts own those rules.
@@ -90,6 +91,42 @@ history and license.
 naming check accepts `omniGate`, `omniGate-spec` and `omniGate-code` as a Triad, and the
 selection check accepts `omniGate` as a product. No naming rule has to change.
 
+### 8. Let omniGate run alone for tests
+
+omniGate decides and keeps records. It does not run the work itself, so everything around it
+can be replaced in a test. A **stand-in** is a small fake that uses the same interface as
+the real part.
+
+| omniGate talks to | Stand-in in a test |
+| --- | --- |
+| The factory that asks for work | A caller that can also repeat, cancel and lose replies |
+| Approvals, worker records, credential grants and machine leases | Answers that can be given, withdrawn, late or missing |
+| The launcher | One that can fail, stay silent or report something false |
+| The machine side | One that counts every start and every release of input |
+| Time | A clock that the test controls |
+
+**The same release runs in a test and in real use.** Only its settings differ. A separate
+test build would prove little about the real one.
+
+**A test cannot start real work.** Each test creates its own keys, and nothing outside that
+test trusts them. A real machine therefore refuses a test permit. The other direction
+matters as much: a stand-in approval in real use would let anything run. omniGate refuses to
+start for real work while its settings name a stand-in.
+
+**There is one set of stand-ins, kept in omniGate-code.** The Foundry draft in
+[pull request 1404](https://github.com/opensoft/openXfactory/pull/1404) already plans fake
+launchers, a fake host and a start counter for the shared rules. That is the same set. If
+that work starts before the Triad exists, the stand-ins start in openXfactory and move with
+the ring rules. The test cases for shared contracts stay in openXfactory.
+
+**A factory's own QA system can run these tests.** It starts a released version, reads the
+result and keeps the record. It needs no copy of omniGate's code.
+
+A standalone pass says nothing about a real launcher, a real machine or its isolation.
+openXfoundry still tests the combination.
+
+This applies from the service's first release. The ring rules already run on their own.
+
 ## Rehearsal
 
 On December 29, 2026 a local copy was built with the Triad generator that the other
@@ -109,6 +146,7 @@ The [record](review/rehearsal.md) has the details.
 | Keep omniGate in openXfoundry | Fewer steps for each change. Splitting a working service later would cost far more. |
 | Keep it there behind a strict boundary | This depends on every contributor respecting a check. Separate repositories hold without that. |
 | A single repository | One step fewer. It would mix requirements with code, unlike the other components. |
+| Test omniGate only as part of openXfoundry | Every test would need a launcher and a machine, and a failure would not show which part caused it. |
 | A private repository | Public parents could no longer be checked out or tested without a key. |
 | Select omniGate from openXmuscle, beside openXfoundry | openXmuscle could then pair versions that openXfoundry never tested together. |
 
@@ -137,6 +175,8 @@ the previous selection. After stage 6, going back also means restoring the old c
 | One change now needs work in two repositories | Agree on the interface first. Keep an old and a new version working together during a change. |
 | Two copies of the ring rules drift apart during the move | Freeze the old copy and compare the results until it is removed. |
 | Each change takes one more selection step | Accept it. Batch small omniGate changes into one release. |
+| A stand-in behaves differently from the real part | Both use the same published interface and the same contract tests. openXfoundry still tests the real combination. |
+| Test settings reach real use | omniGate refuses to start, and real machines refuse test permits. |
 | Private details reach a public repository | Start from public code only, and review anything else before it moves. |
 | openXfoundry is left with little of its own code | Expected. Its job becomes the tested combination. |
 

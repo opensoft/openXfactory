@@ -74,3 +74,36 @@ machine details and keys SHALL stay out of omniGate's public repositories.
 #### Scenario: A factory setting would allow more
 - **WHEN** a factory's setting would allow work that a shared rule refuses
 - **THEN** omniGate refuses the work
+
+### Requirement: omniGate runs and passes its tests without the Foundry
+
+omniGate SHALL start as a service and complete its own tests without the Foundry, a
+launcher, a real machine, a production identity, a private key or a connection outside the
+test environment. In such a **standalone test**, a stand-in SHALL take the place of every
+component and service that omniGate talks to, through the same interface that the real one
+uses. A standalone test SHALL use the same omniGate release as real work. Only settings
+SHALL differ. omniGate SHALL refuse to start for real work while a stand-in is configured.
+A permit issued in a standalone test SHALL be refused outside that test. A pass SHALL count
+as evidence about that omniGate release alone. It SHALL NOT replace the Foundry's test of
+the combination that it selects.
+
+#### Scenario: A developer tests omniGate alone
+- **WHEN** a developer starts omniGate and its stand-ins from a public checkout, with no key and no outside connection
+- **THEN** a made-up job goes from request to recorded result
+- **AND** no real work starts, and the records stay apart from real ones
+
+#### Scenario: A stand-in is left in the settings for real work
+- **WHEN** omniGate is started for real work and its settings name a stand-in
+- **THEN** omniGate refuses to start and names the setting
+
+#### Scenario: A test permit reaches a real machine
+- **WHEN** a permit from a standalone test is presented to a real machine side or a real omniGate
+- **THEN** it is refused, no input is released and nothing starts
+
+#### Scenario: A test does not finish
+- **WHEN** a required test is skipped, interrupted or gives no result
+- **THEN** the standalone test does not pass
+
+#### Scenario: A release passes alone and fails in the combination
+- **WHEN** an omniGate release passes its standalone test and fails with the selected launcher or machine side
+- **THEN** the Foundry does not select that release

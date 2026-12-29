@@ -11,6 +11,7 @@
 - [ ] 2.1 Get the owner's go-ahead for the three public repositories. Then create them with the pinned generator. Verify a fresh checkout and the generated checks.
 - [ ] 2.2 Copy the ring rules from openXfoundry-code, with the source commit and digest of each file. Verify the same 40 families, 90 variants and 144 steps, with zero differences between the two readers.
 - [ ] 2.3 Publish the first numbered release with its list of changes.
+- [ ] 2.4 Run the ring rule tests from omniGate-code alone, with no outside connection. Verify that they need no other Foundry repository.
 
 ## 3. Select it, one parent at a time
 
@@ -22,7 +23,8 @@
 
 ## 4. Settle the rules
 
-- [ ] 4.1 Update the wording about where omniGate is built in both Foundry drafts, or in a follow-up if they are ratified first.
+- [ ] 4.1 Update the wording about where omniGate and the shared stand-ins are built in both Foundry drafts, or in a follow-up if they are ratified first. Verify that one set of stand-ins is planned, not two.
 - [ ] 4.2 After both drafts are ratified, propose moving the rules that only omniGate follows to omniGate-spec. Verify that each rule has one home.
 - [ ] 4.3 Decide where the machine-side program's code lives before the first real combination test.
-- [ ] 4.4 Confirm that no task here deploys a service, enrolls a machine, selects a runtime or publishes private code.
+- [ ] 4.4 Give the omniGate service's own Speckit feature the [standalone rule](specs/factory-component-assembly/spec.md) as an entry condition. Verify that its plan covers all five scenarios before the first service release.
+- [ ] 4.5 Confirm that no task here deploys a service, enrolls a machine, selects a runtime or publishes private code.

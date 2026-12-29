@@ -36,6 +36,8 @@ split proves unnecessary, the code can move back into openXfoundry with nothing 
 - **Make openXfoundry the tested combination.** It proves that one version of omniGate, a
   launcher and the machine side work together.
 - **Keep one omniGate for every factory.** A factory changes its settings, not the code.
+- **Let omniGate run and be tested on its own.** Stand-ins take the place of the launcher,
+  the machines and the other services. Nothing in such a test can start real work.
 - **Move the ring rules first.** Their code is already public, in openXfoundry-code.
 
 ## Capabilities
@@ -60,7 +62,8 @@ None.
 - **Each omniGate change** takes one more selection step than it would inside openXfoundry.
 - **The Foundry drafts** in [pull request 1404](https://github.com/opensoft/openXfactory/pull/1404)
   and [openXfoundry's draft](https://github.com/opensoft/openXfoundry-spec/pull/2) keep their
-  rules. They need one wording update about where omniGate is built.
+  rules. They need one wording update about where omniGate and the shared stand-ins are
+  built.
 
 This change builds no service, deploys nothing, enrolls no machine and moves no private
 code. The [design](design.md) explains each choice, and the [tasks](tasks.md) list the steps.
