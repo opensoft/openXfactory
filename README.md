@@ -632,6 +632,9 @@ Every DomainxFactory must validate against the canonical contract:
   · [Foundry mount merged](https://github.com/opensoft/openXmuscle/pull/1)
   · Reference stack adoption pending
 
+- [add-omnigate-install-repository](openspec/changes/add-omnigate-install-repository/proposal.md)
+  — draft [PR #1417](https://github.com/opensoft/openXfactory/pull/1417) that gives omniGate a public installer and each client its own private install directory. Not ratified.
+
 - [admit-read-only-station-preflight](openspec/changes/admit-read-only-station-preflight/proposal.md)
   — [ratified 2026-12-03](openspec/changes/admit-read-only-station-preflight/review/ratification-2026-12-03.md)
   for scoped realization. Contract review and landing are separate; this

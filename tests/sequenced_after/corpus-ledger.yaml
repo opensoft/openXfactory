@@ -131,6 +131,7 @@ rows:
   add-nightly-dashboard-refresh: {state: archived, class: co-modifier, declares: absent, prose: false, moved_by: "#1060", moved_on: "2026-09-16"}
   add-notebook-hosting-credential-custody: {state: archived, class: co-modifier, declares: absent, prose: false, moved_by: "#623", moved_on: "2026-09-03"}
   add-notebook-projection-identity: {state: archived, class: co-modifier, declares: absent, prose: false, moved_by: "#623", moved_on: "2026-09-03"}
+  add-omnigate-install-repository: {state: active, class: sole, declares: absent, prose: false, moved_by: "#1417", moved_on: "2026-12-29"}
   add-omnigate-rings: {state: active, class: co-modifier, declares: absent, prose: false, moved_by: "#1386", moved_on: "2026-12-23"}
   add-omnigent-domain-overlay: {state: archived, class: sole, declares: absent, prose: false, moved_by: "#623", moved_on: "2026-09-03"}
   add-omnigent-domain-terminology: {state: archived, class: sole, declares: absent, prose: false, moved_by: "#623", moved_on: "2026-09-03"}
