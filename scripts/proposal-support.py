@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+from contextlib import ExitStack, contextmanager
 import difflib
 import gzip
 import hashlib
@@ -14,6 +15,7 @@ import os
 from pathlib import Path, PurePosixPath
 import re
 import shutil
+import stat
 import subprocess
 import sys
 import tempfile
@@ -38,6 +40,12 @@ _SCRIPTS_DIR = str(Path(__file__).resolve().parent)
 if _SCRIPTS_DIR not in sys.path:
     sys.path.insert(0, _SCRIPTS_DIR)
 from doc_health.pin_sentinels import is_declared_sentinel  # noqa: E402
+from doc_health.packet_metadata import (  # noqa: E402
+    CHANGE_ID_RE, FORMER_IDS_KEY, RESERVED_CHANGE_ID, former_id_problems,
+    STAGED_ID_RE, PacketMetadataError, PacketShapeError, packet_text, read_packet,
+    check_transition_lineage, has_packaged_support, staging_header_id,
+    verified_bundle_members, verified_staging_id,
+)
 
 try:
     import yaml
@@ -272,23 +280,6 @@ def git_blob_sha256(root: Path, revision: str, source_path: str) -> str | None:
     return sha256_bytes(result.stdout) if result.returncode == 0 else None
 
 
-# THE CHANGE-ID GRAMMAR, SPELLED ONCE. Both the path-traversal guard below and
-# `ratifying_commit`'s own argument check carried this pattern inline, and
-# `former_id_problems` needed a third copy to say what a declared former
-# identity may name. Three copies of the rule that decides how this estate
-# ADDRESSES a packet is the defect `add-declared-former-id` is about, in
-# miniature, so the pattern is named here and the copies are gone.
-CHANGE_ID_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*")
-
-# THE ONE SEGMENT UNDER `openspec/changes/` THAT IS NOT A PACKET. It matches
-# `CHANGE_ID_RE` like any other slug, so the grammar alone never rules it out
-# and every reader that resolves an id has to rule it out by name. Hoisted
-# here beside the pattern for the reason the pattern itself was hoisted: the
-# declaration and the walk that consumes it cannot be allowed to disagree
-# about what a change id is.
-RESERVED_CHANGE_ID = "archive"
-
-
 def contained_dir(root: Path, path: Path) -> bool:
     """Is `path` a DIRECTORY THIS REPOSITORY ACTUALLY CONTAINS?
 
@@ -398,7 +389,6 @@ def change_dir(root: Path, change: str, archived: bool) -> Path:
     return (archived_change_dir if archived else active_change_dir)(root, change)
 
 
-STAGED_ID_RE = re.compile(r"^[A-Za-z0-9_.-]+:staging:[a-z0-9][a-z0-9-]*$")
 ADHOC_ID_RE = re.compile(r"^[A-Za-z0-9_.-]+:adhoc:[A-Za-z0-9][A-Za-z0-9-]*$")
 
 # The two provenance pairs an `ad_hoc` origin can carry
@@ -414,7 +404,6 @@ ADHOC_ID_RE = re.compile(r"^[A-Za-z0-9_.-]+:adhoc:[A-Za-z0-9][A-Za-z0-9-]*$")
 # both sides.
 APPROVAL_FIELDS = ("approved_by", "approved_on")
 DRAFTING_FIELDS = ("proposed_by", "proposed_on")
-STAGING_HEADER_RE = re.compile(r"^Staging ID:\s*`?([^`\s]+)`?\s*$", re.M)
 
 
 def load_packet(directory: Path) -> dict | None:
@@ -423,24 +412,10 @@ def load_packet(directory: Path) -> dict | None:
     if not packet.is_file():
         return None
     try:
-        data = yaml.safe_load(packet.read_text(encoding="utf-8"))
-    except yaml.YAMLError:
+        data = read_packet(packet_text(packet))
+    except PacketMetadataError:
         return None
-    return data if isinstance(data, dict) else None
-
-
-def staging_header_id(folder: Path) -> str | None:
-    """The durable `Staging ID:` a staging topic's documents declare."""
-    if not folder.is_dir():
-        return None
-    for doc in sorted(folder.glob("*.md")):
-        try:
-            match = STAGING_HEADER_RE.search(doc.read_text(encoding="utf-8"))
-        except OSError:
-            continue
-        if match:
-            return match.group(1)
-    return None
+    return data
 
 
 def origin_errors(root: Path, directory: Path, *, strict: bool,
@@ -453,10 +428,11 @@ def origin_errors(root: Path, directory: Path, *, strict: bool,
     name = directory.name
     packet_file = directory / ".openspec.yaml"
     if packet_file.is_file():
-        packet = load_packet(directory)
-        if packet is None:
+        try:
+            packet = read_packet(packet_text(packet_file))
+        except (OSError, UnicodeError, PacketMetadataError) as exc:
             return [f"{name}: .openspec.yaml does not parse — the origin "
-                    "declaration is unreadable"]
+                    f"declaration is unreadable: {exc}"]
     else:
         packet = None
     origin = (packet or {}).get("origin")
@@ -482,7 +458,9 @@ def origin_errors(root: Path, directory: Path, *, strict: bool,
         opath = origin.get("path")
         if not opath:
             errors.append(f"{name}: staged origin lacks `path`")
-        elif strict:
+        elif strict and directory.parent != root / "openspec" / "changes" / "archive":
+            # An archived origin records where the transition happened.
+            # The old directory can subsequently be reused for another topic.
             # Same normalization as `generator._declared_origin_staging`, and for
             # the same reason: a backslash-spelled path recorded on a Windows
             # checkout joins to one nonexistent component here, so `is_dir()`
@@ -491,12 +469,25 @@ def origin_errors(root: Path, directory: Path, *, strict: bool,
             # `manifest_rel` rather than an inline replace so this module states
             # the rule ONCE — the origin path and the file paths beside it in the
             # same record cannot be normalized two different ways.
-            header = staging_header_id(root / manifest_rel(str(opath)))
-            if header is not None and header != oid:
-                errors.append(
-                    f"{name}: staging folder {opath!r} exists but its "
-                    f"`Staging ID:` ({header}) does not equal the declared "
-                    f"origin id ({oid})")
+            topic = root / manifest_rel(str(opath))
+            live = topic.is_dir()
+            if live or has_packaged_support(directory) or (manifest and manifest.get("remaining_paths")):
+                try:
+                    # The active archive gate calls us before packaging, without
+                    # passing the manifest that targeted verification already has.
+                    path = support_manifest(directory)
+                    if manifest is None and path is not None:
+                        manifest = load_manifest(path)
+                    header = verified_staging_id(
+                        topic, directory, manifest, origin, packet=packet)
+                except (PacketMetadataError, SupportError, UnicodeError) as exc:
+                    errors.append(f"{name}: {opath!r}: {exc}")
+                else:
+                    if live and header != oid:
+                        errors.append(
+                            f"{name}: staging folder {opath!r} exists but its "
+                            f"`Staging ID:` ({header}) does not equal the declared "
+                            f"origin id ({oid})")
     else:
         if not str(origin.get("reason") or "").strip():
             errors.append(f"{name}: ad-hoc origin lacks required `reason`")
@@ -586,17 +577,10 @@ def origin_errors(root: Path, directory: Path, *, strict: bool,
 # entitled to add the entry it added — binding a newly added entry to the move
 # that commit performs, and refusing an undeclared arrival, are the landing
 # validator's, which reads a commit range this module never sees. What lives
-# here is the DECLARATION and its reader: the grammar, the shape refusals, the
-# append-only comparison, and the corpus ownership sweep — everything that can
+# here is the declaration reader (sharing the grammar and shape refusals with
+# document health), the append-only comparison and the corpus ownership sweep — everything that can
 # be answered from a packet and from the corpus around it.
 # --------------------------------------------------------------------------
-
-# A former-id entry is a CHANGE ID by the grammar this module already
-# enforces on one — `CHANGE_ID_RE`, defined above beside `active_change_dir`,
-# which was the third copy of that pattern until this section hoisted it. One
-# spelling, because the declaration and the walk that consumes it cannot be
-# allowed to disagree about what a change id is.
-FORMER_IDS_KEY = "former_ids"
 
 _ARCHIVE_DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}-")
 
@@ -664,23 +648,22 @@ def load_packet_at(root: Path, revision: str, rel_path: str, *,
             f"passes whatever the commit did to it. Install PyYAML and run "
             f"the gate again")
     try:
-        data = yaml.safe_load(text)
-    except yaml.YAMLError as broken:
+        data = read_packet(text)
+    except PacketShapeError as broken:
+        raise FormerIdError(
+            f"{identity}: `{rel_path}` at {revision[:12]} {broken}, so the "
+            f"lineage it established cannot be read. Absent and unreadable "
+            f"are distinguished by this reader; so are unreadable and EMPTY") from broken
+    except PacketMetadataError as broken:
         raise FormerIdError(
             f"{identity}: `{rel_path}` at {revision[:12]} does not parse as "
-            f"YAML ({broken.__class__.__name__}), so the lineage it "
+            f"YAML ({broken}), so the lineage it "
             f"ESTABLISHED cannot be read. None is reserved here for a path "
             f"that is genuinely ABSENT: read as one, an unparseable parent "
             f"declaration becomes an EMPTY established list, and a later "
             f"commit that REMOVES or REORDERS an entry is then accepted "
             f"against nothing — the append-only rule waved through by a file "
             f"nobody could read") from broken
-    if not isinstance(data, dict):
-        raise FormerIdError(
-            f"{identity}: `{rel_path}` at {revision[:12]} parses as "
-            f"{type(data).__name__} and a change packet is a MAPPING, so the "
-            f"lineage it established cannot be read. Absent and unreadable "
-            f"are distinguished by this reader; so are unreadable and EMPTY")
     return data
 
 
@@ -797,103 +780,6 @@ def packet_identities_of(directory: Path) -> list[str]:
     if stripped != directory.name:
         found.append(stripped)
     return found
-
-
-def former_id_problems(change: str, packet: dict | None) -> list[str]:
-    """The shape refusals over a packet's `former_ids:` — empty when the
-    declaration is well formed, and empty when there is none.
-
-    Seven refusals, each named in `release-realization` § "A moved packet
-    declares the identity it was ratified under" or in this packet's own
-    tasks:
-
-    * the key declared INSIDE `origin:` rather than beside it — the position
-      is normative, for the freeze reason the section header states;
-    * a scalar (or a mapping) where a SEQUENCE is required;
-    * an entry that is not a change id by the grammar `ratifying_commit`
-      enforces;
-    * an entry naming `RESERVED_CHANGE_ID` — the `archive` segment is not a
-      packet, and the grammar cannot refuse it because it is a lawful slug;
-    * an entry equal to the packet's OWN id — a packet cannot be the move of
-      itself, and the archive relocation, which preserves the id, is the one
-      move that is never declared;
-    * a duplicate entry — an identity is declared once;
-    * (reported by `append_only_problems`, not here) a list that rewrites what
-      an earlier commit established.
-
-    WHAT IS DELIBERATELY NOT REFUSED HERE. An entry naming an id that does not
-    resolve anywhere in this corpus is NOT a shape defect: the whole point of
-    a former identity is that the id it names no longer stands as a directory.
-    Whether the commit that ADDED the entry was entitled to add it is the
-    landing validator's question and needs a commit range, which this reader
-    does not have.
-    """
-    problems: list[str] = []
-    if not isinstance(packet, dict):
-        return problems
-    origin = packet.get("origin")
-    if isinstance(origin, dict) and FORMER_IDS_KEY in origin:
-        problems.append(
-            f"{change}: `{FORMER_IDS_KEY}:` is declared INSIDE `origin:`. It "
-            f"is a TOP-LEVEL SIBLING of `origin:` and never a member of it — "
-            f"the origin declaration is frozen at ratification, so a member "
-            f"would make every lawful move a mutation of a frozen "
-            f"declaration and would need a disposition for each one")
-    if FORMER_IDS_KEY not in packet:
-        return problems
-    declared = packet[FORMER_IDS_KEY]
-    if not isinstance(declared, list):
-        problems.append(
-            f"{change}: `{FORMER_IDS_KEY}:` is {type(declared).__name__} "
-            f"({declared!r}), and a SEQUENCE of change ids is required — a "
-            f"packet may move more than once, so the declaration is a list "
-            f"ordered oldest first even when it carries one entry")
-        return problems
-    seen: dict[str, str] = {}
-    for index, entry in enumerate(declared):
-        where = f"`{FORMER_IDS_KEY}[{index}]`"
-        if not isinstance(entry, str) or not entry.strip():
-            problems.append(
-                f"{change}: {where} is {entry!r}, and an entry names a "
-                f"CHANGE ID — a non-empty string matching "
-                f"`{CHANGE_ID_RE.pattern}`")
-            continue
-        if not CHANGE_ID_RE.fullmatch(entry):
-            problems.append(
-                f"{change}: {where} names {entry!r}, which is not a change "
-                f"id by the grammar this estate resolves a packet with "
-                f"(`{CHANGE_ID_RE.pattern}`). An entry names an ID and never "
-                f"a PATH: the path is derived from the id, at a ref as well "
-                f"as in the working tree")
-            continue
-        if entry == RESERVED_CHANGE_ID:
-            problems.append(
-                f"{change}: {where} names {entry!r}, which is the RESERVED "
-                f"segment `openspec/changes/{RESERVED_CHANGE_ID}/` and never "
-                f"a packet. It matches the id grammar like any other slug, so "
-                f"the pattern above cannot refuse it and this arm must — "
-                f"`active_change_dir` already reserves it by name, and no "
-                f"resolution of an identity to a path can return anything "
-                f"for it, so the entry would stand as a declared lineage "
-                f"that every reader answers with silence")
-            continue
-        if entry == change:
-            problems.append(
-                f"{change}: {where} names the packet's OWN id, which is a "
-                f"claim to have been moved from itself. The archive "
-                f"relocation to "
-                f"`openspec/changes/archive/<YYYY-MM-DD>-{change}/` PRESERVES "
-                f"the id and is never a declared move")
-            continue
-        if entry in seen:
-            problems.append(
-                f"{change}: {where} repeats {entry!r}, already declared at "
-                f"{seen[entry]} — an identity is declared ONCE, and a list "
-                f"that names one twice cannot say how many times the packet "
-                f"moved")
-            continue
-        seen[entry] = where
-    return problems
 
 
 def declared_former_ids(change: str, packet: dict | None) -> list[str]:
@@ -1241,7 +1127,12 @@ def git_show_text(root: Path, revision: str, rel_path: str) -> str | None:
     )
     if result.returncode != 0:
         return None
-    return result.stdout.decode("utf-8", "replace")
+    # Never compare an invented replacement character as ratification evidence.
+    errors = "strict" if rel_path.endswith("/.openspec.yaml") else "replace"
+    try:
+        return result.stdout.decode("utf-8", errors)
+    except UnicodeDecodeError:
+        return None  # the tree probe distinguishes an unreadable blob from absence
 
 
 def _pairing_rows(root: Path, revision: str, rel: str) -> list[str] | None:
@@ -2294,27 +2185,96 @@ def origin_block_lines(yaml_text: str | None) -> list[str] | None:
     normalized away and nothing else is — an origin block that was reflowed,
     re-indented, or re-quoted after ratification is a changed declaration.
     """
+    return _origin_record(yaml_text)[0]
+
+
+def _declaration_key_mark(text: str, key):
+    """Include an explicit '?' and use its indentation, even on a separate line."""
+    mark = key.start_mark
+    for token in yaml.scan(text, Loader=yaml.SafeLoader):
+        if token.start_mark.index > key.start_mark.index:
+            break
+        if isinstance(token, yaml.tokens.KeyToken):
+            mark = token.start_mark
+    return mark
+
+
+def _declaration_end(text: str, value, indent: int, *, flow: bool) -> int:
+    """Stop at the last child, not at the next top-level key's leading comments."""
+    # The block mapping end mark can be on the next sibling. Descend only in
+    # block collections. A flow collection owns its closing bracket.
+    while not isinstance(value, yaml.ScalarNode) and not value.flow_style and value.value:
+        last = value.value[-1]
+        value = last[1] if isinstance(value, yaml.MappingNode) else last
+    end = value.end_mark.index
+    if value.end_mark.column:
+        newline = _EOL_RE.search(text, end)
+        if flow:
+            # A flow sibling or the enclosing '}' can share the line. Only
+            # absorb a trailing comment (possibly after the entry comma).
+            tail = text[end:newline.start() if newline else len(text)]
+            if not re.fullmatch(r"[ \t]*,?[ \t]*(?:#.*)?", tail):
+                return end
+        if not newline:
+            return len(text)
+        end = newline.end()
+    # The last scalar may already include its line ending. Preserve notes
+    # nested inside this declaration, including those after a blank line.
+    for body, ending in _split_keepends(text[end:]):
+        stripped = body.lstrip(" ")
+        if stripped and (not stripped.startswith("#") or len(body) - len(stripped) <= indent):
+            break
+        end += len(body) + len(ending)
+    return end
+
+
+def _origin_record(yaml_text: str | None) -> tuple[list[str] | None, dict | None]:
+    """Freeze both spelling/layout and values, including scalar chomping."""
     if yaml_text is None:
-        return None
-    rows = _split_keepends(yaml_text)
-    collected: list[str] = []
-    inside = False
-    for body, _ending in rows:
-        if not inside:
-            if re.match(r"^origin\s*:", body):
-                inside = True
-                collected.append(body.rstrip())
+        return None, None
+    # Validate even a historical declaration before treating it as absent.
+    # Keep the exact spelling in the frozen block. Aliases affect lookup only.
+    try:
+        packet = read_packet(yaml_text)
+    except PacketMetadataError as exc:
+        raise SupportError(f"origin retention: invalid packet metadata: {exc}") from exc
+    if "origin" not in packet:
+        return None, None
+    # Use the actual top-level YAML key, never example text in a scalar.
+    # The strict read above has already refused aliases and duplicate keys.
+    # Never reparse normalized lines: block scalar chomping depends on their
+    # original terminators, and comments may occur between mapping entries.
+    document = yaml.compose(yaml_text, Loader=yaml.SafeLoader)
+    for key, value in document.value:
+        if key.value not in ("origin", "x-origin"):
             continue
-        if not body.strip():
-            collected.append("")
-            continue
-        if body[:1] in (" ", "\t"):
-            collected.append(body.rstrip())
-            continue
-        break
-    while collected and not collected[-1]:
-        collected.pop()
-    return collected or None
+        mark = _declaration_key_mark(yaml_text, key)
+        start = mark.index - mark.column
+        if document.flow_style and yaml_text[start:mark.index].strip():
+            start = mark.index  # inline key after a sibling or the opening brace
+        end = _declaration_end(yaml_text, value, mark.column, flow=document.flow_style)
+        declaration = yaml_text[start:end]
+        if document.flow_style:
+            # The parent owns the entry comma. Retain any subsequent approval
+            # note and its spacing, including a note on a separate line.
+            boundary = value.end_mark.index - start
+            tail = re.sub(r"^([ \t]*),", r"\1", declaration[boundary:], count=1)
+            declaration = declaration[:boundary] + tail
+        rows = _split_keepends(declaration.rstrip())
+        return [body.rstrip() for body, _ending in rows], packet["origin"]
+    raise SupportError("origin retention: cannot isolate the origin block")
+
+
+def _historical_origin(root: Path, revision: str, rel: str,
+                       identity: str) -> tuple[list[str] | None, dict | None]:
+    """Preserve the historical-read refusal category for invalid metadata."""
+    text = _text_at(root, revision, rel, identity=identity)
+    try:
+        return _origin_record(text)
+    except SupportError as exc:
+        raise OriginRetentionError(
+            f"REFUSE {_READ_UNAVAILABLE}: {identity}: CANNOT RUN. "
+            f"Cannot parse {revision[:12]}:{rel}: {exc}") from exc
 
 
 def _origin_mapping(yaml_text: str | None) -> dict | None:
@@ -2322,13 +2282,10 @@ def _origin_mapping(yaml_text: str | None) -> dict | None:
     if yaml_text is None:
         return None
     try:
-        data = yaml.safe_load(yaml_text)
-    except yaml.YAMLError:
+        data = read_packet(yaml_text)
+    except PacketMetadataError:
         return None
-    if not isinstance(data, dict):
-        return None
-    origin = data.get("origin")
-    return origin if isinstance(origin, dict) else None
+    return data.get("origin")
 
 
 def _changed_keys(was: dict | None, now: dict | None) -> list[str]:
@@ -2341,8 +2298,9 @@ def _changed_keys(was: dict | None, now: dict | None) -> list[str]:
     """
     if was is None or now is None:
         return []
+    missing = object()
     return sorted(key for key in set(was) | set(now)
-                  if was.get(key) != now.get(key))
+                  if was.get(key, missing) != now.get(key, missing))
 
 
 # --------------------------------------------------------------------------
@@ -2804,28 +2762,26 @@ def _accept_declaration_problems(root: Path, change: str, entry: dict,
     # acceptance authorised, and the baseline moved to the accepted mutation,
     # on a checkout that could not read the ratification at all. (Copilot, PR
     # #1038 `PRRT_kwDOTAvnrs6iG9vA`.)
-    at_mutation_text = _text_at(root, mutation_at, rel, identity=change)
-    at_mutation = origin_block_lines(at_mutation_text)
+    at_mutation, mutation_map = _historical_origin(root, mutation_at, rel, change)
     if at_mutation is None:
         return [f"{where} names a `mutation_at` ({mutation_at[:12]}) at "
                 f"which {rel} declares no origin, so there is no declaration "
                 f"to accept"]
     ratified_rel = packet_yaml_at(root, ratified_at, identities) or fallback
-    at_ratification_text = _text_at(root, ratified_at, ratified_rel,
-                                    identity=change)
-    if origin_block_lines(at_ratification_text) == at_mutation:
+    ratified, ratified_map = _historical_origin(root, ratified_at, ratified_rel, change)
+    if (ratified, ratified_map) == (at_mutation, mutation_map):
         return [f"{where} accepts {mutation_at[:12]}, whose origin "
                 f"declaration is IDENTICAL to the ratified one; the entry "
                 f"disposes nothing"]
-    measured = _changed_keys(_origin_mapping(at_ratification_text),
-                             _origin_mapping(at_mutation_text))
+    measured = _changed_keys(ratified_map, mutation_map)
     declared = sorted(entry["changed_keys"])
     if declared != measured:
         return [f"{where} declares `changed_keys` {declared or '[]'}, but "
                 f"the diff from {ratified_at[:12]} to {mutation_at[:12]} "
                 f"touches {measured or '[]'} — an acceptance covers exactly "
                 f"the keys it names"]
-    if now_lines != at_mutation:
+    now_map = _origin_mapping(now_text)
+    if (now_lines, now_map) != (at_mutation, mutation_map):
         # THE KEYS BEYOND THE ACCEPTED DECLARATION, NAMED HERE AND NOT ONLY
         # DIFFED (Copilot, round 2 on PR #891). The headline finding above
         # this one compares the tree to the RATIFICATION and so names the
@@ -2833,8 +2789,7 @@ def _accept_declaration_problems(root: Path, change: str, entry: dict,
         # does NOT move on a record whose predicate failed. This line is the
         # subtraction the operator actually needs: what this packet moves
         # that no disposition covers.
-        beyond = _changed_keys(_origin_mapping(at_mutation_text),
-                               _origin_mapping(now_text))
+        beyond = _changed_keys(mutation_map, now_map)
         detail = "\n".join(difflib.unified_diff(
             at_mutation, now_lines,
             fromfile=f"{mutation_at[:12]}:{rel}",
@@ -3035,13 +2990,14 @@ def origin_retention_errors(root: Path, directory: Path,
     # answering None, which this function reads as "declares no origin" and
     # prints as NOT COMPARABLE. A gate that goes quiet on exactly the packets
     # this mechanism exists for is the defect wearing the fix's clothes.
-    was_text = _text_at(root, revision, packet_yaml_of(baseline_proposal),
-                        identity=baseline_identity)
-    was = origin_block_lines(was_text)
+    was, was_map = _historical_origin(
+        root, revision, packet_yaml_of(baseline_proposal), baseline_identity)
     packet_file = directory / ".openspec.yaml"
-    now_text = (packet_file.read_text(encoding="utf-8")
-                if packet_file.is_file() else None)
-    now = origin_block_lines(now_text)
+    try:
+        now_text = packet_text(packet_file) if packet_file.is_file() else None
+    except (OSError, UnicodeError, PacketMetadataError) as exc:
+        raise SupportError(f"{change}: unreadable packet metadata: {exc}") from exc
+    now, now_map = _origin_record(now_text)
     if was is None:
         # NO BASELINE IS NOT A MUTATION, and this arm is measured rather than
         # assumed. Four of the thirty-five active changes on `main` at the time
@@ -3063,7 +3019,7 @@ def origin_retention_errors(root: Path, directory: Path,
     errors: list[str] = []
     channel: list[str] = []
     accepted: AcceptedOriginMutation | None = None
-    if now is not None and now != was:
+    if now is not None and (now, now_map) != (was, was_map):
         # THE RECORD IS CONSULTED ONLY WHERE THERE IS A MUTATION TO DISPOSE,
         # and an acceptance MOVES THE BASELINE rather than switching the
         # comparison off: `was` becomes the ACCEPTED declaration and every arm
@@ -3084,19 +3040,16 @@ def origin_retention_errors(root: Path, directory: Path,
             # carries now — but a move that also edits the origin is exactly
             # the laundering case, and there the mutation commit is the one
             # under the FORMER id.
-            was_text = _text_at(
+            was, was_map = _historical_origin(
                 root, revision, packet_yaml_at(root, revision, identities)
-                or f"openspec/changes/{change}/.openspec.yaml",
-                identity=change)
-            was = origin_block_lines(was_text)
+                or f"openspec/changes/{change}/.openspec.yaml", change)
     if now is None:
         errors.append(
             f"origin retention: {change}: the origin declaration present at "
             f"the ratifying commit {short}{under} is GONE from the packet "
             "being archived")
-    elif now != was:
-        keys = _changed_keys(_origin_mapping(was_text),
-                             _origin_mapping(now_text))
+    elif (now, now_map) != (was, was_map):
+        keys = _changed_keys(was_map, now_map)
         detail = "\n".join(difflib.unified_diff(
             was, now,
             fromfile=f"{short}:{packet_yaml_of(baseline_proposal)}",
@@ -3118,7 +3071,7 @@ def origin_retention_errors(root: Path, directory: Path,
     # the superseded ratified declaration would refuse a manifest that is
     # correct, and not measuring at all would drop an arm the requirement
     # names.
-    was_map = _origin_mapping(was_text) or {}
+    was_map = was_map or {}
     manifest_path = support_manifest(directory)
     if manifest_path is not None:
         try:
@@ -3155,21 +3108,29 @@ def origin_retention_errors(root: Path, directory: Path,
     return errors
 
 
-def write_origin_block(directory: Path, origin: dict,
-                       created: str) -> None:
-    """Append (never rewrite) the origin block to `.openspec.yaml`,
-    creating a minimal packet when none exists. Refuses to overwrite an
-    existing declaration — origins are fixed at creation."""
-    packet_file = directory / ".openspec.yaml"
-    existing = load_packet(directory)
-    if isinstance(existing, dict) and isinstance(existing.get("origin"),
-                                                 dict):
-        raise SupportError(
-            f"{directory.name}: origin already declared; origins are "
-            "immutable — refusing to overwrite")
-    lines = []
-    if not packet_file.is_file():
-        lines.append(f"schema: spec-driven\ncreated: {created}")
+def _packet_before_write(path: Path) -> tuple[bytes | None, dict]:
+    """Absence permits creation. A link, directory or unreadable file does not."""
+    reject_symlinks(path)
+    try:
+        try:
+            mode = path.lstat().st_mode
+        except FileNotFoundError:
+            return None, {}
+        if not stat.S_ISREG(mode):
+            raise SupportError(f"expected a regular metadata file: {path}")
+        text = packet_text(path)
+        return text.encode("utf-8"), read_packet(text)
+    except (OSError, UnicodeError, PacketMetadataError) as exc:
+        raise SupportError(f"{path}: unreadable metadata: {exc}") from exc
+
+
+def _render_origin_packet(directory: Path, origin: dict, created: str,
+                          prefix: bytes | None) -> bytes:
+    """Validate the prospective packet against the exact preflight bytes."""
+    if prefix is None:
+        prefix = f"schema: spec-driven\ncreated: {created}\n".encode("utf-8")
+    elif not prefix.endswith((b"\n", b"\r")):
+        prefix += b"\n"
     body = [f"origin:", f"  kind: {origin['kind']}", f"  id: {origin['id']}"]
     if origin["kind"] == "staged":
         body.append(f"  path: {origin['path']}")
@@ -3209,10 +3170,121 @@ def write_origin_block(directory: Path, origin: dict,
                 "`approved_by` + `approved_on` (an approved exception) or "
                 "`proposed_by` + `proposed_on` (an unapproved draft); "
                 "neither pair is complete")
-    prefix = packet_file.read_text(encoding="utf-8").rstrip("\n") + "\n" \
-        if packet_file.is_file() else "\n".join(lines) + "\n"
-    packet_file.write_text(prefix + "\n".join(body) + "\n",
-                           encoding="utf-8")
+    rendered = prefix + ("\n".join(body) + "\n").encode("utf-8")
+    try:
+        packet = read_packet(rendered.decode("utf-8"))
+    except PacketMetadataError as exc:
+        raise SupportError(f"{directory.name}: invalid prospective packet: {exc}") from exc
+    if origin["kind"] == "staged" and packet.get("origin") != origin:
+        raise SupportError(f"{directory.name}: staged origin does not round-trip")
+    return rendered
+
+
+def _rollback_packet(path: Path, owner: os.stat_result, before: bytes | None,
+                     rendered: bytes) -> None:
+    """Undo only our publication, including when a writer appended to it."""
+    if not path.is_file() or not os.path.samestat(owner, path.lstat()):
+        return
+    current = path.read_bytes()
+    if current == rendered:
+        _remove_generated(path, owner, rendered)
+    elif current.startswith(rendered):
+        # Only an exact prefix on the same inode proves which bytes are
+        # ours. Leave any unrelated replacement or rewrite alone.
+        # An append starts on a fresh line in the published packet. Keep
+        # the separator that rendering supplied to a no-EOL original.
+        prefix = before or b""
+        if prefix and not prefix.endswith((b"\r", b"\n")):
+            prefix += b"\n"
+        edited = prefix + current[len(rendered):]
+        with _stage_output(path, edited, stat.S_IMODE(owner.st_mode)) as temp:
+            with _claim(path, current) as saved:
+                if not os.path.samestat(owner, saved.lstat()):
+                    raise SupportError(f"{path} was replaced during rollback")
+                _publish_private(temp, path)
+
+
+class _Publication:
+    """One rollback boundary for the packet and all support outputs."""
+
+    def __init__(self):
+        self.undo = ExitStack()
+        self.claims = ExitStack()
+        self.committed = False
+
+    def claim(self, path: Path, before: bytes, recovery: Path | None = None) -> Path:
+        return self.claims.enter_context(_claim(path, before, recovery, self))
+
+
+@contextmanager
+def _publication(packet: Path):
+    publication = _Publication()
+    try:
+        # On failure remove our publications before restoring claimed
+        # originals. Once committed, even a cleanup failure must never
+        # restore just a subset of the originals.
+        with publication.claims, publication.undo:
+            yield publication
+            publication.undo.pop_all()
+            publication.committed = True
+    except (OSError, SupportError) as exc:
+        if publication.committed:
+            raise SupportError(
+                f"{packet}: publication committed; check retained files and lock "
+                f"before retrying cleanup: {exc}") from exc
+        raise
+
+
+def _commit_origin_packet(path: Path, before: bytes | None, rendered: bytes | None,
+                          publication: _Publication, check=None) -> None:
+    """Publish a complete packet and retain the old inode until checks pass."""
+    lock = path.with_name(".openspec.yaml.lock")
+    reject_symlinks(path)
+    try:
+        with lock.open("xb") as stream:
+            owner = os.fstat(stream.fileno())
+    except OSError as exc:
+        raise SupportError(f"cannot lock {path}: {exc}") from exc
+    try:
+        publication.claims.callback(_remove_generated, lock, owner, b"")
+        if _packet_before_write(path)[0] != before:
+            raise SupportError(f"{path}: metadata changed during transition")
+        expected = before if rendered is None else rendered
+        if rendered is not None:
+            mode = None
+            if before is not None:
+                if not os.access(path, os.W_OK):
+                    raise SupportError(f"metadata is not writable: {path}")
+                mode = stat.S_IMODE(path.lstat().st_mode)
+            # Stage first. An append before the rename travels with the
+            # claimed file. A save after it wins the vacant public name.
+            with _stage_output(path, rendered, mode) as temp:
+                if before is not None:
+                    saved = publication.claim(path, before)
+                publication.undo.callback(
+                    _rollback_packet, path, temp.lstat(), before, rendered)
+                _publish_private(temp, path)
+        if check is not None:
+            check()
+        if rendered is not None and before is not None:
+            _check_contents(saved, before, "metadata changed during write")
+        if _packet_before_write(path)[0] != expected:
+            raise SupportError(f"{path}: metadata changed during write")
+    except OSError as exc:
+        raise SupportError(f"cannot update {path}: {exc}") from exc
+
+
+def write_origin_block(directory: Path, origin: dict, created: str) -> None:
+    """Append the validated origin without changing prior packet bytes."""
+    path = directory / ".openspec.yaml"
+    before, existing = _packet_before_write(path)
+    if "origin" in existing:
+        raise SupportError(
+            f"{directory.name}: origin already declared; origins are "
+            "immutable — refusing to overwrite")
+    rendered = _render_origin_packet(directory, origin, created, before)
+    with _publication(path) as publication:
+        _commit_origin_packet(path, before, rendered, publication)
 
 
 def markdown_target(raw: str) -> tuple[str, str] | None:
@@ -3370,8 +3442,10 @@ def record_authorship(text: str, change: str) -> str:
 
 
 def proposed_content(path: Path, target: Path, mapping: dict[Path, Path],
-                     root: Path, change: str, historical: bool = False) -> bytes:
-    data = path.read_bytes()
+                     root: Path, change: str, historical: bool = False, *,
+                     data: bytes | None = None) -> bytes:
+    if data is None:
+        data = path.read_bytes()
     if path.suffix.lower() != ".md":
         return data
     text = data.decode("utf-8")
@@ -3415,11 +3489,189 @@ def select_files(source: Path, requested: list[str]) -> tuple[list[Path], list[P
     return selected, [path for path in all_files if path not in selected]
 
 
+def _publish_private(temp: Path, target: Path) -> None:
+    """Install a private, complete file without clobbering a public name."""
+    reject_symlinks(target)
+    if os.name == "nt":
+        os.rename(temp, target)  # Windows rename always refuses an existing name.
+        return
+    try:
+        os.link(temp, target)
+    except FileExistsError:
+        raise
+    except OSError:
+        # The private file is on the target filesystem, even for a staging
+        # source on a different mount. On Linux without hard links use the
+        # kernel's no-replace rename. Never copy into an exposed destination.
+        if not sys.platform.startswith("linux"):
+            raise
+        import ctypes
+        rename = getattr(ctypes.CDLL(None, use_errno=True), "renameat2", None)
+        if rename is None:
+            raise
+        at_fdcwd, no_replace = -100, 1
+        if rename(at_fdcwd, os.fsencode(temp), at_fdcwd, os.fsencode(target), no_replace):
+            error = ctypes.get_errno()
+            raise OSError(error, os.strerror(error), target)
+    else:
+        # Only private names may be unlinked after linking.
+        temp.unlink()
+
+
 def move_file(source: Path, target: Path) -> None:
-    # Git stores snapshots, not rename operations; review/commit still detects
-    # the move without mutating the caller's index as an implementation side effect.
-    target.parent.mkdir(parents=True, exist_ok=True)
-    shutil.move(str(source), str(target))
+    """Claim the source in a fresh private directory beside it."""
+    reject_symlinks(source)
+    reject_symlinks(target)
+    os.rename(source, target)
+
+
+def _check_contents(path: Path, data: bytes, message: str) -> None:
+    reject_symlinks(path)
+    if not path.is_file() or path.read_bytes() != data:
+        raise SupportError(f"{message}: {path}")
+
+
+def _restore_claim(saved: Path, path: Path, before: bytes, recovery: Path | None) -> None:
+    """Restore the inode or preserve both the editor's save and a recovery copy."""
+    try:
+        try:
+            _publish_private(saved, path)
+            return
+        except FileExistsError:
+            # A newer file owns the name. A staging snapshot may live on
+            # another volume, so publish a fresh copy on that volume too.
+            if recovery is not None:
+                reject_symlinks(recovery)
+                recovery.parent.mkdir(parents=True, exist_ok=True)
+                mode = stat.S_IMODE(saved.lstat().st_mode)
+                with _stage_output(recovery, before, mode) as temp:
+                    _publish_private(temp, recovery)
+                _check_contents(recovery, before, "recovery snapshot changed")
+            _retire_claim(saved, path, before)
+    except (OSError, SupportError) as exc:
+        raise SupportError(f"cannot restore {path}; recover edits at {saved}: {exc}") from exc
+
+
+def _retire_claim(saved: Path, path: Path, before: bytes,
+                  snapshot: Path | None = None) -> None:
+    """Keep late edits out of the published snapshot and available for recovery."""
+    try:
+        _check_contents(saved, before, "original changed during cleanup")
+        # A preceding claim can take time to retire. Keep this original at
+        # its recovery path if its independent copy is no longer intact.
+        if snapshot is not None:
+            _check_contents(snapshot, before, "source snapshot changed during cleanup")
+        if os.name == "nt":
+            # Windows can deny unlink while the reader itself holds the file.
+            saved.unlink()
+            return
+        # On POSIX an old editor descriptor can still write even as we
+        # unlink. Inspect that inode once more across the unlink boundary.
+        with saved.open("rb") as original:
+            saved.unlink()
+            final = original.read()
+            if final != before:
+                mode = stat.S_IMODE(os.fstat(original.fileno()).st_mode)
+                with _stage_output(saved, final, mode) as temp:
+                    _publish_private(temp, saved)
+                raise SupportError("original changed during unlink")
+    except (OSError, SupportError) as exc:
+        raise SupportError(f"cannot retire {path}; check recovery file {saved}: {exc}") from exc
+
+
+@contextmanager
+def _claim(path: Path, before: bytes, recovery: Path | None = None,
+           publication: _Publication | None = None):
+    """Keep the original inode available for rollback, including open-fd edits."""
+    reject_symlinks(path)
+    folder = Path(tempfile.mkdtemp(dir=path.parent, prefix=".transition-"))
+    saved = folder / "original"
+    complete = False
+    try:
+        try:
+            if recovery is None:
+                os.rename(path, saved)
+            else:
+                move_file(path, saved)
+            _check_contents(saved, before, f"{path} changed during transition")
+            yield saved
+            complete = True
+        finally:
+            if complete or (publication is not None and publication.committed):
+                _retire_claim(saved, path, before, recovery)
+            elif os.path.lexists(saved):
+                _restore_claim(saved, path, before, recovery)
+    finally:
+        _remove_empty(folder)
+
+
+def _remove_generated(path: Path, info: os.stat_result, data: bytes) -> None:
+    # Check ownership again *after* claiming the name. A replacement between
+    # the first check and the rename must go back, even with identical bytes.
+    if (path.is_file() and os.path.samestat(info, path.lstat())
+            and path.stat().st_size == len(data) and path.read_bytes() == data):
+        with _claim(path, data) as saved:
+            if not os.path.samestat(info, saved.lstat()):
+                raise SupportError(f"{path} was replaced during rollback")
+
+
+@contextmanager
+def _stage_output(path: Path, data: bytes, mode: int | None):
+    reject_symlinks(path)
+    with tempfile.TemporaryDirectory(dir=path.parent, prefix=".transition-") as folder:
+        temp = Path(folder) / "output"
+        with temp.open("xb") as stream:
+            if stream.write(data) != len(data):
+                raise OSError(f"short write preparing {path}")
+            stream.flush()
+            os.fsync(stream.fileno())
+        _check_contents(temp, data, f"incomplete output for {path}")
+        if mode is not None:
+            temp.chmod(mode)
+        yield temp
+
+
+def _output_identity(path: Path) -> tuple[int, ...]:
+    """Detect replacement and in-place saves without relying on access times."""
+    reject_symlinks(path)
+    info = path.lstat()
+    if not stat.S_ISREG(info.st_mode):
+        raise SupportError(f"expected a regular support file: {path}")
+    return (info.st_dev, info.st_ino, info.st_mode, info.st_size,
+            info.st_mtime_ns, info.st_ctime_ns)
+
+
+def _write_generated(path: Path, data: bytes, undo: ExitStack,
+                     mode: int | None = None) -> tuple[int, ...]:
+    with _stage_output(path, data, mode) as temp:
+        owner = temp.lstat()
+        undo.callback(_remove_generated, path, owner, data)
+        _publish_private(temp, path)
+        identity = _output_identity(path)
+        if identity[:2] != (owner.st_dev, owner.st_ino):
+            raise SupportError(f"support file replaced during publication: {path}")
+        return identity
+
+
+def _remove_empty(path: Path) -> None:
+    if path.is_dir() and not path.is_symlink() and not any(path.iterdir()):
+        path.rmdir()
+
+
+def _prune_committed_topic(publication: _Publication, source: Path) -> None:
+    """Run last even on cleanup errors, retaining every nonempty recovery path."""
+    if publication.committed:
+        for directory in sorted(source.rglob("*"), reverse=True):
+            _remove_empty(directory)
+        _remove_empty(source)
+
+
+def _prepare_parent(path: Path, undo: ExitStack) -> None:
+    reject_symlinks(path)
+    if not path.parent.exists():
+        _prepare_parent(path.parent, undo)
+        path.parent.mkdir()
+        undo.callback(_remove_empty, path.parent)
 
 
 def transition(root: Path, change: str, source_arg: str, requested: list[str],
@@ -3431,7 +3683,13 @@ def transition(root: Path, change: str, source_arg: str, requested: list[str],
     ensure_inside(source, expected, "staging source")
     if source == expected or not source.is_dir():
         raise SupportError("source must be a topic below ideation/staging")
-    destination = change_dir(root, change, archived) / "supporting-docs"
+    packet_dir = change_dir(root, change, archived)
+    packet = packet_dir / ".openspec.yaml"
+    before, existing_packet = _packet_before_write(packet)
+    if has_packaged_support(packet_dir):
+        raise SupportError(f"{change}: packaged support already exists")
+    destination = packet_dir / "supporting-docs"
+    reject_symlinks(destination / "manifest.yaml")
     if (destination / "manifest.yaml").exists():
         raise SupportError(f"support manifest already exists: {destination}")
 
@@ -3450,9 +3708,12 @@ def transition(root: Path, change: str, source_arg: str, requested: list[str],
         if target.exists():
             raise SupportError(f"support destination exists: {target}")
 
+    # Render, hash and recover from the same source bytes, even if the
+    # user edits a staging file while another one is being prepared.
+    originals = {path: path.read_bytes() for path in selected}
     rendered = {
         path: proposed_content(path, mapping[path], mapping, root, change,
-                               historical=archived)
+                               historical=archived, data=originals[path])
         for path in selected
     }
     revision = repo_revision(root)
@@ -3474,7 +3735,7 @@ def transition(root: Path, change: str, source_arg: str, requested: list[str],
             "path": mapping[path].relative_to(destination).as_posix(),
             "sha256": sha256_bytes(rendered[path]),
             "source_path": path.relative_to(root).as_posix(),
-            "source_sha256": sha256_file(path),
+            "source_sha256": sha256_bytes(originals[path]),
             "source_snapshot_path":
                 snapshots[path].relative_to(destination).as_posix(),
         }
@@ -3496,8 +3757,15 @@ def transition(root: Path, change: str, source_arg: str, requested: list[str],
     # gate writes the staged origin automatically. The durable id authority
     # is the staging documents' own `Staging ID:` header; the folder name is
     # the fallback for topics that predate the header convention.
-    header_id = staging_header_id(source)
-    origin_id = header_id or f"{root.name}:staging:{source.name}"
+    try:
+        header_id = staging_header_id(source)
+    except PacketMetadataError as exc:
+        raise SupportError(f"{change}: {exc}") from exc
+    origin_id = (f"{root.name}:staging:{source.name}" if header_id is None
+                 else header_id)
+    if not STAGED_ID_RE.fullmatch(origin_id):
+        raise SupportError(f"{change}: malformed durable origin id {origin_id!r} "
+                           "for kind staged")
     # POSIX SPELLING, not `str(PurePath)`. The origin path is a MACHINE-READABLE
     # RECORD other tools split on `/` — `generator._declared_origin_staging`
     # resolves the demote's destination topic from it, and doc-health's
@@ -3508,15 +3776,17 @@ def transition(root: Path, change: str, source_arg: str, requested: list[str],
     # on the writer's OS.
     origin_rel = source.relative_to(root).as_posix()
     origin = {"kind": "staged", "id": origin_id, "path": origin_rel}
-    existing_packet = load_packet(change_dir(root, change, archived))
-    declared = (existing_packet or {}).get("origin")
+    declared = existing_packet.get("origin")
+    rendered_packet = None
     if isinstance(declared, dict):
         for field in ("kind", "id", "path"):
-            if declared.get(field) not in (None, origin[field]):
+            if declared.get(field) != origin[field]:
                 raise SupportError(
                     f"declared origin `{field}` ({declared.get(field)!r}) "
                     f"disagrees with the transition source "
                     f"({origin[field]!r}) — origins are immutable")
+    else:
+        rendered_packet = _render_origin_packet(packet_dir, origin, transition_date, before)
     manifest = {
         "change_id": change,
         "files": entries,
@@ -3536,29 +3806,76 @@ def transition(root: Path, change: str, source_arg: str, requested: list[str],
         "transitioned_at": transition_date,
     }
 
+    if remaining and header_id is None:
+        # Preserve the legacy derivation only when it actually happened. The
+        # reader cannot distinguish absent and subsequently removed headers.
+        manifest["headerless_staging_repository"] = root.name
+
     action = "MOVE" if apply else "WOULD MOVE"
     for path in selected:
         print(f"{action} {path.relative_to(root)} -> {mapping[path].relative_to(root)}")
     if not apply:
         return manifest
 
-    for path in selected:
-        snapshots[path].parent.mkdir(parents=True, exist_ok=True)
-        snapshots[path].write_bytes(path.read_bytes())
-        move_file(path, mapping[path])
-        mapping[path].write_bytes(rendered[path])
-    destination.mkdir(parents=True, exist_ok=True)
-    (destination / "manifest.yaml").write_text(
-        manifest_text(manifest), encoding="utf-8"
-    )
-    if not isinstance(declared, dict):
-        write_origin_block(change_dir(root, change, archived), origin,
-                           transition_date)
-    for directory in sorted(source.rglob("*"), reverse=True):
-        if directory.is_dir() and not any(directory.iterdir()):
-            directory.rmdir()
-    if source.exists() and not any(source.iterdir()):
-        source.rmdir()
+    # The originals stay on their own filesystems under private names.
+    # Snapshots and rendered files are independent of open editor handles.
+    manifest_path = destination / "manifest.yaml"
+    manifest_bytes = manifest_text(manifest).encode("utf-8")
+    saved = {}
+    outputs = {}
+
+    def check_outputs():
+        for path, identity in outputs.items():
+            if _output_identity(path) != identity:
+                raise SupportError(f"support file changed during publication: {path}")
+
+    def check_publication():
+        check_outputs()
+        _check_contents(manifest_path, manifest_bytes, "support manifest changed")
+        for path, entry in zip(selected, entries):
+            for output, digest in ((snapshots[path], entry["source_sha256"]),
+                                   (mapping[path], entry["sha256"])):
+                reject_symlinks(output)
+                if not output.is_file() or sha256_file(output) != digest:
+                    raise SupportError(f"support checksum mismatch: {output}")
+        if remaining:
+            # Reconstruct the original topic from live documents and
+            # verified snapshots. Compare actual headers before applying
+            # any legacy fallback, including changes from absent to set.
+            evidence = manifest.copy()
+            evidence.pop("headerless_staging_repository", None)
+            try:
+                current = verified_staging_id(source, packet_dir, evidence, origin)
+            except PacketMetadataError as exc:
+                raise SupportError(f"{change}: {exc}") from exc
+            if current != header_id:
+                raise SupportError(f"{change}: staging ID changed during transition")
+        # An editor may still have an earlier inode open while we hash
+        # a later output. Recheck every claim after all the output reads.
+        for path in selected:
+            if os.path.lexists(path):
+                raise SupportError(f"staging source recreated: {path}")
+            _check_contents(saved[path], originals[path], "staging source changed")
+
+    try:
+        with _publication(packet) as publication:
+            publication.claims.callback(_prune_committed_topic, publication, source)
+            undo = publication.undo
+            for path in selected:
+                snapshot, target = snapshots[path], mapping[path]
+                _prepare_parent(snapshot, undo)
+                _prepare_parent(target, undo)
+                saved[path] = publication.claim(path, originals[path], snapshot)
+                mode = stat.S_IMODE(saved[path].stat().st_mode)
+                outputs[snapshot] = _write_generated(snapshot, originals[path], undo, mode)
+                outputs[target] = _write_generated(target, rendered[path], undo, mode)
+            outputs[manifest_path] = _write_generated(manifest_path, manifest_bytes, undo)
+            _commit_origin_packet(packet, before, rendered_packet, publication, check_publication)
+            # Recheck output identities last, after the header, source and
+            # packet reads, while the entire publication can still roll back.
+            check_outputs()
+    except OSError as exc:
+        raise SupportError(f"{change}: cannot move support: {exc}") from exc
     return manifest
 
 
@@ -3680,12 +3997,21 @@ def package(root: Path, change: str, packaged_at: str, archived: bool,
     support = directory / "supporting-docs"
     if not support.is_dir():
         raise SupportError(f"supporting-docs folder not found: {support}")
+    if has_packaged_support(directory):
+        raise SupportError(f"{change}: packaged support already exists")
     active_manifest = load_manifest(support / "manifest.yaml")
+    if not archived:
+        try:
+            check_transition_lineage(directory, active_manifest, load_packet(directory))
+        except PacketMetadataError as exc:
+            raise SupportError(str(exc)) from exc
     if active_manifest.get("notebook_workspace") and not final_import_complete:
         raise SupportError("final NotebookLM source import is not recorded")
     errors = verify_active_support(directory)
-    errors.extend(origin_errors(root, directory, strict=False,
-                                manifest=active_manifest))
+    # A direct package must replay partial evidence before removing the
+    # only unpacked copy, just as an active archive preflight would.
+    partial = not archived and bool(active_manifest.get("remaining_paths"))
+    errors.extend(origin_errors(root, directory, strict=partial, manifest=active_manifest))
     if errors:
         raise SupportError("; ".join(errors))
 
@@ -3709,56 +4035,24 @@ def package(root: Path, change: str, packaged_at: str, archived: bool,
     action = "PACKAGE" if apply else "WOULD PACKAGE"
     print(f"{action} {support} ({len(files)} files)")
     if apply:
-        (directory / "supporting-docs.tar.gz").write_bytes(bundle)
-        (directory / "supporting-docs.manifest.yaml").write_text(
-            manifest_text(archive_manifest), encoding="utf-8"
-        )
+        # Never overwrite a package published after preflight. Remove only
+        # our own unmodified outputs if the other destination is occupied.
+        with ExitStack() as undo:
+            _write_generated(directory / "supporting-docs.tar.gz", bundle, undo)
+            _write_generated(directory / "supporting-docs.manifest.yaml",
+                             manifest_text(archive_manifest).encode("utf-8"), undo)
+            undo.pop_all()
         shutil.rmtree(support)
     return archive_manifest
 
 
-def safe_tar_members(bundle: Path) -> dict[str, bytes]:
-    members = {}
-    with tarfile.open(bundle, "r:gz") as archive:
-        for member in archive.getmembers():
-            pure = PurePosixPath(member.name)
-            if member.issym() or member.islnk() or pure.is_absolute() or ".." in pure.parts:
-                raise SupportError(f"unsafe archive member: {member.name}")
-            if not member.isfile():
-                continue
-            stream = archive.extractfile(member)
-            if stream is None:
-                raise SupportError(f"unreadable archive member: {member.name}")
-            members[member.name] = stream.read()
-    return members
-
-
 def verify_archive(directory: Path) -> list[str]:
-    manifest_path = directory / "supporting-docs.manifest.yaml"
-    bundle = directory / "supporting-docs.tar.gz"
-    manifest = load_manifest(manifest_path)
-    errors = []
-    if not bundle.is_file():
-        return [f"missing support bundle: {bundle}"]
-    if sha256_file(bundle) != manifest.get("bundle", {}).get("sha256"):
-        errors.append(f"bundle checksum mismatch: {bundle}")
+    manifest = load_manifest(directory / "supporting-docs.manifest.yaml")
     try:
-        members = safe_tar_members(bundle)
-    except (SupportError, tarfile.TarError, OSError) as exc:
-        return errors + [str(exc)]
-    # The bundle's member names are POSIX by construction (`deterministic_bundle`
-    # writes `as_posix()`, on every platform), so the manifest side is the only
-    # half of this comparison that a Windows writer could have spelled the other
-    # way. Normalize it and the two halves are the same alphabet again; without
-    # it the inventory sets differ and a sound bundle reads as corrupt.
-    expected = {manifest_rel(entry["path"]): entry["sha256"]
-                for entry in manifest.get("files", [])}
-    if set(members) != set(expected):
-        errors.append(f"bundle member inventory mismatch: {bundle}")
-    for path, data in members.items():
-        if path in expected and sha256_bytes(data) != expected[path]:
-            errors.append(f"bundled file checksum mismatch: {path}")
-    return errors
+        verified_bundle_members(directory, manifest)
+    except PacketMetadataError as exc:
+        return [str(exc)]
+    return []
 
 
 def verify(root: Path, change: str | None) -> list[str]:
@@ -3808,8 +4102,8 @@ def verify(root: Path, change: str | None) -> list[str]:
                             directory / "supporting-docs.manifest.yaml")))
                 except SupportError as exc:
                     errors.append(str(exc))
-        elif change:
-            errors.extend(origin_errors(root, directory, strict=True))
+        else:
+            errors.extend(origin_errors(root, directory, strict=bool(change)))
     misplaced = list((root / "openspec" / "specs").rglob("supporting-docs.tar.gz"))
     errors.extend(f"support bundle under canonical specs: {path}" for path in misplaced)
     return errors

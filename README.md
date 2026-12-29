@@ -606,6 +606,10 @@ Every DomainxFactory must validate against the canonical contract:
 
 ## OpenSpec Records
 
+- [Read provenance extensions](openspec/changes/read-openspec-provenance-extensions/proposal.md)
+  — [Feature 052](specs/052-openspec-provenance-readers/spec.md) is a draft.
+  It adds compatible readers while retaining the current CLI pin and writer format.
+
 - [Independent factory components](openspec/changes/split-factory-components/proposal.md)
   · [Ratified 2026-12-27](openspec/changes/split-factory-components/review/ratification.md)
   · [Public assemblies and checks](openspec/changes/split-factory-components/review/qualification.md)
