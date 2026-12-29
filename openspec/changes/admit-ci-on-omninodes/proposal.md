@@ -1,5 +1,6 @@
 ---
-Status: draft
+Status: ratified
+Ratified: 2026-12-29 by Brett Heap at 7510684ad (review/ratification.md)
 Authored: 2026-12-29
 Kind: governance
 code_surface: none (this change edits requirement text only; omniGate, omniManager and the pool service build the behavior under their own changes)
