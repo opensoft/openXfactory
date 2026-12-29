@@ -152,6 +152,7 @@ artifact that drifts.
 
 from __future__ import annotations
 
+import hashlib
 import importlib.util
 import re
 import subprocess
@@ -368,7 +369,7 @@ class PinMember:
     # a False is a MEASUREMENT and states it.
     key_expected: bool = True
     # Whether the pin OWES resolution. Defaulted to `MUST_RESOLVE` because that
-    # is what a DERIVATION pin is, and every row but one is one: a member
+    # is what a DERIVATION pin is. A member
     # claiming the exemption has to say so, rather than a member owing
     # resolution having to remember to ask for it.
     reachability: str = MUST_RESOLVE
@@ -385,6 +386,9 @@ class PinMember:
     # so that member alone states the third axis (verifier finding, PR #816).
     requires_field: str = ""
     requires_value: str = ""
+    # Narrow a measured site to one frozen record. Compare the text supplied
+    # by committed_text before extracting any site from it.
+    record_sha256: str = ""
 
     def line_re(self) -> re.Pattern:
         if self.pattern:
@@ -401,15 +405,17 @@ class PinMember:
         return _wide_field_re(self.key)
 
     def record_matches(self, text: str) -> bool:
-        """Whether a record's full text carries this member's required
-        companion field:value pair — True unconditionally when the member
-        declares none, which is the ordinary case.
+        """Check the optional frozen record digest and companion field.
+        A member without either constraint matches every record at its path.
 
         Reuses `_wide_field_re`, the same "any scalar value under this key"
         lookup the non-commit-value classification already trusts, so the
         record's ACTUAL companion field is read rather than guessed at from
         the path alone. Comment lines are skipped for the same reason every
         other scan in this module skips them."""
+        if self.record_sha256:
+            if hashlib.sha256(text.encode("utf-8")).hexdigest() != self.record_sha256:
+                return False
         if not self.requires_field:
             return True
         pattern = _wide_field_re(self.requires_field)
@@ -495,6 +501,23 @@ PIN_CLASS: tuple[PinMember, ...] = (
         reproduction=MEASURED, locality=REPO_LOCAL, presence=CURRENT,
         note="The two exact Ops and domain ratification records bind the "
              "coordinator's reviewed base. Local reachability remains required.",
+    ),
+    # The C-01 receipt identifies this frozen document by SHA-256. Read a
+    # literal marker so the common word "base" stays out of the global sweep.
+    PinMember(
+        id="private-connectivity-qa-edge-c01-draft-base",
+        paths=(
+            "openspec/changes/qualify-private-connectivity-qa-edge-handoff/review/c01-scope-and-freeze.json",
+        ),
+        key="coordinator.base", key_form="prose",
+        pattern=r'^    "base": "([0-9a-f]{40})' + HEX_BOUNDARY + r'",$',
+        record_sha256="a0568136f55cb062685543a52231d730c11339945e98686e76520713dcd667f7",
+        generator="feature 043 QA edge C-01 scope and freeze record",
+        reproduction=MEASURED, locality=REPO_LOCAL, presence=CURRENT,
+        reachability=HISTORICAL_EVIDENCE,
+        note="HISTORICAL_EVIDENCE records the coordinator draft observed at "
+             "freeze time. The separate protected_head pins and the receipt "
+             "retain their existing reachability obligations.",
     ),
     PinMember(
         id="private-connectivity-qa-edge-scope-protected-head",

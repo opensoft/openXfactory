@@ -1207,7 +1207,9 @@ def test_the_pin_counts_did_not_move_and_no_site_is_classified_twice():
     # under one exact-path commit member. All six owe local reachability.
     # P08 adds exactly the factory and adapter measured baseline sites/members.
     # Each admitted assembly adds one external commit at one exact path.
-    assert (standing_sites, standing_members) == (1587, 48)
+    # The exact C-01 scope text contributes one historical draft site.
+    # The coordinator and Tenant protected heads keep their original rows.
+    assert (standing_sites, standing_members) == (1588, 49)
     # A component pin must resolve in its assembly, even if the commit
     # also happens to exist in the local object database.
     for component in ("openxmuscle", "openxmesh", "openxmind"):

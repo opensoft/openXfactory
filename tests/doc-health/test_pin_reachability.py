@@ -52,6 +52,14 @@ import test_ideation_readiness as tir
 # fixtures
 # =========================================================================
 
+C01_SCOPE = (
+    "openspec/changes/qualify-private-connectivity-qa-edge-handoff/"
+    "review/c01-scope-and-freeze.json"
+)
+C01_DRAFT = "3678dcc5c2d7d6f1a11b0c40b346311ff2ffdc2c"
+C01_MEMBER = "private-connectivity-qa-edge-c01-draft-base"
+
+
 def _git(repo, *args, check=True):
     return subprocess.run(["git", "-C", str(repo), *args],
                           capture_output=True, text=True, check=check)
@@ -1550,8 +1558,13 @@ def test_every_declared_repo_local_pin_in_this_repository_resolves():
         assert member.reachability == pc.HISTORICAL_EVIDENCE
         assert pc.FULL_SHA_RE.match(result.site.pin)
         assert pc.path_matches(result.site.path, member.paths)
-        assert pc.path_matches(result.site.path,
-                               ("ideation/dashboard/intents/**",))
+        if member.id == C01_MEMBER:
+            assert (result.site.path, result.site.key, result.site.pin) == (
+                C01_SCOPE, "coordinator.base", C01_DRAFT)
+        else:
+            assert member.id == "gate-intent-snapshot-rev"
+            assert pc.path_matches(result.site.path,
+                                   ("ideation/dashboard/intents/**",))
         assert pc.reachable_from_main(repo, result.site.pin,
                                       report.main_ref) is False, (
             "a historical pin main DOES reach is reported PASS, so a "
@@ -1847,10 +1860,13 @@ def test_a_whole_object_name_is_unaffected_in_every_serialization(tmp_path):
             assert m.group(m.lastindex) == pin, f"{name} / {label}"
 
     prose = {m.id: m for m in pc.PIN_CLASS if m.pattern}
-    assert set(prose) == {"cross-reference-rendered", "gate-action-record", "sonar-scanner-action"}, (
+    assert set(prose) == {
+        "cross-reference-rendered", "gate-action-record", "sonar-scanner-action", C01_MEMBER,
+    }, (
         "a prose member was added or renamed; give it a line here and confirm "
         "its pattern carries the boundary")
     prose_lines = {
+        C01_MEMBER: f'    "base": "{pin}",',
         "sonar-scanner-action": f"uses: SonarSource/sonarqube-scan-action@{pin}",
         "cross-reference-rendered": f"- Source revision: `{pin}`",
         "gate-action-record":
@@ -1901,6 +1917,7 @@ def test_the_boundary_is_carried_by_every_site_building_expression():
             continue
         # the line each prose member's own pattern is written to read
         marker = {
+            C01_MEMBER: '    "base": "{v}",',
             "cross-reference-rendered": "- Source revision: `{v}`",
             "gate-action-record": "  recipe: … at source_revision {v}",
             "sonar-scanner-action": "uses: SonarSource/sonarqube-scan-action@{v}",
@@ -2617,6 +2634,42 @@ def test_private_connectivity_q0_owner_ratification_is_local_and_path_scoped(tmp
     assert any(result.site.path == domain and result.site.pin == orphan
                for result in report.orphans)
     assert any(site.path == neighbor for site in pc.uncovered_sites(repo))
+
+
+def test_qa_edge_only_the_frozen_draft_is_historical(tmp_path):
+    text = pc.committed_text(REPO_ROOT, "HEAD", C01_SCOPE)
+    repo = _init(tmp_path / "repo")
+    _write(repo, C01_SCOPE, text)
+    _write(repo, C01_SCOPE.replace("c01-scope", "other-scope"), text)
+    _commit(repo, "copy the recorded C-01 scope and a neighbor")
+    report = _verify(repo)
+    assert [(r.site.path, r.site.key, r.site.pin, r.site.member_id)
+            for r in report.historical] == [
+        (C01_SCOPE, "coordinator.base", C01_DRAFT, C01_MEMBER)
+    ]
+    # This synthetic main has neither the draft nor the protected commit.
+    # The local protected head must still be an orphan here.
+    assert [(r.site.path, r.site.key, r.site.pin) for r in report.orphans] == [
+        (C01_SCOPE, "protected_head", "1caab36751dc1af729afe94ea1509c4fb9a09114")
+    ]
+    assert any(r.site.locality == pc.CROSS_REPOSITORY and r.site.key == "protected_head"
+               and r.verdict == pc.NOT_APPLICABLE for r in report.results)
+
+
+def test_qa_edge_draft_classification_cannot_move_or_expand(tmp_path):
+    text = pc.committed_text(REPO_ROOT, "HEAD", C01_SCOPE)
+    repo = _init(tmp_path / "changed")
+    for changed in (
+        text.replace(C01_DRAFT, "a" * 40),
+        text.replace('"coordinator":', '"neighbor":'),
+        text.replace('"base":', '"other":'),
+        text.replace('"protected_head":', '"base":', 1),
+    ):
+        assert changed != text
+        _write(repo, C01_SCOPE, changed)
+        _commit(repo, "substitute the reference or its surroundings")
+        assert all(site.member_id != C01_MEMBER
+                   for site in pc.member_sites(repo, paths=[C01_SCOPE]))
 
 
 def test_qa_edge_handoff_base_references_are_exact_local_pins(tmp_path):
