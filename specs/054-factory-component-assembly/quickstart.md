@@ -9,10 +9,11 @@ python3 -B -m pytest -q tests/component_assembly tests/doc-health/test_pin_shape
   tests/doc-health/test_tag_hygiene_pinned_targets.py
 python3 -B -m pytest -q tests/component_assembly/foundry_parity.py
 python3 -B -m pytest -q tests/component_assembly/muscle_parity.py
+python3 -B -m pytest -q tests/component_assembly/mesh_parity.py
 python3 -B scripts/validate-manifest-digests.py
 ```
 
-Run both parity tests after the graph check. The first requires the
+Run all three parity suites after the graph check. The first requires the
 Foundry selected by [xMuscle](../../components/openXmuscle)
 and checks the synthetic inputs, expectations and both pairs of readers.
 All four must reproduce 144 observations across 40 families and 90 variants.
@@ -25,6 +26,13 @@ against the reference Python and Node interpreters. It compares the
 independent duplicate submission with the managed transfer and checks
 that revoking delivery prevents work. For offline use without openXfactory,
 follow the [xMuscle guide](https://github.com/opensoft/openXmuscle#run-a-worker-simulation).
+
+The third compares the selected xMesh bindings, public examples and
+parked delivery with the reference. It checks all nine outcomes on
+each of 20 addresses, then passes evidence from an offline worker
+through xMesh. Only the permitted status reaches the recipient.
+A retry must not return old evidence or contact the receiver again.
+For independent use, see the [xMesh guide](https://github.com/opensoft/openXmesh#local-routing).
 
 For an upgrade, review the child assembly first. Change its gitlink and
 complete selection pin together. Repeat the checks in a clean checkout.
