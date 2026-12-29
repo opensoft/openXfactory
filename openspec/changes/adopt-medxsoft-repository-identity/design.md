@@ -25,9 +25,9 @@ Its answer had three moving parts, and all three transfer directly:
 
 | that change | this change |
 | --- | --- |
-| rename the LIVE surfaces to Subject / Tenant / Domain | rename the twenty live occurrences to `MedxSoft/MedxFactory` |
-| FREEZE released machine spellings byte-stable (`customer_subject_ref`, role kinds, `$id`s) | FREEZE the ten occurrences in archives, a dated decision record, dated verification tables, and one incident narrative |
-| publish `contracts/policies/layer-vocabulary.yaml` so a frozen spelling resolves by lookup | publish `contracts/policies/repository-identity.yaml` so a former identity resolves by lookup |
+| rename the LIVE surfaces to Subject / Tenant / Domain | rename only current assertions identified at integration |
+| FREEZE released machine spellings byte-stable (`customer_subject_ref`, role kinds, `$id`s) | preserve archived packets, dated records and attribution verbatim |
+| publish `contracts/policies/layer-vocabulary.yaml` so a frozen spelling resolves by lookup | verify or append each transfer in `contracts/policies/repository-identity.yaml` |
 
 The differences are worth stating, because they are what makes this the smaller
 change of the two. There is **no machine-identifier freeze problem here**: no
@@ -38,31 +38,36 @@ it, but because a record must keep saying what was true when it was written.
 
 ## 3. The freeze boundary, stated as a test
 
-The line between "rename" and "leave verbatim" is not a judgment call per file;
-it is one question asked of each occurrence:
+Before editing, capture the exact integration commit. Enumerate all occurrences
+of `opensoft/MedxFactory` and `opensoft/MedxEHR` across its tracked blobs,
+including URLs, comments and multiple matches per line. Exclude only this
+packet (`openspec/changes/adopt-medxsoft-repository-identity/`) from the
+proposal comparison. Record the identity, path, byte range, context and
+disposition of each match. Classify by use, including within a single file.
+File the reproducible scan and results as change evidence. Count distinct
+paths by their combination of dispositions so a mixed file counts once.
 
-> **Does this string assert what IS, or does it record what WAS READ?**
+| Disposition | Test and treatment |
+| --- | --- |
+| Live | The reference asserts a current identity. Rename it and verify the canonical replacement. This includes `PINNED_TABLE` because it pins the live fixture. |
+| Frozen | The passage records history. Keep archives, dated evidence, decisions, verification tables, the README transfer record and policy preamble byte-identical. |
+| Lookup | A `transfers[].former` key identifies the old address for resolution. Retain an exact completed row. Account separately for any new keys. |
+| Excluded | Record each exclusion and its reason. Preserve unrelated examples such as the historical `GH_REPO` usage. Record matches in another lane's unmerged change as NOT SWEPT with the owner named, leaving edits to that owner. |
 
-- A regression denominator entry, a negative fixture, an installation example, a
-  README enumeration and a document's prose all assert what IS. They are wrong
-  the moment the assertion stops being true. **Rename.**
-- An archived packet's `evidence/`, a dated decision record, and a dated
-  verification table pinning `(repository, commit, path, digest)` all record what
-  was read at a stated moment. Editing them makes them assert something the run
-  that wrote them did not read. **Leave verbatim.**
+Bare names and already canonical addresses stay unchanged outside the former-name
+counts. Apply the promoted `repository-identity` rules for unmerged work,
+covered material and authorization scopes if the scan finds them.
 
-Two occurrences sit outside both arms and are handled explicitly:
-
-- **`tests/hermes_runtime_contracts/test_domain_regression.py:67`** looks like a
-  test constant and is really a **pin of a live fixture**. It asserts what the
-  fixture IS, row for row. It renames with the fixture, in the same commit, or
-  the suite goes red — which is the mechanism working, not a cost.
-- **`scripts/ideation_dashboard/session_pr.py:209` and the three occurrences in
-  `tests/ideation-dashboard/test_session_confinement.py`** are an arbitrary
-  example `GH_REPO=` value inside prose about a recorded confinement incident.
-  The string is not repository identity at all — any repository name would serve
-  — so neither arm applies and the honest treatment is to leave the narrative
-  alone.
+For each protected file save its path and raw blob digest. For a mixed file,
+also delimit the protected passage by stable context and save its exact bytes.
+Compare the same paths and protected bytes against the final candidate.
+Allow just the reviewed live edits and bookkeeping outside those passages.
+For the policy, require the entire original blob as an unchanged prefix and
+allow only verified missing rows after it. Re-scan the candidate and reconcile
+every occurrence, including new lookup keys and any dated release notes.
+Reject missing, moved or altered evidence, unclassified matches and remaining
+live former names in scope even when aggregate totals agree. Repeat from a fresh
+baseline after any rebase.
 
 ## 4. The consequence nobody would guess: the sort order moves
 
@@ -75,11 +80,11 @@ that:
 assert repositories == sorted(repositories, key=lambda value: value.encode("utf-8"))
 ```
 
-`M` is `0x4D` and `o` is `0x6F`, so `MedxSoft/MedxFactory` sorts BEFORE
-`opensoft/AdxFactory`. The renamed entry **moves from third position to first**,
-and `PINNED_TABLE` — which is compared to the fixture by `zip` in document order
-— moves with it in the same commit. A rename that respells without reordering
-leaves the fixture schema-valid and the suite red.
+At `7ed23382f`, `MedxSoft/MedxFactory` moves from **fourth to first**.
+`M` (0x4D) precedes both `c` (0x63) in `codeXfactory/codexFactory` and `o`
+(0x6F) in `opensoft/…`. Recompute the order at integration. Move
+`PINNED_TABLE` with the fixture in the same commit because the test compares
+it with `entries` by `zip` in document order.
 
 The negative fixtures under `fixtures/regression/` are respelled for
 consistency; their ordering is not asserted by any test and the validator does
@@ -90,12 +95,28 @@ transferred.
 
 ## 5. Version treatment, derived rather than assumed
 
-Six of the fifteen edited files are members of the `contract-v2.0` digest
-inventory: the regression inventory fixture, its three negative fixtures,
-`contracts/hermes-runtime/README.md`, and `docs/contract-versioning-policy.md`
-(a versioning document, and membership is closed over those). None is in
-`scripts/doc_health/release_inventory.py`'s `EDITORIAL` set, which holds exactly
-`contracts/CHANGELOG.md`, `contracts/manifest.yaml` and `contracts/README.md`.
+The original six-member estimate missed two normative documents. At both
+`contract-v2.0` and `contract-v4.9` the same **eight** live targets are direct
+non-editorial members.
+
+- `contracts/hermes-runtime/fixtures/domain-regression-inventory.yaml` and
+  the three negative regression fixtures in task 2.3
+- `contracts/hermes-runtime/README.md`
+- `docs/contract-versioning-policy.md`
+- `docs/terminology-and-repo-topology.md`
+- `docs/xfactory-domain-factory-model.md`
+
+At integration read `contract_bundle_version` from `contracts/manifest.yaml`.
+Intersect the actual changed paths with the declared digest inventory and
+separate `EDITORIAL` as defined in `scripts/doc_health/release_inventory.py`.
+Compare raw blob digests and modes before and after. Report pre-existing
+drift separately. Changing either of the last two documents in isolation
+must produce an `ERROR` for that path under `release-inventory-drift`.
+
+Neither historical inventory directly includes `contracts/policies/repository-identity.yaml`.
+A policy-only edit can therefore leave the direct comparison clean and still
+invalidate the manifest's per-file SHA-256. Check that registration independently
+in every case, even if a later inventory also lists the policy.
 
 Two rules then decide the treatment, and neither leaves discretion:
 
@@ -111,7 +132,7 @@ Two rules then decide the treatment, and neither leaves discretion:
    layer-role vocabulary, which this does not touch. `contract_schema_version`
    stays at 1.
 
-So: the next available additive minor after `contract-v2.0`, **allocated at
+Use the next available additive minor at integration, **allocated at
 realization** through the policy's Bundle Realization Order. No number is
 reserved in this proposal, because the policy forbids reserving one before merge
 order is known.
@@ -124,18 +145,31 @@ a migration note, not a deprecation: there is no shape that could accept both
 spellings, and a consumer on an older bundle keeps using the older key with the
 older bundle, which still verifies at its own tag.
 
-`contracts/policies/repository-identity.yaml` follows `layer-vocabulary.yaml`'s
-registration exactly — a `contracts/manifest.yaml` entry of `type: policy` with a
-per-file `sha256` and a `consumption_rule`. Whether it also becomes a digest
-inventory member is settled at the cut by
-`scripts/validate-contract-release.py build`, and the observed precedent is that
-`contracts/policies/layer-vocabulary.yaml` is registered in the manifest and is
-NOT a member of `contract-v2.0`'s inventory.
+### Existing registration, 2026-12-29
 
-## 6. Why a new capability
+The `adopt-codexfactory-repository-identity` task 1.1 amendment of 2026-09-08
+and `contracts/manifest.yaml` establish the policy and its one registration.
+At the integration revision and after each rebase, verify a single registration
+by ID and path and its SHA-256 over the unmodified policy blob. Validate both
+transfers against confirmation evidence, `field_rules` and `pending_row_rule`
+before writing either. Preserve prior rows, comments, approval provenance,
+header and registration metadata. Reject duplicate, conflicting, pending,
+malformed or unproved mappings. An exact completed row is retained as written.
 
-Set out in the proposal and not repeated here. The one point worth keeping in
-the design record: the alternative considered and rejected was hanging the rule
+| Exact completed rows present | Append | Retain | Policy SHA-256 in manifest |
+| ---: | ---: | ---: | --- |
+| 0 | 2 | 0 | Update from final bytes |
+| 1 (either transfer) | 1 | 1 | Update from final bytes |
+| 2 | 0 | 2 | Verify unchanged |
+
+Keep one registration. Verify its digest again after the edit. The release
+entry identifies which transfers were added and which retained, with actual
+counts. A retry with both rows present leaves the policy and its digest
+unchanged. The live rename and bundle checks still apply independently.
+
+## 6. Why extend repository-identity
+
+The promoted repository-identity capability now exists. The original alternative was hanging the rule
 on `repo-boundary-governance`, which already spells `opensoft/…` three times.
 It was rejected because that capability's requirements are about WHICH
 repository holds WHICH authority, and an identity rule placed inside an

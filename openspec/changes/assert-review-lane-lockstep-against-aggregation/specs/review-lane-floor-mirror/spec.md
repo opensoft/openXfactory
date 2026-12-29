@@ -1,17 +1,3 @@
-# review-lane-floor-mirror Specification
-
-ONE `## ADDED` requirement. **No `## MODIFIED` block, and that is a decision
-rather than an omission** (`design.md` D3): three active changes carry deltas on
-this capability — `amend-mirror-floor-regeneration-merge-authority` (a
-`## MODIFIED` block on *An automated pin advance only ever proposes*),
-`admit-review-lane-repin-to-merge-approval-envelope` and
-`extend-merge-master-envelope-to-floor-bot-lanes` (four and three `## ADDED`
-requirements) — and none of them names the requirement below or is named by it.
-The hazard this closes is not in any promoted requirement's text; it is in the
-GAP between the pin advance this capability automates and a field of the pin
-file that no requirement has ever obliged anyone to measure. Adding the
-obligation collides with nothing and rewords nothing.
-
 ## ADDED Requirements
 
 ### Requirement: The pin's cross-repository lockstep state is measured against the aggregation's own surfaces, never declared alone
