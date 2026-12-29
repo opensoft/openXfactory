@@ -2,7 +2,7 @@
 
 - [ ] 1.1 Review the three spec files with the clearing, enrollment and Foundry owners. Confirm that no governed host or enrolled worker has to change.
 - [x] 1.2 Compare both modified requirements with the ratified ones again. Confirm that all ratified text and scenarios are still there, apart from the one scenario that now names the exception.
-- [ ] 1.3 When a PR exists, generate its sequencing ledger rows with the real PR number, inspect the diff and require `scripts/validate-sequenced-after.py . --ledger-diff` to pass. Add the `README.md` record. Verify strict validation with the pinned CLI on that revision.
+- [x] 1.3 When a PR exists, generate its sequencing ledger rows with the real PR number, inspect the diff and require `scripts/validate-sequenced-after.py . --ledger-diff` to pass. Add the `README.md` record. Verify strict validation with the pinned CLI on that revision.
 - [ ] 1.4 Record the owner's decision on that exact revision. No real repository uses an omniNode for CI before then.
 
 ## 2. Hand off the matching text
