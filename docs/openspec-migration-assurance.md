@@ -1,5 +1,7 @@
 # OpenSpec migration assurance
 
+Status: draft
+
 Use [feature 053](../specs/053-openspec-migration-assurance/spec.md) before changing the corpus for an upgrade and again on each proposed batch. This optional shared diagnostic produces review evidence without editing the target checkout, approving a PR or changing the active CLI.
 
 ## Inputs and trust
