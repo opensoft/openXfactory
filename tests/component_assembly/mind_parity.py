@@ -162,3 +162,19 @@ def test_evidence_is_not_verification(mind):
     assert (finishing["decision"], finishing["reason"]) == ("reconcile", "cleanup")
     done = mind.decide(request(dict(status=status, verified=True, cleanup=True)))
     assert (done["decision"], done["reason"], done["effects"]) == ("stop", "verified", 0)
+
+
+def test_tracking_requires_only_the_mind_selection(monkeypatch):
+    selected = []
+
+    def mind_only(name):
+        selected.append(name)
+        assert name == "openxmind"
+        return load(name)
+
+    monkeypatch.setattr(evaluate, "load", mind_only)
+    raw = json.dumps(request({})).encode()
+    assert evaluate.decide(evaluate.decode(raw))["decision"] == "poll"
+    assert selected
+    with pytest.raises(ValueError):
+        evaluate.decode(b'{"table":"tracking",' + raw[1:])

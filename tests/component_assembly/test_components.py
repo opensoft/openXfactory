@@ -310,15 +310,19 @@ def test_loader_ignores_unchecked_bytecode_for_package_and_children(leaf):
     assert foreign.returncode and "Foreign package" in foreign.stderr
 
 
-@pytest.mark.parametrize("command", ["validate-council-convening.py", "check-headless-architecture.py",
-                                     "validate-headless-profile.py", "validate-headless-evidence.py",
-                                     "validate-omnigate-rings.py"])
-def test_missing_runtime_is_a_dependency_failure(command):
+@pytest.mark.parametrize(("command", "arguments"), [
+    ("validate-council-convening.py", []),
+    ("check-headless-architecture.py", []),
+    ("validate-headless-profile.py", ["--declaration", "a", "--inventory", "b", "--json"]),
+    ("validate-headless-evidence.py", ["--scope", "a", "--report", "b", "--json"]),
+    ("validate-omnigate-rings.py", ["--all"]),
+])
+def test_missing_runtime_is_a_dependency_failure(command, arguments):
     import json
     import sys
 
     result = subprocess.run(
-        [sys.executable, "-B", SCRIPT.with_name(command)],
+        [sys.executable, "-B", SCRIPT.with_name(command), *arguments],
         env={"PATH": ""}, text=True, capture_output=True, check=False,
     )
     assert result.returncode == 2
