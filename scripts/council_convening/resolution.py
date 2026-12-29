@@ -358,15 +358,7 @@ def select_class(selector, class_inputs) -> str | None:
     return None
 
 
-def expected_roster(standing_seats, conditions) -> list:
-    """R6: the standing seats in order, then each held condition's seat in
-    condition order, each appended only if absent."""
-    roster = list(standing_seats)
-    for condition in conditions:
-        seat = condition["seat"]
-        if condition["held"] and seat is not None and seat not in roster:
-            roster.append(seat)
-    return roster
+expected_roster = predicates.council.expected_roster
 
 
 def _projection_council(council) -> tuple[bool, Mapping]:
@@ -714,18 +706,10 @@ def roster_rules(record) -> None:
 
     The snapshot half runs them too, over the record a snapshot embeds (E4 step
     2; Phase 3 pre-review M3, 2026-10-09)."""
-    prov = record["required_seats_provenance"]
-    conditions = prov["conditions"]
-    for condition in conditions:
-        if condition["held"] and condition["seat"] is None:
-            raise Refused("condition_seat_unbound", "seat")
-    seats = record["required_seats"]
-    if not seats:
-        raise Refused("roster_empty", "required_seats")
-    if len(set(seats)) != len(seats):
-        raise Refused("roster_duplicate_seat", "required_seats")
-    if seats != expected_roster(prov["standing_seats"], conditions):
-        raise Refused("roster_mismatch", "required_seats")
+    try:
+        predicates.council.roster_rules(record)
+    except predicates.council.Refused as exc:
+        raise Refused(exc.code, exc.member) from None
 
 
 def _live_head(record, run: _Run) -> None:

@@ -8,6 +8,8 @@ import sys
 
 import pytest
 
+from scripts.council_convening import predicates, resolution
+from scripts.factory_components import load
 from scripts.headless_profile import evaluate
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -22,9 +24,11 @@ SUITE = json.loads((DATA / "tracking-vectors.json").read_bytes())
 
 
 @pytest.fixture
-def mind(monkeypatch):
-    monkeypatch.syspath_prepend(str(MIND.parent))
-    import openxmind
+def mind():
+    openxmind = load("openxmind")
+    assert evaluate.engine("tracking") is openxmind.tracking
+    assert predicates.council is openxmind.council
+    assert resolution.expected_roster is openxmind.council.expected_roster
 
     assert Path(openxmind.__file__).resolve() == MIND / "__init__.py"
     return openxmind
@@ -106,9 +110,8 @@ def test_council_projections(mind):
         assert same_json(plan, expected), vector["case_id"]
 
 
-def test_evidence_is_not_verification(mind, monkeypatch):
-    monkeypatch.syspath_prepend(str(MESH.parent))
-    import openxmesh
+def test_evidence_is_not_verification(mind):
+    openxmesh = load("openxmesh")
 
     assert Path(openxmesh.__file__).resolve() == MESH / "__init__.py"
     # The host initiates a fixed offline simulation before routing its evidence.
