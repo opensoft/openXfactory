@@ -3,7 +3,7 @@
 - [x] 1.1 Compare the [modified requirement](specs/factory-component-assembly/spec.md) with the [ratified one](../split-factory-components/specs/factory-component-assembly/spec.md). Confirm that all ratified text and both scenarios are still there.
 - [x] 1.2 [Rehearse the Triad locally](review/rehearsal.md) with the pinned generator. Record which checks accept it and which refuse it.
 - [ ] 1.3 Confirm that the three names are free on GitHub on the day they are created.
-- [ ] 1.4 When a pull request exists, generate the sequencing ledger row with its real number and inspect the difference. Require `scripts/validate-sequenced-after.py . --ledger-diff` to pass. Add the `README.md` record.
+- [x] 1.4 When a pull request exists, generate the sequencing ledger row with its real number and inspect the difference. Require `scripts/validate-sequenced-after.py . --ledger-diff` to pass. Add the `README.md` record.
 - [ ] 1.5 Record the owner's decision on the exact revision. Create no repository and move no code before then.
 
 ## 2. Create omniGate
