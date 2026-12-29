@@ -2,7 +2,8 @@
 
 omniGate is public, and each client runs its own. An earlier version of this draft proposed a
 public `omniGate-Install` without any settings, and left it to each client where to keep its own.
-On December 29, 2026 the owner decided that `omniGate-Install` is private and holds the settings.
+On December 29, 2026 the owner decided that `omniGate-Install` is private and holds the settings,
+and that the installer and templates go in `omniGate-code`.
 
 ## Goals / Non-Goals
 
@@ -16,7 +17,8 @@ install repository.
 
 | Place | Holds | Who can see it |
 | --- | --- | --- |
-| omniGate's three repositories | Code, rules and tests. Also the installer, templates with made-up values, checks, and guides for install, upgrade, backup and recovery | Everyone |
+| omniGate's three repositories | Code, rules and tests | Everyone |
+| `omniGate-code`, one of the three | Also the installer, templates with made-up values, checks, and guides for install, upgrade, backup and recovery | Everyone |
 | A client's `omniGate-Install` | One folder per install: exact versions, machine names, addresses, limits, connections and the names of keys | Only that client and people it chooses |
 | The client's tenant repository | The exact commit of its `omniGate-Install` that is in use | Only that client and people it chooses |
 | The client's key store | The keys themselves | Only the services that need them |
@@ -38,9 +40,9 @@ gets its own folder with its own versions and settings.
 A tenant repository describes everything that a client runs. It records one exact commit of
 `omniGate-Install`. Changing a setting and putting it into use are then two separate reviews.
 
-### 4. Keep the shared install material public
+### 4. Keep the shared install material public, in omniGate-code
 
-It belongs to omniGate and is released with it, so an installer always fits its version. A
+It is released together with the code, so an installer always fits its version. A
 public installer can be checked by the people who run it. An outside client needs no access from
 Opensoft.
 
@@ -61,13 +63,15 @@ depend on them.
 | A public `omniGate-Install` with no settings | Leaves each client's settings without a named home. The owner decided against it. |
 | One private repository with a folder per client | Clients need access from Opensoft and can see each other's details. |
 | Keep the settings only in the tenant repository | Every change to an omniGate setting would then be a change to everything the client runs. |
+| A separate public repository for the installer | One more repository to release and keep in step with the code. |
 | Only a guide, with no shared installer | Every client writes its own steps, and mistakes repeat. |
 
 ## Migration Plan
 
 1. Create Opensoft's private repository with an empty template and its check. Done on December 29, 2026.
 2. The owner ratifies this change.
-3. Add the installer and templates to omniGate once its first service release exists.
+3. Add the installer and templates to omniGate-code once the first service release exists. The
+   template in Opensoft's repository then goes away, so that only one remains.
 4. Install into an empty test folder. Upgrade it and undo the upgrade.
 5. Install Opensoft's own omniGate the same way, and point its tenant repository to it.
 

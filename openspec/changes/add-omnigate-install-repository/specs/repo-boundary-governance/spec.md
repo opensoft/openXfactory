@@ -45,11 +45,11 @@ change moves that commit.
 
 ### Requirement: Public omniGate install material
 
-The installer, templates, checks and guides that every client uses SHALL live in omniGate's public
-repositories and SHALL be released with omniGate. They SHALL cover install, upgrade, backup,
-restore and recovery. They SHALL use only values reserved for examples, and SHALL NOT contain any
-client's real machine name, address, account, limit, connection, key or key location. A required
-check SHALL refuse a change that breaks this rule.
+The installer, templates, checks and guides that every client uses SHALL live in the public
+repository `omniGate-code` and SHALL be released with omniGate. They SHALL cover install, upgrade,
+backup, restore and recovery. They SHALL use only values reserved for examples. None of omniGate's
+public repositories SHALL contain any client's real machine name, address, account, limit,
+connection, key or key location. A required check SHALL refuse a change that breaks this rule.
 
 The installer SHALL install only released omniGate versions and SHALL verify the exact version and
 digest. An upgrade SHALL show what it would change before it changes anything. It SHALL NOT

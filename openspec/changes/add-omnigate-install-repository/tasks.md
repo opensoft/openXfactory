@@ -13,7 +13,7 @@
 
 ## 3. Build the public install material
 
-- [ ] 3.1 Hand off the installer, templates, checks and guides to a Speckit feature in omniGate. Its entry condition is the first release that offers the service.
+- [ ] 3.1 Hand off the installer, templates, checks and guides to a Speckit feature for omniGate-code. Its entry condition is the first release that offers the service. Then remove the template from Opensoft's `omniGate-Install`. Verify that only one template remains.
 - [ ] 3.2 Add the check for real details to omniGate's public repositories. Verify that it refuses a change with a real-looking address, account and key.
 
 ## 4. Verify the whole change

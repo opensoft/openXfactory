@@ -21,8 +21,8 @@ A **client** here is a company that runs its own omniGate. Opensoft is one of th
 - **Each client keeps a private `omniGate-Install` repository.** It holds the settings of that
   client's own installs, one folder per install.
 - **The client's tenant repository can point to it,** at one exact commit.
-- **The installer, templates and guides stay public,** in omniGate's own repositories. They
-  hold only made-up values.
+- **The installer, templates and guides stay public,** in `omniGate-code`. Every client can use
+  them, and they hold only made-up values.
 - **Keys stay in the client's key store.** An install only names them.
 - **Never overwrite a client's settings.** An upgrade shows what would change and can be undone.
 
@@ -39,7 +39,7 @@ None.
 
 ## Impact
 
-- **omniGate** gains the public install material. Its repositories are proposed in
+- **omniGate-code** gains the public install material. omniGate's repositories are proposed in
   [pull request 1414](https://github.com/opensoft/openXfactory/pull/1414).
 - **Opensoft's own `omniGate-Install`** exists since December 29, 2026. It is private and holds
   only an empty template and a check. The owner approved creating it before this change was ratified.
