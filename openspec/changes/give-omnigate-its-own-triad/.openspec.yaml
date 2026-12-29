@@ -1,0 +1,11 @@
+schema: spec-driven
+created: 2026-12-29
+origin:
+  kind: ad_hoc
+  id: openXfactory:adhoc:2026-12-29-give-omnigate-its-own-triad
+  reason: >-
+    The ratified component layout has no separate place for omniGate. Brett Heap
+    judged that splitting it out later would be much harder than combining it
+    later, chose a public repository on 2026-12-29 and asked for the Triad shape.
+  proposed_by: Claude at Brett Heap's request
+  proposed_on: 2026-12-29
