@@ -25,7 +25,18 @@ def test_candidate_bytes():
     record = RECORD.read_text()
     manifest = pins.manifest(ROOT)
     assert manifest == pins.manifest(ROOT)
-    assert pins.hash_manifest(manifest) in record
+    # The review qualifies the original 56 files only. Component-backed
+    # candidates need their own approval and cannot inherit the pilot digest.
+    original = {
+        name: hashlib.sha256(subprocess.check_output(
+            ["git", "show", PILOT_MERGE + ":" + name], cwd=ROOT
+        )).hexdigest()
+        for name in manifest if name != pins.LOADER and not name.startswith("components/")
+    }
+    assert len(original) == 56
+    assert pins.hash_manifest(original) in record
+    assert pins.hash_manifest(manifest) != pins.hash_manifest(original)
+    pins.git_files(ROOT, git(ROOT, "rev-parse", "HEAD"), manifest)
     assert "provisional-review.md" in (ROOT / "README.md").read_text()
     # Feature 050 landed without changing any contract. Keep that proof
     # tied to the merge recorded in evidence/provisional-release.md.

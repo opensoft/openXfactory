@@ -6,6 +6,32 @@ from pathlib import Path
 
 from .document import Finding, check, require
 
+if __package__ == "headless_profile":
+    from factory_components import MOUNTS
+else:
+    from ..factory_components import MOUNTS
+
+# Closed inventory of the imported packages, including eager __init__ dependencies.
+# Selection stays in the gitlinks. The job can withdraw an individual source digest.
+RUNTIME = {
+    "openxmuscle": (
+        "__init__.py", "execution.py", "managed.py", "independent.py", "worker.py",
+        "provider_double.py", "evaluate.py", "data/worker.json",
+    ),
+    "openxmind": (
+        "__init__.py", "planner.py", "council.py", "tracking.py", "data/tracking.json",
+    ),
+}
+LOADER = "scripts/factory_components.py"
+
+
+def runtime_files():
+    return {
+        f"{MOUNTS[name][0]}/code/src/{name}/{path}": name
+        for name, paths in RUNTIME.items() for path in paths
+    }
+
+
 BASE = "scripts/headless_profile/"
 CLI = "scripts/validate-headless-profile.py"
 EXAMPLES = (
@@ -87,10 +113,13 @@ def build(root):
         found.add(p.relative_to(directory).as_posix())
     require(found == MEMBERS.keys(), "membership")
     artifacts = {BASE + k: v for k, v in MEMBERS.items()} | {CLI: "validator"}
+    artifacts[LOADER] = "validator"
+    for name in runtime_files():
+        artifacts[name] = "table" if name.endswith(".json") else "validator"
     files = []
     for path, kind in sorted(artifacts.items()):
         member = root / path
-        require(not member.is_symlink() and member.is_file(), "unsafe-member")
+        require(member.resolve() == member and member.is_file(), "unsafe-member")
         files.append(dict(path=path, artifact=kind, sha256=digest(member.read_bytes())))
     interfaces = [
         dict(

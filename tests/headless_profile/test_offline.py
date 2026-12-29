@@ -21,8 +21,15 @@ def sample(name):
 def test_scenario(case_id, tmp_path):
     # Only the interpreter and the selected table are installed.
     table = DATA / "tracking.json"
-    (tmp_path / "data").mkdir()
-    shutil.copy(table, tmp_path / "data")
+    tmp_path = tmp_path / "tracker"
+    subprocess.run(
+        [sys.executable, DATA.parent / "evaluate.py", "--export", "tracking", tmp_path],
+        check=True, timeout=30,
+    )
+    assert sorted(p.relative_to(tmp_path).as_posix() for p in tmp_path.rglob("*") if p.is_file()) == [
+        "data/tracking.json", "evaluate.py"
+    ]
+    assert (tmp_path / "data/tracking.json").read_bytes() == table.read_bytes()
     suite = json.loads((DATA / "tracking-vectors.json").read_bytes())
     base = suite["base"]
     policy = {k: base[k] for k in json.loads(table.read_bytes())["policy"]}
@@ -35,7 +42,8 @@ def test_scenario(case_id, tmp_path):
         policy=policy,
     )
     for interp, file in [(sys.executable, "evaluate.py"), ("node", "evaluate.mjs")]:
-        shutil.copy(DATA.parent / file, tmp_path)
+        if file == "evaluate.mjs":
+            shutil.copy(DATA.parent / file, tmp_path)
         for changes, expected in [
             ({}, "poll"),
             ({"status": "lost-ack"}, "retry"),

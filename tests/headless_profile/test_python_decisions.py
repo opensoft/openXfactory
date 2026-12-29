@@ -1,6 +1,5 @@
 import hashlib
 import json
-import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -87,8 +86,10 @@ def test_malformed_inputs():
 
 @pytest.mark.parametrize("fault", ["cycle", "overlap", "missing", "outcome", "operator"])
 def test_invalid_table(tmp_path, fault):
-    (tmp_path / "data").mkdir()
-    shutil.copy(SOURCE / ENGINE, tmp_path)
+    from scripts.headless_profile.evaluate import export
+
+    tmp_path = tmp_path / "worker"
+    export("worker", tmp_path)
     req = request(SOURCE, "worker", {})
     path = "data/worker.json"
     table = json.loads((SOURCE / path).read_bytes())

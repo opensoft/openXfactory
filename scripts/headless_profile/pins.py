@@ -7,7 +7,12 @@ import re
 import subprocess
 
 from .document import require
-from .package import BASE, MEMBERS, CLI
+from .package import BASE, MEMBERS, CLI, LOADER, runtime_files
+
+if __package__ == "headless_profile":
+    from factory_components import code_root
+else:
+    from ..factory_components import code_root
 
 SCRIPTS = (
     "scripts/check-headless-architecture.py",
@@ -31,7 +36,8 @@ def hash_manifest(manifest):
 
 def manifest(root):
     root = Path(root).resolve()
-    files = {BASE + name for name in MEMBERS} | {CLI, HARNESS, *SCRIPTS, *TEMPLATES}
+    files = {BASE + name for name in MEMBERS} | {CLI, LOADER, HARNESS, *SCRIPTS, *TEMPLATES}
+    files.update(runtime_files())
     files.update(FIXTURE + name for name in FIXTURE_FILES)
     for name in (BASE, FIXTURE, "templates/headless-profile/"):
         directory = root / name
@@ -50,12 +56,26 @@ def manifest(root):
 
 
 def git_files(root, commit, files):
+    require(re.fullmatch("[0-9a-f]{40}", commit), "wrong-checkout")
+    components = runtime_files()
+    local = {k: v for k, v in files.items() if k not in components}
+    verify_tree(root, commit, local)
+    for name in sorted({components[k] for k in files if k in components}):
+        code = code_root(name, root)
+        selected = {
+            (root / k).relative_to(code).as_posix(): v for k, v in files.items()
+            if components.get(k) == name
+        }
+        verify_tree(code, "HEAD", selected)
+
+
+def verify_tree(root, commit, files):
     def git(*args):
         return subprocess.check_output(["git", "--no-replace-objects", *args], cwd=root)
 
     require(
-        re.fullmatch("[0-9a-f]{40}", commit)
-        and git("rev-parse", "HEAD").decode().strip() == commit,
+        commit == "HEAD" or (re.fullmatch("[0-9a-f]{40}", commit)
+        and git("rev-parse", "HEAD").decode().strip() == commit),
         "wrong-checkout",
     )
     rows = git("ls-tree", "-r", commit, "--", *files).decode().splitlines()

@@ -24,6 +24,10 @@ def bundle(tmp_path):
         ignore=shutil.ignore_patterns("__pycache__"),
     )
     shutil.copy(src / "validate-headless-profile.py", tmp_path / "scripts")
+    for path in [package.LOADER, *package.runtime_files()]:
+        member = tmp_path / path
+        member.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy(ROOT / path, member)
     return tmp_path
 
 
@@ -66,4 +70,18 @@ def test_untrusted_or_incompatible(bundle):
         package.build(bundle)
     path.symlink_to(ROOT / "scripts/headless_profile/evaluate.py")
     with pytest.raises(ValueError, match="unsafe"):
+        package.build(bundle)
+
+
+def test_component_substitution(bundle):
+    path = next(iter(package.runtime_files()))
+    component = bundle / path
+    approved = package.digest(package.build(bundle))
+    with pytest.raises(ValueError, match="withdrawn"):
+        package.verify(bundle, approved, "1.0.0", {package.digest(component.read_bytes())})
+    component.write_bytes(component.read_bytes() + b" ")
+    with pytest.raises(ValueError, match="substitution"):
+        package.verify(bundle, approved, "1.0.0", set())
+    component.unlink()
+    with pytest.raises(ValueError, match="unsafe-member"):
         package.build(bundle)
