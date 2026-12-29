@@ -82,4 +82,6 @@ Read by `/speckit-tasks` and `/speckit-analyze` (shared protocol, "Build Tiers")
 - Conditional lane-check feature plan: [Conditional lane check](specs/041-conditional-lane-check/plan.md)
 - Private connectivity production qualification plan: [043-private-connectivity-production](specs/043-private-connectivity-production/plan.md)
 - Sonar quality remediation: [Feature 044 plan](specs/044-sonar-quality-remediation/plan.md)
+- Headless factory profile: [Feature 050 plan](specs/050-headless-factory-profile/plan.md)
+- Omnigate Rings shared contracts: [Feature 051 plan](specs/051-omnigate-ring-contracts/plan.md)
 <!-- SPECKIT END -->

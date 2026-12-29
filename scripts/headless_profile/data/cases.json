@@ -1,0 +1,552 @@
+{
+  "schema_version": 1,
+  "kind": "case-index",
+  "cases": [
+    {
+      "id": "A01",
+      "title": "A new client discovers a bounded action",
+      "requirement": "FR-001",
+      "body_sha256": "8b8df755307b45f31d388a7a7ea690c3e7cb98a013666b528b674685060fb42e",
+      "node": "tests/headless_profile/test_bindings.py::test_scenario[A01]"
+    },
+    {
+      "id": "A02",
+      "title": "A provider stops responding",
+      "requirement": "FR-001",
+      "body_sha256": "d9d223a90752bc529c85681cd4138b064ae3fe66129e37d068cfe47aa57f2583",
+      "node": "tests/headless_profile/test_bindings.py::test_scenario[A02]"
+    },
+    {
+      "id": "A03",
+      "title": "A first-party client uses an unmapped route",
+      "requirement": "FR-001",
+      "body_sha256": "90f6674532e10eca5f361e656f133ba38ac54c522a59eb6ac0e3b3322615d3e0",
+      "node": "tests/headless_profile/test_bindings.py::test_scenario[A03]"
+    },
+    {
+      "id": "A04",
+      "title": "Two domains use different codes for one outcome",
+      "requirement": "FR-001",
+      "body_sha256": "23edffbabbe49bbde757b81249fa24d0ca91650a6bdfa01a6c93d5c5a3b9c070",
+      "node": "tests/headless_profile/test_bindings.py::test_scenario[A04]"
+    },
+    {
+      "id": "A05",
+      "title": "A second transport retries a stale edit",
+      "requirement": "FR-002",
+      "body_sha256": "b89b0e92b3c1e9ce1a3a47896ac1b43fc05438ad212b284a6be676b94eb3c03a",
+      "node": "tests/headless_profile/test_authority.py::test_scenario[A05]"
+    },
+    {
+      "id": "A06",
+      "title": "Authority expires while work is pending",
+      "requirement": "FR-002",
+      "body_sha256": "c304a1ce09403076f4b2442f353d80150eff6192ca3099cc0a6c952e857d8872",
+      "node": "tests/headless_profile/test_authority.py::test_scenario[A06]"
+    },
+    {
+      "id": "A07",
+      "title": "Two transports diverge on a decision",
+      "requirement": "FR-002",
+      "body_sha256": "7e8c5676f78f98095cdba49325724f99a55d2421ff549c62d00f93433005168f",
+      "node": "tests/headless_profile/test_authority.py::test_scenario[A07]"
+    },
+    {
+      "id": "A08",
+      "title": "An authority source is unavailable",
+      "requirement": "FR-002",
+      "body_sha256": "fb4f021919385f068b08d9d348b2a9cab53aa6b5883333ed248a5f22ed26dfbc",
+      "node": "tests/headless_profile/test_authority.py::test_scenario[A08]"
+    },
+    {
+      "id": "A09",
+      "title": "A refused request meets a later grant",
+      "requirement": "FR-002",
+      "body_sha256": "68269908059c164bdf91021d3fb191f3fd30e5fb4f46cff6a2197a556c67ac85",
+      "node": "tests/headless_profile/test_authority.py::test_scenario[A09]"
+    },
+    {
+      "id": "A10",
+      "title": "No decision sink is in effect",
+      "requirement": "FR-002",
+      "body_sha256": "eb5bd8f7fce27574810abde9ee8a7b9e8126f0157833041f118b7c1aa74891c1",
+      "node": "tests/headless_profile/test_authority.py::test_scenario[A10]"
+    },
+    {
+      "id": "A11",
+      "title": "An approval is reused for a different intent",
+      "requirement": "FR-002",
+      "body_sha256": "2322ac685b70233562ab5ffaf44879af867a7af67121ecc277382304bc9f375c",
+      "node": "tests/headless_profile/test_authority.py::test_scenario[A11]"
+    },
+    {
+      "id": "A12",
+      "title": "A worker originates work outside admission",
+      "requirement": "FR-002",
+      "body_sha256": "88fbb0b69b2d17e4ae66c6b4493be52d6e2580616b2edfdcd4966f6f55c0ba2d",
+      "node": "tests/headless_profile/test_authority.py::test_scenario[A12]"
+    },
+    {
+      "id": "A13",
+      "title": "A machine attempts a human decision",
+      "requirement": "FR-003",
+      "body_sha256": "38fb9ef6582b08f89dbed6682e2318a542ec498bd99103c5b4d0f108eeeea288",
+      "node": "tests/headless_profile/test_disclosure.py::test_scenario[A13]"
+    },
+    {
+      "id": "A14",
+      "title": "One tenant has two subjects with different audiences",
+      "requirement": "FR-003",
+      "body_sha256": "aadf10b6c1750507efd7bc09b9bba0384151f993ff153e9ddfedec495f3fa367",
+      "node": "tests/headless_profile/test_disclosure.py::test_scenario[A14]"
+    },
+    {
+      "id": "A15",
+      "title": "A human decides with every UI offline",
+      "requirement": "FR-003",
+      "body_sha256": "455aff4fcd5ee31640c5fd7fe1002d0b9a1e0a1f4f8d042cc1fdf712615bd415",
+      "node": "tests/headless_profile/test_disclosure.py::test_scenario[A15]"
+    },
+    {
+      "id": "A16",
+      "title": "A client reuses another client's session",
+      "requirement": "FR-003",
+      "body_sha256": "215bed9b1524e6867038c89e8ddfe7ffc87a04d9c604bd7d538f7bdda09e7dbf",
+      "node": "tests/headless_profile/test_disclosure.py::test_scenario[A16]"
+    },
+    {
+      "id": "A17",
+      "title": "A trusted channel lacks a human decision",
+      "requirement": "FR-003",
+      "body_sha256": "a270f73c57d0804b16e69a6e6f3c4431b402f3671a9987bc33076fac8e488df7",
+      "node": "tests/headless_profile/test_disclosure.py::test_scenario[A17]"
+    },
+    {
+      "id": "H01",
+      "title": "Every UI is offline during a scheduled operation",
+      "requirement": "FR-004",
+      "body_sha256": "cd72b1e7952e7bdd2edfd7bf7e905f52b153c608ef3904a291b4bae59d27ba9a",
+      "node": "tests/headless_profile/test_schedule.py::test_scenario[H01]"
+    },
+    {
+      "id": "H02",
+      "title": "The scheduler restarts at the due time",
+      "requirement": "FR-004",
+      "body_sha256": "7b8cf2fb260c3ed61cf9894bc5ab608faf05bb1c2d61fa24fc7e3903163eacaa",
+      "node": "tests/headless_profile/test_schedule.py::test_scenario[H02]"
+    },
+    {
+      "id": "H03",
+      "title": "Unavailable work is not reported healthy",
+      "requirement": "FR-004",
+      "body_sha256": "8c70c3db34b41701852aefdc029ac546b393be25cee9f7f5edfae15aa6d3bfb9",
+      "node": "tests/headless_profile/test_schedule.py::test_scenario[H03]"
+    },
+    {
+      "id": "H04",
+      "title": "An unrelated provider stalls",
+      "requirement": "FR-004",
+      "body_sha256": "c7b208d40c62394566ba812404aabac3cbaf9dd385682d65b2d311c6d2dd0122",
+      "node": "tests/headless_profile/test_schedule.py::test_scenario[H04]"
+    },
+    {
+      "id": "H05",
+      "title": "A peer completes a failed claim",
+      "requirement": "FR-004",
+      "body_sha256": "ded37470a21f5cd6f6d24130f5379ceb0ed79c5c0cab947950cb879a336e30a1",
+      "node": "tests/headless_profile/test_schedule.py::test_scenario[H05]"
+    },
+    {
+      "id": "H06",
+      "title": "An acknowledgement is lost",
+      "requirement": "FR-005",
+      "body_sha256": "e38b153a8298be5ec9ac9eeacb9d1a0b4c11890451627e183ad307eade5ef6fa",
+      "node": "tests/headless_profile/test_admission.py::test_scenario[H06]"
+    },
+    {
+      "id": "H07",
+      "title": "A key is reused with changed intent",
+      "requirement": "FR-005",
+      "body_sha256": "1630bd3395266a02b79a32edb12a66f78d6ca87f4644b3c954b825d29cd133d2",
+      "node": "tests/headless_profile/test_admission.py::test_scenario[H07]"
+    },
+    {
+      "id": "H08",
+      "title": "One intent arrives through several aliases",
+      "requirement": "FR-005",
+      "body_sha256": "eea7d225935577f4f09f3e74050360c934e992b7a29bf724a75e0cee0ecc13db",
+      "node": "tests/headless_profile/test_admission.py::test_scenario[H08]"
+    },
+    {
+      "id": "H09",
+      "title": "A key is reused with a different purpose",
+      "requirement": "FR-005",
+      "body_sha256": "6fcbd3f1481528754ca36c1b03896c69866efcef5eb5fc4f5379d71a0a08f109",
+      "node": "tests/headless_profile/test_admission.py::test_scenario[H09]"
+    },
+    {
+      "id": "H10",
+      "title": "A retry arrives after key retention",
+      "requirement": "FR-005",
+      "body_sha256": "eb5763bcc1ceec8baf73048f4bdf3f34cdba6bfa1ec9f40886bb9f8f491bf072",
+      "node": "tests/headless_profile/test_admission.py::test_scenario[H10]"
+    },
+    {
+      "id": "H11",
+      "title": "The store is restored to an earlier state",
+      "requirement": "FR-005",
+      "body_sha256": "49ff81f7687e78fe02ebf2e58d135d10087d639c67d9131aef5d7e5112ed2151",
+      "node": "tests/headless_profile/test_restore.py::test_scenario[H11]"
+    },
+    {
+      "id": "H12",
+      "title": "A reply is lost across a reload and retention boundary",
+      "requirement": "FR-005",
+      "body_sha256": "e27ab7423858c151394212045fa26a69862d89da418a12ddd2209bd54e6a10b5",
+      "node": "tests/headless_profile/test_admission.py::test_scenario[H12]"
+    },
+    {
+      "id": "H13",
+      "title": "An accepted effect is missing from a restored store",
+      "requirement": "FR-005",
+      "body_sha256": "f5fb94e6a51f6b50ac59de6a950329dc92332bc4a0583649e85696dec36b0999",
+      "node": "tests/headless_profile/test_restore.py::test_scenario[H13]"
+    },
+    {
+      "id": "H14",
+      "title": "A worker fails after external acceptance",
+      "requirement": "FR-006",
+      "body_sha256": "7284b9e48ee70005cc5ee7e1de3964aadfed89c35a5415f6039ceb289e0884a8",
+      "node": "tests/headless_profile/test_takeover.py::test_scenario[H14]"
+    },
+    {
+      "id": "H15",
+      "title": "The provider cannot prove the outcome",
+      "requirement": "FR-006",
+      "body_sha256": "793df9c56c9205ba8baa982b65c073fd5424e7a86349a1fe90887cc4c994a456",
+      "node": "tests/headless_profile/test_takeover.py::test_scenario[H15]"
+    },
+    {
+      "id": "H16",
+      "title": "A stalled owner resumes after takeover",
+      "requirement": "FR-006",
+      "body_sha256": "d8149f115b2e6001b83eee9513c1a47ed8819254a20612bda42420b479f26602",
+      "node": "tests/headless_profile/test_takeover.py::test_scenario[H16]"
+    },
+    {
+      "id": "H17",
+      "title": "A human disposes of unprovable work",
+      "requirement": "FR-006",
+      "body_sha256": "ebff420715ff5af4124057fad1f19404f141009540a7712cacc8c2be1eba2465",
+      "node": "tests/headless_profile/test_evidence.py::test_scenario[H17]"
+    },
+    {
+      "id": "H18",
+      "title": "A worker fails while holding a credential",
+      "requirement": "FR-006",
+      "body_sha256": "a7b05a73b5a188b7a70f064bb436dc88f6dedeb5bcf3813162c6272fc036711f",
+      "node": "tests/headless_profile/test_takeover.py::test_scenario[H18]"
+    },
+    {
+      "id": "H19",
+      "title": "A provider accepts before takeover but the acknowledgement is lost",
+      "requirement": "FR-006",
+      "body_sha256": "ca0b869f8498fa7366bd68224a74d50702640931cd2162fa5ae09dd01c6cad8c",
+      "node": "tests/headless_profile/test_takeover.py::test_scenario[H19]"
+    },
+    {
+      "id": "H20",
+      "title": "An earlier request reaches the provider during takeover",
+      "requirement": "FR-006",
+      "body_sha256": "f4e83686299215e32109c08c2040fb194962b984db8a296a1e3711c6987f9794",
+      "node": "tests/headless_profile/test_takeover.py::test_scenario[H20]"
+    },
+    {
+      "id": "H21",
+      "title": "Ownership changes during policy evaluation",
+      "requirement": "FR-006",
+      "body_sha256": "f04046b5f4e58f078b373507ad184f6e864b9e7f8647eddf44f51e747b39e648",
+      "node": "tests/headless_profile/test_takeover.py::test_scenario[H21]"
+    },
+    {
+      "id": "H22",
+      "title": "A second client reads after the first disconnects",
+      "requirement": "FR-007",
+      "body_sha256": "eddcd991f6e35ad8b54b85bc1f3915a747aaf201b3a026ff1b092d89eeabb12f",
+      "node": "tests/headless_profile/test_evidence.py::test_scenario[H22]"
+    },
+    {
+      "id": "H23",
+      "title": "A client lost its handle",
+      "requirement": "FR-007",
+      "body_sha256": "fb030347e0b8cb52536a2812fadc33e9556765291aca1275c578d34da6020e2e",
+      "node": "tests/headless_profile/test_evidence.py::test_scenario[H23]"
+    },
+    {
+      "id": "H24",
+      "title": "The reader's authority is withdrawn",
+      "requirement": "FR-007",
+      "body_sha256": "76c62497902ccfc260607c7d2ca3ee4eee44b6e69d7cf66e8c54f46c5cf91678",
+      "node": "tests/headless_profile/test_evidence.py::test_scenario[H24]"
+    },
+    {
+      "id": "C01",
+      "title": "A UI attempts to invoke a provider",
+      "requirement": "FR-008",
+      "body_sha256": "b61d47de41748b3860859728559943925e2ef778e469cc056f5074968aa05724",
+      "node": "tests/headless_profile/test_ingress.py::test_scenario[C01]"
+    },
+    {
+      "id": "C02",
+      "title": "A private callback reaches an unavailable client",
+      "requirement": "FR-008",
+      "body_sha256": "7d7027005108a5df2246968df66ee3b7e48aa276e2d1036a8a5118784dcea7f5",
+      "node": "tests/headless_profile/test_ingress.py::test_scenario[C02]"
+    },
+    {
+      "id": "C03",
+      "title": "Replace and restore a UI during an active operation",
+      "requirement": "FR-009",
+      "body_sha256": "bf7d2d6c1c7014840feff90cca1727103ad23f9328c05449a552e8ea2ec0572d",
+      "node": "tests/headless_profile/test_versions.py::test_scenario[C03]"
+    },
+    {
+      "id": "C04",
+      "title": "Upgrade a backend with the client held fixed",
+      "requirement": "FR-009",
+      "body_sha256": "9ec35dc45941db98d2e073113c11231bf9ce02df513b24b3eb9e4e96074af7e6",
+      "node": "tests/headless_profile/test_versions.py::test_scenario[C04]"
+    },
+    {
+      "id": "C05",
+      "title": "A domain declares a single combination",
+      "requirement": "FR-009",
+      "body_sha256": "105b8e4d60530d26552fced2471e3427b4620aabda323b8fe9a9a0a0fc9fb1c8",
+      "node": "tests/headless_profile/test_versions.py::test_scenario[C05]"
+    },
+    {
+      "id": "C06",
+      "title": "Work admitted by a newer worker survives reversal",
+      "requirement": "FR-009",
+      "body_sha256": "71d8b7f00ad70dd2cc480f11b82bdc61ee9f51190bf4ca2fe8d52ba8b9b37ef8",
+      "node": "tests/headless_profile/test_versions.py::test_scenario[C06]"
+    },
+    {
+      "id": "C07",
+      "title": "A reversal targets a managed surface",
+      "requirement": "FR-009",
+      "body_sha256": "0e36c3e8ed3fbc002fde4981e4c5ac9b927d354a6a951e5f136cfaed95f207bd",
+      "node": "tests/headless_profile/test_versions.py::test_scenario[C07]"
+    },
+    {
+      "id": "C08",
+      "title": "A component is released independently for the first time",
+      "requirement": "FR-009",
+      "body_sha256": "fd9d6a3f2969e82f82488507878348ee2f88048d35a4b12b3fdd35dac46d6f6b",
+      "node": "tests/headless_profile/test_versions.py::test_scenario[C08]"
+    },
+    {
+      "id": "C09",
+      "title": "The predecessor has been withdrawn",
+      "requirement": "FR-009",
+      "body_sha256": "aeef3e586f7a869139fa7015a2c210c33c56a1ac1eeebb84012bd71b8e2ea1a7",
+      "node": "tests/headless_profile/test_versions.py::test_scenario[C09]"
+    },
+    {
+      "id": "C10",
+      "title": "A periodic client has been quiet",
+      "requirement": "FR-010",
+      "body_sha256": "3290f2cfdbbef8c33e91cb7fcefdd13d72e8803cb125140cd392bddb5111e1e2",
+      "node": "tests/headless_profile/test_retirement.py::test_scenario[C10]"
+    },
+    {
+      "id": "C11",
+      "title": "Restore a disabled fixture adapter",
+      "requirement": "FR-010",
+      "body_sha256": "a30c9f73cb5b04a5664d05cccd22f9a1eb439d19a2ceb44c01f53b8541e260b1",
+      "node": "tests/headless_profile/test_retirement.py::test_scenario[C11]"
+    },
+    {
+      "id": "C12",
+      "title": "Usage observation has a gap",
+      "requirement": "FR-010",
+      "body_sha256": "33112db241895fa18a68db495a63bb33f2ac2e60910240c60540b42eb41b6e9a",
+      "node": "tests/headless_profile/test_retirement.py::test_scenario[C12]"
+    },
+    {
+      "id": "R01",
+      "title": "A domain consumes only the operation tracker",
+      "requirement": "FR-011",
+      "body_sha256": "22ab188c6e666bc2e7529bab620dfe48ea7d19e83a51bd541f15ce4e7b93f8d2",
+      "node": "tests/headless_profile/test_offline.py::test_scenario[R01]"
+    },
+    {
+      "id": "R02",
+      "title": "A shared component changes behavior",
+      "requirement": "FR-011",
+      "body_sha256": "268e932b581506b1d33799fa31a4be9bdbb8de44aae7c47b188b72bc9b1947a2",
+      "node": "tests/headless_profile/test_package.py::test_scenario[R02]"
+    },
+    {
+      "id": "R03",
+      "title": "A component digest is withdrawn",
+      "requirement": "FR-011",
+      "body_sha256": "574ca3414131d39fa966d7847b00f8d6b15cc29f79429521fa6a6e55b499f5af",
+      "node": "tests/headless_profile/test_package.py::test_scenario[R03]"
+    },
+    {
+      "id": "R04",
+      "title": "Two implementations use different resource models",
+      "requirement": "FR-012",
+      "body_sha256": "fae40bd5cd947cb931a0cba1a97ccd5e14724e72df269b920052450b0ed05154",
+      "node": "tests/headless_profile/test_equivalence.py::test_scenario[R04]"
+    },
+    {
+      "id": "R05",
+      "title": "An overlay weakens a refusal",
+      "requirement": "FR-012",
+      "body_sha256": "3b81a87146baa3fedfa200603b16f1b0651b5a20b303b1bb7647bd8a6d67bc60",
+      "node": "tests/headless_profile/test_equivalence.py::test_scenario[R05]"
+    },
+    {
+      "id": "R06",
+      "title": "An implementation matches only the pinned vectors",
+      "requirement": "FR-012",
+      "body_sha256": "fa3c782c1cb8360807b0bfffb2b74f120b86b383b592302e8da3bd104202387f",
+      "node": "tests/headless_profile/test_equivalence.py::test_scenario[R06]"
+    },
+    {
+      "id": "K01",
+      "title": "An existing domain opts into the additive profile",
+      "requirement": "FR-013",
+      "body_sha256": "1c4f1e26971375907a6174047fa57e16ed55cd7e8dcee1e3d26e255987dcb3b8",
+      "node": "tests/headless_profile/test_pack.py::test_scenario[K01]"
+    },
+    {
+      "id": "K02",
+      "title": "A required edition becomes the new domain baseline",
+      "requirement": "FR-013",
+      "body_sha256": "9b712359c35eb79faef48a8de66c40c76d48ca66f6d538272858bde83f0325dc",
+      "node": "tests/headless_profile/test_editions.py::test_scenario[K02]"
+    },
+    {
+      "id": "K03",
+      "title": "An existing factory cannot yet upgrade",
+      "requirement": "FR-013",
+      "body_sha256": "5b1103696dc77909220949b605692bc893c3704d56776c5991860a5a2c3799d0",
+      "node": "tests/headless_profile/test_holds.py::test_scenario[K03]"
+    },
+    {
+      "id": "K04",
+      "title": "Observations are replayed instead of executed",
+      "requirement": "FR-013",
+      "body_sha256": "8110192110a6cd6adaf8cdce2c09deb297ca8eb72cb9f89fb00577a769fa1084",
+      "node": "tests/headless_profile/test_driver.py::test_scenario[K04]"
+    },
+    {
+      "id": "K05",
+      "title": "The seeded defect goes undetected",
+      "requirement": "FR-013",
+      "body_sha256": "9f6e07144871d361c37cc01e0cbe633d324cc52a6131e1e57ea169cd3f755007",
+      "node": "tests/headless_profile/test_driver.py::test_scenario[K05]"
+    },
+    {
+      "id": "K06",
+      "title": "A required edition is proposed before the pilots report",
+      "requirement": "FR-013",
+      "body_sha256": "e597cdaf8ad38199e94501211317df7eeb26c273bfbba3be3fc7416347bc6bd2",
+      "node": "tests/headless_profile/test_release_decision.py::test_scenario[K06]"
+    },
+    {
+      "id": "K07",
+      "title": "A fault run is pointed at a managed surface",
+      "requirement": "FR-013",
+      "body_sha256": "5421de81ee239f357070589ef80e18b5f5b2993d6e2ced2aac0205e17f496ffc",
+      "node": "tests/headless_profile/test_driver.py::test_scenario[K07]"
+    },
+    {
+      "id": "K08",
+      "title": "A pilot has an older released contract",
+      "requirement": "FR-013",
+      "body_sha256": "afeb79ee590a57e301c81f5b8045d7ce3ef5ee6ba159fc2220cd14bbd7cda99d",
+      "node": "tests/headless_profile/test_pins.py::test_scenario[K08]"
+    },
+    {
+      "id": "K09",
+      "title": "The profile joins an additive minor while enforcement is deferred",
+      "requirement": "FR-013",
+      "body_sha256": "f6c117e51e6d3dbfaf6e647fb50e0e95a7eb3667e7f579f43db1c73f44809a0b",
+      "node": "tests/headless_profile/test_release_decision.py::test_scenario[K09]"
+    },
+    {
+      "id": "K10",
+      "title": "A hold is populated but lacks valid authorization or timely review",
+      "requirement": "FR-013",
+      "body_sha256": "170712fb84b3eed3df82ed4a759eb2c2292b70a48d11adf697e368d5f658e6e1",
+      "node": "tests/headless_profile/test_holds.py::test_scenario[K10]"
+    },
+    {
+      "id": "K11",
+      "title": "A passing local run has no hosted confirmation",
+      "requirement": "FR-014",
+      "body_sha256": "c6c454c3e8bbc532cce4cdfb58106b1489b32b3ae99494f0da735c86471ca52c",
+      "node": "tests/headless_profile/test_receipts.py::test_scenario[K11]"
+    },
+    {
+      "id": "K12",
+      "title": "A known caller has no applicable evidence",
+      "requirement": "FR-014",
+      "body_sha256": "57f4575cb200ad733396be9e0254e7296cdbb5eedf05a6fcf9dd493627346180",
+      "node": "tests/headless_profile/test_receipts.py::test_scenario[K12]"
+    },
+    {
+      "id": "K13",
+      "title": "A domain adopts on synthetic fixtures only",
+      "requirement": "FR-014",
+      "body_sha256": "87bf44ef87548aad6ea3b63e23c5d21606c5ed4569cc3015f3d9dd8556dfaf3a",
+      "node": "tests/headless_profile/test_receipts.py::test_scenario[K13]"
+    },
+    {
+      "id": "K14",
+      "title": "A synthetic result cannot replace required operating evidence",
+      "requirement": "FR-014",
+      "body_sha256": "278c0a413d91e10db933a1a14a38587ccd7bc55fbe25c057ca9f345e3199ffd1",
+      "node": "tests/headless_profile/test_receipts.py::test_scenario[K14]"
+    },
+    {
+      "id": "K15",
+      "title": "A domain repo invokes the pack from its pinned checkout",
+      "requirement": "FR-015",
+      "body_sha256": "4a58ba8b063e81d1cdf92902a05bd7b152d77982bad57dd21fd8e177bbfdf6e1",
+      "node": "tests/headless_profile/test_pack.py::test_scenario[K15]"
+    },
+    {
+      "id": "K16",
+      "title": "A copied check is a conformance defect",
+      "requirement": "FR-015",
+      "body_sha256": "8be0090e7bee1e0c71da0d32b79993ab5e808aad3846731af41f129745081ccb",
+      "node": "tests/headless_profile/test_pack.py::test_scenario[K16]"
+    },
+    {
+      "id": "K17",
+      "title": "The pin-check overlap is a declared non-goal",
+      "requirement": "FR-015",
+      "body_sha256": "f15806072ea49c656c1938a2df498dca6d7e695ea8fe96fe514fdf50a2761c04",
+      "node": "tests/headless_profile/test_pack.py::test_scenario[K17]"
+    },
+    {
+      "id": "K18",
+      "title": "A roster nonconformance fails the gate rather than reporting",
+      "requirement": "FR-015",
+      "body_sha256": "710a627302f4e0ca6b5b368d304bf7eaf0f3914b834154998e5bc85fba44786b",
+      "node": "tests/headless_profile/test_pack.py::test_scenario[K18]"
+    },
+    {
+      "id": "K19",
+      "title": "A declaring domain's pack includes the headless check",
+      "requirement": "FR-015",
+      "body_sha256": "d839466d3b929d6b0a628cf19d39365142275ad743c10ab973c31707e26a7068",
+      "node": "tests/headless_profile/test_pack.py::test_scenario[K19]"
+    }
+  ]
+}

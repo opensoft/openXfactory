@@ -194,6 +194,13 @@ class ReleaseState(StrEnum):
     hard failure and retaining both membership and schema-pin assertions.
     The new inventory is BUILT AFTER this advance, so it records this test's
     digest along with the two editorial member changes.
+    The ``contract-v4.7`` cut adds managed QA browser receipts to clearing.
+    The intent-compliance registrations and membership carry forward.
+    The new inventory records this test file after the enum advances.
+    ``contract-v4.9`` adds QA component maintenance to clearing. Compared
+    with ``contract-v4.8``, the intent-compliance schemas, registrations,
+    implementation and membership are unchanged. This test advances both
+    checks explicitly and the v4.9 inventory records its new digest.
     ``contract-v2.6`` stays named above although it was never published: its
     number is spent, and a value this enum has been told how to classify costs
     nothing to keep while removing it would make a historical manifest
@@ -218,6 +225,11 @@ class ReleaseState(StrEnum):
     FEATURE_SUCCESSOR_14 = "contract-v4.2"
     FEATURE_SUCCESSOR_15 = "contract-v4.3"
     FEATURE_SUCCESSOR_16 = "contract-v4.4"
+    FEATURE_SUCCESSOR_17 = "contract-v4.5"
+    FEATURE_SUCCESSOR_18 = "contract-v4.6"
+    FEATURE_SUCCESSOR_19 = "contract-v4.7"
+    FEATURE_SUCCESSOR_20 = "contract-v4.8"
+    FEATURE_SUCCESSOR_21 = "contract-v4.9"
 
 
 def _release_state() -> ReleaseState:
@@ -318,6 +330,11 @@ def test_release_membership_when_registration_changes_then_transition_is_atomic(
             | ReleaseState.FEATURE_SUCCESSOR_14
             | ReleaseState.FEATURE_SUCCESSOR_15
             | ReleaseState.FEATURE_SUCCESSOR_16
+            | ReleaseState.FEATURE_SUCCESSOR_17
+            | ReleaseState.FEATURE_SUCCESSOR_18
+            | ReleaseState.FEATURE_SUCCESSOR_19
+            | ReleaseState.FEATURE_SUCCESSOR_20
+            | ReleaseState.FEATURE_SUCCESSOR_21
         ):
             assert feature_members | {"scripts/__init__.py"} <= members
         case unreachable:
@@ -363,6 +380,11 @@ def test_release_inventory_when_registration_changes_then_schema_pins_are_atomic
             | ReleaseState.FEATURE_SUCCESSOR_14
             | ReleaseState.FEATURE_SUCCESSOR_15
             | ReleaseState.FEATURE_SUCCESSOR_16
+            | ReleaseState.FEATURE_SUCCESSOR_17
+            | ReleaseState.FEATURE_SUCCESSOR_18
+            | ReleaseState.FEATURE_SUCCESSOR_19
+            | ReleaseState.FEATURE_SUCCESSOR_20
+            | ReleaseState.FEATURE_SUCCESSOR_21
         ):
             for path in schema_paths:
                 assert entries[path]["schema_id"].startswith("intent-compliance-")

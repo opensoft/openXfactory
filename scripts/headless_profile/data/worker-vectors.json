@@ -1,0 +1,469 @@
+{
+  "schema_version": 1,
+  "kind": "decision-vectors",
+  "table": "worker",
+  "edition": 1,
+  "base": {
+    "authorized": true,
+    "writer": true,
+    "generation": 3,
+    "current": 3,
+    "terminal": false,
+    "sink": true,
+    "checkpoint": true,
+    "original": true,
+    "credential": true,
+    "restore": false,
+    "independent": true,
+    "history": true,
+    "ceiling": 2,
+    "gaps_settled": true,
+    "replay_restored": true,
+    "attempt": "possible",
+    "observation": "unknown",
+    "result": false,
+    "markers": false,
+    "cleanup": false,
+    "dedup_all": false,
+    "valid_through": 12,
+    "fenced_all": false,
+    "fence_seq": 0,
+    "read_seq": 0,
+    "inflight_covered": false,
+    "disposition": "none",
+    "horizon": 12,
+    "dedup": false,
+    "provider_fence": false
+  },
+  "cases": [
+    {
+      "id": "fresh",
+      "patch": {
+        "attempt": "unsent"
+      },
+      "expected": "send:first",
+      "effects": 0
+    },
+    {
+      "id": "stalled",
+      "patch": {},
+      "expected": "suspend:uncertain",
+      "effects": 0
+    },
+    {
+      "id": "stale-lease",
+      "patch": {
+        "writer": false
+      },
+      "expected": "stop:stale-owner",
+      "effects": 0
+    },
+    {
+      "id": "late-writer",
+      "patch": {
+        "generation": 2
+      },
+      "expected": "stop:stale-generation",
+      "effects": 0
+    },
+    {
+      "id": "lost-grant",
+      "patch": {
+        "authorized": false,
+        "dedup": true,
+        "dedup_all": true
+      },
+      "expected": "stop:revoked",
+      "effects": 0
+    },
+    {
+      "id": "refusal",
+      "patch": {
+        "terminal": true
+      },
+      "expected": "stop:terminal",
+      "effects": 0
+    },
+    {
+      "id": "identity",
+      "patch": {
+        "original": false,
+        "dedup": true,
+        "dedup_all": true
+      },
+      "expected": "suspend:identity",
+      "effects": 0
+    },
+    {
+      "id": "restored",
+      "patch": {
+        "restore": true,
+        "dedup": true,
+        "dedup_all": true
+      },
+      "expected": "send:deduplicated",
+      "effects": 0
+    },
+    {
+      "id": "missing-independent",
+      "patch": {
+        "restore": true,
+        "independent": false,
+        "dedup": true,
+        "dedup_all": true
+      },
+      "expected": "suspend:restore",
+      "effects": 0
+    },
+    {
+      "id": "missing-history",
+      "patch": {
+        "restore": true,
+        "history": false,
+        "dedup": true,
+        "dedup_all": true
+      },
+      "expected": "suspend:restore",
+      "effects": 0
+    },
+    {
+      "id": "missing-gaps_settled",
+      "patch": {
+        "restore": true,
+        "gaps_settled": false,
+        "dedup": true,
+        "dedup_all": true
+      },
+      "expected": "suspend:restore",
+      "effects": 0
+    },
+    {
+      "id": "missing-replay_restored",
+      "patch": {
+        "restore": true,
+        "replay_restored": false,
+        "dedup": true,
+        "dedup_all": true
+      },
+      "expected": "suspend:restore",
+      "effects": 0
+    },
+    {
+      "id": "old-ceiling",
+      "patch": {
+        "restore": true,
+        "ceiling": 3
+      },
+      "expected": "suspend:restore",
+      "effects": 0
+    },
+    {
+      "id": "no-sink",
+      "patch": {
+        "attempt": "unsent",
+        "sink": false
+      },
+      "expected": "stop:no-sink",
+      "effects": 0
+    },
+    {
+      "id": "sink-loss",
+      "patch": {
+        "sink": false,
+        "dedup": true,
+        "dedup_all": true
+      },
+      "expected": "suspend:sink-lost",
+      "effects": 0
+    },
+    {
+      "id": "before-fence",
+      "patch": {
+        "provider_fence": true,
+        "fenced_all": true,
+        "fence_seq": 7,
+        "read_seq": 8,
+        "observation": "accepted",
+        "inflight_covered": true
+      },
+      "expected": "reconcile:original-reference",
+      "effects": 0
+    },
+    {
+      "id": "after-fence",
+      "patch": {
+        "provider_fence": true,
+        "fenced_all": true,
+        "fence_seq": 7,
+        "read_seq": 8,
+        "observation": "absent",
+        "inflight_covered": true
+      },
+      "expected": "send:fenced",
+      "effects": 0
+    },
+    {
+      "id": "same-order",
+      "patch": {
+        "provider_fence": true,
+        "fenced_all": true,
+        "fence_seq": 7,
+        "read_seq": 7,
+        "observation": "absent",
+        "inflight_covered": true
+      },
+      "expected": "suspend:uncertain",
+      "effects": 0
+    },
+    {
+      "id": "stale-observation",
+      "patch": {
+        "provider_fence": true,
+        "fenced_all": true,
+        "fence_seq": 7,
+        "read_seq": 6,
+        "observation": "absent",
+        "inflight_covered": true
+      },
+      "expected": "suspend:uncertain",
+      "effects": 0
+    },
+    {
+      "id": "stale-miss",
+      "patch": {
+        "provider_fence": true,
+        "fenced_all": true,
+        "fence_seq": 7,
+        "read_seq": 8,
+        "observation": "stale",
+        "inflight_covered": true
+      },
+      "expected": "suspend:uncertain",
+      "effects": 0
+    },
+    {
+      "id": "no-receipt",
+      "patch": {
+        "provider_fence": true,
+        "fenced_all": true,
+        "fence_seq": 0,
+        "read_seq": 8,
+        "observation": "absent",
+        "inflight_covered": true
+      },
+      "expected": "suspend:uncertain",
+      "effects": 0
+    },
+    {
+      "id": "partial-fence",
+      "patch": {
+        "provider_fence": true,
+        "fenced_all": false,
+        "fence_seq": 7,
+        "read_seq": 8,
+        "observation": "absent",
+        "inflight_covered": true
+      },
+      "expected": "suspend:uncertain",
+      "effects": 0
+    },
+    {
+      "id": "inflight",
+      "patch": {
+        "provider_fence": true,
+        "fenced_all": true,
+        "fence_seq": 7,
+        "read_seq": 8,
+        "observation": "absent",
+        "inflight_covered": false
+      },
+      "expected": "suspend:uncertain",
+      "effects": 0
+    },
+    {
+      "id": "accepted",
+      "patch": {
+        "dedup": true,
+        "dedup_all": true,
+        "attempt": "accepted"
+      },
+      "expected": "reconcile:original-reference",
+      "effects": 0
+    },
+    {
+      "id": "verified",
+      "patch": {
+        "attempt": "accepted",
+        "result": true,
+        "markers": true,
+        "cleanup": true
+      },
+      "expected": "verify:complete",
+      "effects": 0
+    },
+    {
+      "id": "markers",
+      "patch": {
+        "attempt": "accepted",
+        "result": true,
+        "markers": false,
+        "cleanup": true
+      },
+      "expected": "reconcile:markers",
+      "effects": 0
+    },
+    {
+      "id": "cleanup",
+      "patch": {
+        "attempt": "accepted",
+        "result": true,
+        "markers": true,
+        "cleanup": false
+      },
+      "expected": "reconcile:cleanup",
+      "effects": 0
+    },
+    {
+      "id": "unproved-result",
+      "patch": {
+        "result": true
+      },
+      "expected": "suspend:contradiction",
+      "effects": 0
+    },
+    {
+      "id": "contradictory",
+      "patch": {
+        "observation": "contradictory",
+        "dedup": true,
+        "dedup_all": true
+      },
+      "expected": "suspend:contradiction",
+      "effects": 0
+    },
+    {
+      "id": "accepted-miss",
+      "patch": {
+        "provider_fence": true,
+        "fenced_all": true,
+        "fence_seq": 7,
+        "read_seq": 8,
+        "observation": "absent",
+        "inflight_covered": true,
+        "attempt": "accepted"
+      },
+      "expected": "suspend:contradiction",
+      "effects": 0
+    },
+    {
+      "id": "checkpoint",
+      "patch": {
+        "checkpoint": false
+      },
+      "expected": "stop:checkpoint",
+      "effects": 0
+    },
+    {
+      "id": "credential",
+      "patch": {
+        "dedup": true,
+        "dedup_all": true,
+        "credential": false
+      },
+      "expected": "stop:credential",
+      "effects": 0
+    },
+    {
+      "id": "dedup",
+      "patch": {
+        "dedup": true,
+        "dedup_all": true
+      },
+      "expected": "send:deduplicated",
+      "effects": 0
+    },
+    {
+      "id": "coverage",
+      "patch": {
+        "dedup": true,
+        "dedup_all": false
+      },
+      "expected": "suspend:uncertain",
+      "effects": 0
+    },
+    {
+      "id": "expired",
+      "patch": {
+        "dedup": true,
+        "dedup_all": true,
+        "valid_through": 11
+      },
+      "expected": "suspend:uncertain",
+      "effects": 0
+    },
+    {
+      "id": "human",
+      "patch": {
+        "disposition": "human"
+      },
+      "expected": "resolve:disposition",
+      "effects": 0
+    },
+    {
+      "id": "machine",
+      "patch": {
+        "disposition": "machine"
+      },
+      "expected": "request:human",
+      "effects": 0
+    },
+    {
+      "id": "parked",
+      "patch": {
+        "disposition": "requested"
+      },
+      "expected": "request:human",
+      "effects": 0
+    },
+    {
+      "id": "unknown",
+      "patch": {
+        "observation": "unexpected"
+      },
+      "expected": null,
+      "effects": 0
+    },
+    {
+      "id": "zero",
+      "patch": {
+        "generation": 0
+      },
+      "expected": null,
+      "effects": 0
+    },
+    {
+      "id": "mistyped",
+      "patch": {
+        "writer": 1
+      },
+      "expected": null,
+      "effects": 0
+    },
+    {
+      "id": "invalid",
+      "patch": {
+        "horizon": -1
+      },
+      "expected": null,
+      "effects": 0
+    },
+    {
+      "id": "unsafe",
+      "patch": {
+        "grant": true
+      },
+      "expected": null,
+      "effects": 0
+    }
+  ]
+}

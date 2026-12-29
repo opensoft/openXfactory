@@ -1,0 +1,318 @@
+{
+  "schema_version": 1,
+  "kind": "decision-vectors",
+  "table": "tracking",
+  "edition": 1,
+  "base": {
+    "authorized": true,
+    "restore_ready": true,
+    "key": "bound",
+    "persisted": true,
+    "intent": "same",
+    "alias_resolved": true,
+    "handle": true,
+    "status": "pending",
+    "verified": false,
+    "cleanup": false,
+    "settled_age": 0,
+    "elapsed": 4,
+    "attempt": 1,
+    "budget": 12,
+    "max_attempts": 3,
+    "delay": 2,
+    "max_delay": 4,
+    "retention": 60
+  },
+  "cases": [
+    {
+      "id": "poll",
+      "patch": {},
+      "expected": "poll:original-handle",
+      "effects": 0
+    },
+    {
+      "id": "at-limit",
+      "patch": {
+        "elapsed": 10
+      },
+      "expected": "poll:original-handle",
+      "effects": 0
+    },
+    {
+      "id": "busy",
+      "patch": {
+        "status": "busy"
+      },
+      "expected": "poll:original-handle",
+      "effects": 0
+    },
+    {
+      "id": "lost-response",
+      "patch": {
+        "status": "lost-ack",
+        "handle": false
+      },
+      "expected": "retry:original-key",
+      "effects": 0
+    },
+    {
+      "id": "alias-reload",
+      "patch": {
+        "status": "lost-ack",
+        "handle": false,
+        "settled_age": 120
+      },
+      "expected": "retry:original-key",
+      "effects": 0
+    },
+    {
+      "id": "recovered",
+      "patch": {
+        "status": "settled",
+        "verified": true,
+        "cleanup": true
+      },
+      "expected": "stop:verified",
+      "effects": 0
+    },
+    {
+      "id": "unused",
+      "patch": {
+        "key": "unused"
+      },
+      "expected": "stop:unused",
+      "effects": 0
+    },
+    {
+      "id": "first-send",
+      "patch": {
+        "persisted": false,
+        "key": "unused"
+      },
+      "expected": "stop:persist-key",
+      "effects": 0
+    },
+    {
+      "id": "lost-before-send",
+      "patch": {
+        "key": "unused",
+        "status": "lost-ack"
+      },
+      "expected": "retry:original-key",
+      "effects": 0
+    },
+    {
+      "id": "lost-key",
+      "patch": {
+        "key": "lost",
+        "persisted": false
+      },
+      "expected": "reconcile:scoped-list",
+      "effects": 0
+    },
+    {
+      "id": "lost-handle",
+      "patch": {
+        "handle": false
+      },
+      "expected": "reconcile:scoped-list",
+      "effects": 0
+    },
+    {
+      "id": "lost-both",
+      "patch": {
+        "status": "lost-ack",
+        "persisted": false
+      },
+      "expected": "reconcile:scoped-list",
+      "effects": 0
+    },
+    {
+      "id": "unknown",
+      "patch": {
+        "key": "unknown"
+      },
+      "expected": "refuse:freshness",
+      "effects": 0
+    },
+    {
+      "id": "expired",
+      "patch": {
+        "key": "expired"
+      },
+      "expected": "refuse:expired",
+      "effects": 0
+    },
+    {
+      "id": "at-retention",
+      "patch": {
+        "status": "settled",
+        "settled_age": 60
+      },
+      "expected": "refuse:expired",
+      "effects": 0
+    },
+    {
+      "id": "within-retention",
+      "patch": {
+        "status": "settled",
+        "settled_age": 59
+      },
+      "expected": "reconcile:evidence",
+      "effects": 0
+    },
+    {
+      "id": "missing-cleanup",
+      "patch": {
+        "status": "settled",
+        "verified": true
+      },
+      "expected": "reconcile:cleanup",
+      "effects": 0
+    },
+    {
+      "id": "change",
+      "patch": {
+        "intent": "changed"
+      },
+      "expected": "refuse:conflict",
+      "effects": 0
+    },
+    {
+      "id": "purpose",
+      "patch": {
+        "intent": "purpose"
+      },
+      "expected": "refuse:conflict",
+      "effects": 0
+    },
+    {
+      "id": "revision",
+      "patch": {
+        "intent": "revision"
+      },
+      "expected": "refuse:conflict",
+      "effects": 0
+    },
+    {
+      "id": "selection",
+      "patch": {
+        "intent": "selection"
+      },
+      "expected": "refuse:conflict",
+      "effects": 0
+    },
+    {
+      "id": "subject",
+      "patch": {
+        "intent": "subject"
+      },
+      "expected": "refuse:conflict",
+      "effects": 0
+    },
+    {
+      "id": "alias",
+      "patch": {
+        "alias_resolved": false
+      },
+      "expected": "refuse:unknown-target",
+      "effects": 0
+    },
+    {
+      "id": "revoked",
+      "patch": {
+        "authorized": false
+      },
+      "expected": "refuse:unauthorized",
+      "effects": 0
+    },
+    {
+      "id": "restoring",
+      "patch": {
+        "restore_ready": false
+      },
+      "expected": "stop:restore",
+      "effects": 0
+    },
+    {
+      "id": "refused",
+      "patch": {
+        "status": "refused"
+      },
+      "expected": "stop:terminal",
+      "effects": 0
+    },
+    {
+      "id": "exhausted",
+      "patch": {
+        "elapsed": 11
+      },
+      "expected": "stop:budget",
+      "effects": 0
+    },
+    {
+      "id": "limit",
+      "patch": {
+        "attempt": 3
+      },
+      "expected": "stop:attempts",
+      "effects": 0
+    },
+    {
+      "id": "over-delay",
+      "patch": {
+        "delay": 5
+      },
+      "expected": "stop:delay",
+      "effects": 0
+    },
+    {
+      "id": "outage",
+      "patch": {
+        "status": "unavailable"
+      },
+      "expected": "reconcile:unavailable",
+      "effects": 0
+    },
+    {
+      "id": "bad-budget",
+      "patch": {
+        "budget": 0
+      },
+      "expected": null,
+      "effects": 0
+    },
+    {
+      "id": "bad-state",
+      "patch": {
+        "status": "invented"
+      },
+      "expected": null,
+      "effects": 0
+    },
+    {
+      "id": "bad-bool",
+      "patch": {
+        "authorized": 1
+      },
+      "expected": null,
+      "effects": 0
+    },
+    {
+      "id": "bad-field",
+      "patch": {
+        "additional": true
+      },
+      "expected": null,
+      "effects": 0
+    },
+    {
+      "id": "overflow",
+      "patch": {
+        "elapsed": 2147483648
+      },
+      "expected": null,
+      "effects": 0
+    }
+  ]
+}

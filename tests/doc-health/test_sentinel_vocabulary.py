@@ -1201,7 +1201,23 @@ def test_the_pin_counts_did_not_move_and_no_site_is_classified_twice():
     # references under the existing member declarations.
     # Authenticated Q0 adds 87 evidence sites under the existing declarations.
     # The two exact owner ratification sites add one standing local member.
-    assert (standing_sites, standing_members) == (1573, 40)
+    # Stage 1 registers two local protected-base sites and one Tenant site
+    # under two exact file/field members, measured on the committed artifacts.
+    # The protected QA edge C-01 receipt adds six measured local sites
+    # under one exact-path commit member. All six owe local reachability.
+    # P08 adds exactly the factory and adapter measured baseline sites/members.
+    # Each admitted assembly adds one external commit at one exact path.
+    # The exact C-01 scope text contributes one historical draft site.
+    # The coordinator and Tenant protected heads keep their original rows.
+    assert (standing_sites, standing_members) == (1588, 49)
+    # A component pin must resolve in its assembly, even if the commit
+    # also happens to exist in the local object database.
+    for component in ("openxmuscle", "openxmesh", "openxmind"):
+        path = f"contracts/{component}-pin.yaml"
+        assert [(r.site.key, r.site.member_id, r.site.locality)
+                for r in report.results if r.site.path == path] == [
+            ("commit", f"{component}-pin-product-commit", pc.CROSS_REPOSITORY)
+        ]
     # ...and the exclusion is exactly one declared row, not a hole a later
     # member can fall into unnoticed.
     assert [m.id for m in pc.rolling_members()] == ["gate-intent-snapshot-rev"]

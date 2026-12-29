@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import base64
+import errno
 import hashlib
 import importlib.util
 import json
@@ -279,6 +280,69 @@ class ProposalSupportTests(unittest.TestCase):
             self.assertEqual(len(manifest["files"]), 2)
             self.assertTrue((root / "ideation/staging/topic-a/one.md").exists())
             self.assertFalse((root / "openspec/changes/change-a/supporting-docs").exists())
+
+    def test_invalid_transition_keeps_packet_and_staging_intact(self):
+        for key in ("origin", "x-origin"):
+            for value in ("{kind: staged}", "{kind: staged, id: null, path: null}"):
+                with self.subTest(key=key, value=value):
+                    self._assert_preflight_refusal(f"{key}: {value}\n".encode())
+        # The input alone fits. Only the complete rendered packet is too large.
+        self._assert_preflight_refusal(b"schema: spec-driven\n#" + b"a" * 65500 + b"\n")
+
+    def test_malformed_staging_header_refuses_before_any_move(self):
+        invalid = "NOT-A-STAGING-ID"
+        for key in (None, "origin", "x-origin"):
+            with self.subTest(key=key):
+                initial = "schema: spec-driven\n"
+                if key:
+                    # Even matching the bad ID does not make it a valid origin.
+                    initial += (f"{key}:\n  kind: staged\n  id: {invalid}\n"
+                                "  path: ideation/staging/topic-a\n")
+                self._assert_preflight_refusal(initial.encode(), staging_id=invalid)
+
+        for value in ("", "two tokens", "`fixture:staging:topic-a"):
+            with self.subTest(value=value):
+                self._assert_preflight_refusal(b"schema: spec-driven\n", staging_id=value)
+
+    def _assert_preflight_refusal(self, initial, *, staging_id=None):
+        with TemporaryDirectory() as td:
+            root = Path(td)
+            self.fixture(root)
+            if staging_id is not None:
+                source = root / "ideation/staging/topic-a/one.md"
+                source.write_bytes(f"Staging ID: {staging_id}\n".encode()
+                                   + source.read_bytes())
+                self.assertEqual(support.staging_header_id(source.parent), staging_id)
+            d = root / "openspec/changes/change-a"
+            path = d / ".openspec.yaml"
+            path.write_bytes(initial)
+            self.assertIsNotNone(support.load_packet(d))
+            files = {p: p.read_bytes() for p in root.rglob("*") if p.is_file()}
+            for apply in (False, True):
+                with self.assertRaises(support.SupportError):
+                    support.transition(root, "change-a", "ideation/staging/topic-a",
+                                       [], None, "2026-07-09", False, apply)
+                self.assertFalse((d / "supporting-docs").exists())
+                self.assertEqual(files, {p: p.read_bytes() for p in root.rglob("*")
+                                         if p.is_file()})
+
+    def test_writer_checks_packet_size_and_keeps_existing_bytes(self):
+        with TemporaryDirectory() as td:
+            root = Path(td)
+            path = root / ".openspec.yaml"
+            origin = {"kind": "staged", "id": "fixture:staging:item",
+                      "path": "ideation/staging/item"}
+            prefix = b"schema: spec-driven\r\n#"
+            path.write_bytes(prefix + b"a" * 65500 + b"\r\n")
+            before = path.read_bytes()
+            with self.assertRaises(support.SupportError):
+                support.write_origin_block(root, origin, "2026-07-09")
+            self.assertEqual(before, path.read_bytes())
+            smaller = prefix + b"a" * 65000 + b"\r\n\r\n"
+            path.write_bytes(smaller)
+            support.write_origin_block(root, origin, "2026-07-09")
+            self.assertTrue(path.read_bytes().startswith(smaller))
+            self.assertEqual(support.load_packet(root)["origin"], origin)
 
     def test_complete_transition_updates_status_links_and_manifest(self):
         with TemporaryDirectory() as td:
@@ -596,6 +660,304 @@ class ProposalSupportTests(unittest.TestCase):
                 manifest["remaining_paths"],
                 ["ideation/staging/topic-a/two.md"],
             )
+            directory = root / "openspec/changes/change-a"
+            (directory.parent / "archive").mkdir()
+            self.assert_staging_checks(root, directory, True)
+            # No live header. The derived legacy ID only works while the
+            # transition and its source snapshot can still be established.
+            (directory / "supporting-docs/source-snapshots/one.md").unlink()
+            self.assert_staging_checks(root, directory, False)
+
+    def assert_staging_checks(self, root, directory, accepted):
+        from doc_health import proposal_origin
+        for errors in (support.verify(root, directory.name),
+                       support.origin_errors(root, directory, strict=True),
+                       proposal_origin.check_change(
+                           "fixture", root, directory, frozenset(), False)):
+            self.assertEqual(not errors, accepted, errors)
+
+    def test_partial_transition_verifies_moved_header_and_current_fragments(self):
+        for key in ("origin", "x-origin"):
+            with self.subTest(key=key), TemporaryDirectory() as td:
+                root = Path(td)
+                self.fixture(root)
+                directory = root / "openspec/changes/change-a"
+                (directory.parent / "archive").mkdir()
+                topic = root / "ideation/staging/topic-a"
+                header = "Staging ID: fixture:staging:topic-a"
+                (topic / "one.md").write_text(f"Status: staged\n{header}\n")
+                (topic / "nested").mkdir()
+                (topic / "two.md").rename(topic / "nested/two.md")
+                (directory / ".openspec.yaml").write_text(
+                    f"{key}:\n  kind: staged\n  id: fixture:staging:topic-a\n"
+                    "  path: ideation/staging/topic-a\n")
+                support.transition(root, "change-a", "ideation/staging/topic-a",
+                                   ["one.md"], None, "2026-07-09", False, True)
+                self.assert_staging_checks(root, directory, True)
+                fragment = topic / "fragment.md"
+                fragment.write_text(header + " (fragment 2)\n")
+                self.assert_staging_checks(root, directory, True)
+                for bad in ("", "fixture:staging:other", "fixture:staging:other (fragment 2)"):
+                    fragment.write_text(f"Staging ID: {bad}\n")
+                    self.assert_staging_checks(root, directory, False)
+                fragment.unlink()
+                manifest = directory / "supporting-docs/manifest.yaml"
+                original = manifest.read_bytes()
+                data = json.loads(original)
+                data["files"][0]["source_path"] = "ideation/staging/other/one.md"
+                manifest.write_text(json.dumps(data))
+                self.assert_staging_checks(root, directory, False)
+                manifest.write_bytes(original)
+                snapshot = directory / "supporting-docs/source-snapshots/one.md"
+                snapshot.write_bytes(snapshot.read_bytes() + b"changed")
+                self.assert_staging_checks(root, directory, False)
+
+    def test_packaged_partial_move_verifies_embedded_evidence(self):
+        for key in ("origin", "x-origin"):
+            with self.subTest(key=key), TemporaryDirectory() as td:
+                root = Path(td)
+                self.fixture(root)
+                directory = root / "openspec/changes/change-a"
+                (directory.parent / "archive").mkdir()
+                topic = root / "ideation/staging/topic-a"
+                header = "Staging ID: fixture:staging:topic-a"
+                (topic / "one.md").write_text(f"Status: staged\n{header}\n")
+                (directory / ".openspec.yaml").write_text(
+                    f"{key}:\n  kind: staged\n  id: fixture:staging:topic-a\n"
+                    "  path: ideation/staging/topic-a\n")
+                support.transition(root, "change-a", "ideation/staging/topic-a",
+                                   ["one.md"], None, "2026-07-09", False, True)
+                self.assert_staging_checks(root, directory, True)
+                receipt = support.package(root, "change-a", "2026-07-09", False, False, True)
+                self.assert_staging_checks(root, directory, True)
+                outer = directory / "supporting-docs.manifest.yaml"
+                original = outer.read_bytes()
+                for damaged in (dict(receipt, source_revision="different"),
+                                dict(receipt, files=receipt["files"][:-1])):
+                    outer.write_text(json.dumps(damaged))
+                    self.assert_staging_checks(root, directory, False)
+                outer.write_bytes(original)
+                (topic / "two.md").write_text("Staging ID: fixture:staging:other\n")
+                self.assert_staging_checks(root, directory, False)
+                (topic / "two.md").write_text("Status: record\n")
+                bundle = directory / "supporting-docs.tar.gz"
+                bundle.write_bytes(bundle.read_bytes() + b"damaged")
+                self.assert_staging_checks(root, directory, False)
+                with self.assertRaisesRegex(support.SupportError, "bundle checksum mismatch"):
+                    support.archive_change(root, "change-a", "2026-07-09", False, True)
+                # A subsequent move of the remaining topic must not hide
+                # a damaged package from the archive retry.
+                topic.rename(topic.with_name("moved"))
+                self.assert_staging_checks(root, directory, False)
+
+    def test_packaged_support_can_span_only_declared_forward_moves(self):
+        for key in ("origin", "x-origin"):
+            for selected in ([], ["one.md"]):
+                with self.subTest(key=key, selected=selected), TemporaryDirectory() as td:
+                    root = Path(td)
+                    self.fixture(root)
+                    directory = root / "openspec/changes/change-a"
+                    (directory.parent / "archive").mkdir()
+                    topic = root / "ideation/staging/topic-a"
+                    (topic / "one.md").write_text(
+                        "Status: staged\nStaging ID: fixture:staging:topic-a\n")
+                    support.transition(root, "change-a", "ideation/staging/topic-a",
+                                       selected, None, "2026-07-09", False, True)
+                    directory = directory.rename(directory.with_name("change-b"))
+                    metadata = directory / ".openspec.yaml"
+                    base = metadata.read_text().replace("origin:", key + ":", 1)
+                    metadata.write_text(base + "former_ids: [change-a]\n")
+                    self.assert_staging_checks(root, directory, True)
+                    receipt = support.package(root, "change-b", "2026-07-10", False, False, True)
+                    self.assertEqual(receipt["change_id"], "change-b")
+                    self.assert_staging_checks(root, directory, True)
+
+                    # The embedded change-a must itself be an authorized ID.
+                    for former in ("[unknown]", "change-a", "[change-a, change-a]"):
+                        metadata.write_text(base + f"former_ids: {former}\n")
+                        self.assert_staging_checks(root, directory, False)
+                    directory = directory.rename(directory.with_name("change-c"))
+                    metadata = directory / ".openspec.yaml"
+                    metadata.write_text(base + "former_ids: [change-a, change-b]\n")
+                    self.assert_staging_checks(root, directory, True)
+                    metadata.write_text(base + "former_ids: [change-b, change-a]\n")
+                    self.assert_staging_checks(root, directory, False)
+                    metadata.write_text(base + "former_ids: [change-a, change-b]\n")
+                    receipt["change_id"] = "unrelated"
+                    (directory / "supporting-docs.manifest.yaml").write_text(
+                        json.dumps(receipt))
+                    self.assert_staging_checks(root, directory, False)
+
+    def draft_support_move(self, root, *, prepackaged=False, ratified=False):
+        self.fixture(root)
+        change = root / "openspec/changes/change-a"
+        (change.parent / "archive").mkdir()
+        proposal = change / "proposal.md"
+        proposal.write_text("Status: draft\n")
+        git(root, "init", "-q")
+        commit_all(root, "stage topic")
+        support.transition(root, "change-a", "ideation/staging/topic-a",
+                           ["one.md"], None, "2026-07-09", False, True)
+        if prepackaged:
+            support.package(root, "change-a", "2026-07-10", False, False, True)
+        commit_all(root, "record draft support")
+        if ratified:
+            ratify(proposal)
+            commit_all(root, "ratify before rename")
+            proposal.write_text("Status: draft\n")
+            commit_all(root, "return to draft")
+        return change.rename(change.with_name("change-b"))
+
+    def test_draft_rename_with_exact_committed_support_needs_no_declaration(self):
+        for prepackaged in (False, True):
+            with self.subTest(prepackaged=prepackaged), TemporaryDirectory() as td:
+                root = Path(td)
+                change = self.draft_support_move(root, prepackaged=prepackaged)
+                commit_all(root, "rename the never-ratified draft")
+                change = change.rename(change.with_name("change-c"))
+                commit_all(root, "move draft again")
+                # Ratification under the final name is not retroactive.
+                ratify(change / "proposal.md")
+                commit_all(root, "ratify the final identity")
+                if not prepackaged:
+                    support.package(root, change.name, "2026-07-11", False, False, True)
+                self.assert_staging_checks(root, change, True)
+                self.assertEqual(support.origin_retention_errors(root, change), [])
+                receipt = change / "supporting-docs.manifest.yaml"
+                data = json.loads(receipt.read_bytes())
+                data["change_id"] = "other-id"
+                receipt.write_text(json.dumps(data))
+                self.assert_staging_checks(root, change, False)
+
+    def test_draft_move_after_declared_rename_keeps_support_in_chronological_order(self):
+        import former_id_arrival as arrival
+        for bundled in (True, False):
+            with self.subTest(bundled=bundled), TemporaryDirectory() as td:
+                root = Path(td)
+                if bundled:
+                    change = self.draft_support_move(root)
+                else:
+                    # Here the embedded transition itself occurs at B.
+                    self.fixture(root)
+                    change = root / "openspec/changes/change-a"
+                    (change.parent / "archive").mkdir()
+                    (change / "proposal.md").write_text("Status: draft\n")
+                    git(root, "init", "-q")
+                    commit_all(root, "stage topic")
+                    change = change.rename(change.with_name("change-b"))
+                with (change / ".openspec.yaml").open("a") as stream:
+                    stream.write("\nformer_ids: [change-a]\n")
+                commit_all(root, "declare the draft move from A to B")
+                self.assertEqual(arrival.judge_commit(root, "HEAD"), [])
+                if bundled:
+                    support.package(root, change.name, "2026-07-10", False, False, True)
+                else:
+                    support.transition(root, change.name, "ideation/staging/topic-a",
+                                       ["one.md"], None, "2026-07-10", False, True)
+                commit_all(root, "record support at B")
+                self.assert_staging_checks(root, change, True)
+                change = change.rename(change.with_name("change-c"))
+                commit_all(root, "rename B to C while still draft")
+                self.assertEqual(arrival.judge_commit(root, "HEAD"), [])
+                if not bundled:
+                    support.package(root, change.name, "2026-07-11", False, False, True)
+                self.assert_staging_checks(root, change, True)
+                ratify(change / "proposal.md")
+                commit_all(root, "ratify the final identity C")
+                self.assert_staging_checks(root, change, True)
+                self.assertEqual(support.origin_retention_errors(root, change), [])
+                metadata = change / ".openspec.yaml"
+                metadata.write_text(metadata.read_text().replace("[change-a]", "[other]"))
+                self.assert_staging_checks(root, change, False)
+
+    def test_unproved_support_moves_refuse_before_removing_originals(self):
+        for case in ("uncommitted", "copy", "tampered", "ever-ratified"):
+            with self.subTest(case=case), TemporaryDirectory() as td:
+                root = Path(td)
+                change = self.draft_support_move(root, ratified=case == "ever-ratified")
+                if case == "copy":
+                    shutil.copytree(change, change.with_name("change-a"))
+                if case != "uncommitted":
+                    commit_all(root, "move or copy")
+                folder = change / "supporting-docs"
+                manifest = folder / "manifest.yaml"
+                if case == "tampered":
+                    manifest.write_bytes(manifest.read_bytes() + b"\n")
+                original = {p: p.read_bytes() for p in folder.rglob("*") if p.is_file()}
+                with self.assertRaisesRegex(support.SupportError,
+                                            "arrival|packet moved|differs|requires former_ids"):
+                    support.package(root, change.name, "2026-07-10", False, False, True)
+                self.assertFalse((change / "supporting-docs.tar.gz").exists())
+                self.assertFalse((change / "supporting-docs.manifest.yaml").exists())
+                self.assertEqual({p: p.read_bytes() for p in original}, original)
+
+    def test_partial_move_records_headerless_derivation_independent_of_checkout(self):
+        with TemporaryDirectory() as td:
+            root = Path(td) / "original"
+            self.fixture(root)
+            (root / "openspec/changes/archive").mkdir()
+            manifest = support.transition(root, "change-a", "ideation/staging/topic-a",
+                                          ["one.md"], None, "2026-07-09", False, True)
+            self.assertEqual(manifest["headerless_staging_repository"], "original")
+            moved = root.rename(root.with_name("ci"))
+            directory = moved / "openspec/changes/change-a"
+            self.assert_staging_checks(moved, directory, True)
+            path = directory / "supporting-docs/manifest.yaml"
+            original = path.read_bytes()
+            # An old partial manifest alone cannot attest to absent headers.
+            del manifest["headerless_staging_repository"]
+            path.write_text(json.dumps(manifest))
+            self.assert_staging_checks(moved, directory, False)
+            manifest["headerless_staging_repository"] = "ci"
+            path.write_text(json.dumps(manifest))
+            self.assert_staging_checks(moved, directory, False)
+            path.write_bytes(original)
+            support.package(moved, "change-a", "2026-07-10", False, False, True)
+            self.assert_staging_checks(moved, directory, True)
+
+    def test_removing_remaining_header_does_not_authorize_directory_fallback(self):
+        with TemporaryDirectory() as td:
+            root = Path(td) / "fixture"
+            self.fixture(root)
+            directory = root / "openspec/changes/change-a"
+            (directory.parent / "archive").mkdir()
+            live = root / "ideation/staging/topic-a/two.md"
+            live.write_text("Staging ID: fixture:staging:topic-a\n")
+            manifest = support.transition(root, "change-a", "ideation/staging/topic-a",
+                                          ["one.md"], None, "2026-07-09", False, True)
+            self.assertNotIn("headerless_staging_repository", manifest)
+            self.assert_staging_checks(root, directory, True)
+            live.write_text("Staging ID: fixture:staging:other\n")
+            self.assert_staging_checks(root, directory, False)
+            live.write_text("Status: record\n")
+            self.assert_staging_checks(root, directory, False)
+
+    def test_fenced_staging_examples_leave_real_conflicts_visible(self):
+        with TemporaryDirectory() as td:
+            root = Path(td)
+            self.fixture(root)
+            directory = root / "openspec/changes/change-a"
+            (directory.parent / "archive").mkdir()
+            topic = root / "ideation/staging/topic-a"
+            header = "Staging ID: fixture:staging:topic-a"
+            sample = "Staging ID: fixture:staging:example"
+            for fence in ("~~~", "```"):
+                with self.subTest(fence=fence):
+                    doc = topic / "one.md"
+                    doc.write_text(f"Status: staged\n{header}\n  {fence}markdown\n{sample}\n{fence}\n"
+                                   f"{fence * 2}\n{fence}\n{sample} (fragment 1)\n{fence * 2}\n")
+                    manifest = support.transition(
+                        root, "change-a", "ideation/staging/topic-a", [],
+                        None, "2026-07-09", False, False)
+                    self.assertEqual(manifest["origin"]["id"], "fixture:staging:topic-a")
+                    (directory / ".openspec.yaml").write_text(
+                        json.dumps({"origin": manifest["origin"]}))
+                    self.assert_staging_checks(root, directory, True)
+                    doc.write_text(doc.read_text() + sample + "\n")
+                    self.assert_staging_checks(root, directory, False)
+                    with self.assertRaisesRegex(support.SupportError, "Conflicting"):
+                        support.transition(root, "change-a", "ideation/staging/topic-a",
+                                           [], None, "2026-07-09", False, False)
 
     def test_rejects_unsafe_and_broken_sources(self):
         with TemporaryDirectory() as td:
@@ -656,6 +1018,17 @@ class ProposalSupportTests(unittest.TestCase):
 
     @unittest.skipUnless(shutil.which("openspec"), "openspec CLI required")
     def test_archive_wrapper_preserves_bundle(self):
+        self._archive_wrapper_preserves_bundle(extension=False)
+
+    @unittest.skipUnless(shutil.which("openspec"), "openspec CLI required")
+    def test_extension_archive_wrapper_preserves_bundle(self):
+        self._archive_wrapper_preserves_bundle(extension=True)
+
+    @unittest.skipUnless(shutil.which("openspec"), "openspec CLI required")
+    def test_archive_wrapper_retries_after_packaging_a_partial_move(self):
+        self._archive_wrapper_preserves_bundle(extension=True, prepackaged=True)
+
+    def _archive_wrapper_preserves_bundle(self, *, extension, prepackaged=False):
         npm = serve_a_fictional_registry(self)
         with TemporaryDirectory() as td:
             root = Path(td)
@@ -701,6 +1074,10 @@ class ProposalSupportTests(unittest.TestCase):
             (topic / "source.md").write_text(
                 "# Source\n\nStatus: staged\nKind: reference\n"
             )
+            if prepackaged:
+                (topic / "source.md").write_text(
+                    "Status: staged\nStaging ID: fixture:staging:topic-a\n")
+                (topic / "remaining.md").write_text("Status: record\n")
             # A REPOSITORY, because the archive gate's origin baseline is
             # git history (`release-realization` § "Origin retention at
             # archive"): the declaration the packet carried at the commit that
@@ -714,10 +1091,18 @@ class ProposalSupportTests(unittest.TestCase):
             git(root, "init", "-q")
             commit_all(root, "create the packet and stage the topic")
             support.transition(
-                root, "change-a", "ideation/staging/topic-a", [], None,
+                root, "change-a", "ideation/staging/topic-a",
+                ["source.md"] if prepackaged else [], None,
                 "2026-07-09", False, True,
             )
             commit_all(root, "move the support and declare the origin")
+            if extension:
+                metadata = change / ".openspec.yaml"
+                raw = metadata.read_text(encoding="utf-8")
+                self.assertIn("\norigin:", raw)
+                metadata.write_text(raw.replace("\norigin:", "\nx-origin:", 1),
+                                    encoding="utf-8")
+                commit_all(root, "declare extension before ratification")
             ratify(change / "proposal.md")
             commit_all(root, "record the ratification")
             # THE ARCHIVE DATE IS TODAY IN UTC AND NOTHING ELSE (#790): since
@@ -732,11 +1117,18 @@ class ProposalSupportTests(unittest.TestCase):
             # reason, and a fixture that did not would be asserting something
             # weaker than the property under test.
             archive_date = support.utc_today()
+            if prepackaged:
+                change = change.rename(change.with_name("change-b"))
+                with (change / ".openspec.yaml").open("a") as stream:
+                    stream.write("\nformer_ids: [change-a]\n")
+                commit_all(root, "declare the move before packaging")
+                support.package(root, change.name, archive_date, False, False, True)
+                self.assertEqual(support.verify(root, change.name), [])
             support.archive_change(
-                root, "change-a", archive_date, False, True
+                root, change.name, archive_date, False, True
             )
             archived = list((root / "openspec/changes/archive").glob(
-                "????-??-??-change-a"
+                f"????-??-??-{change.name}"
             ))
             self.assertEqual(len(archived), 1)
             self.assertTrue((archived[0] / "supporting-docs.tar.gz").is_file())
@@ -764,6 +1156,13 @@ class ProposalSupportTests(unittest.TestCase):
 
     @unittest.skipUnless(shutil.which("openspec"), "openspec CLI required")
     def test_archive_wrapper_archives_a_change_that_has_no_supporting_docs(self):
+        self._archive_wrapper_archives_a_change_that_has_no_supporting_docs(extension=False)
+
+    @unittest.skipUnless(shutil.which("openspec"), "openspec CLI required")
+    def test_extension_archive_wrapper_archives_a_change_that_has_no_supporting_docs(self):
+        self._archive_wrapper_archives_a_change_that_has_no_supporting_docs(extension=True)
+
+    def _archive_wrapper_archives_a_change_that_has_no_supporting_docs(self, *, extension):
         """A staged-origin change that legitimately never took its topic with it
         MUST still archive through the sanctioned wrapper.
 
@@ -826,6 +1225,13 @@ class ProposalSupportTests(unittest.TestCase):
             # gate reads as the baseline for the declaration above.
             git(root, "init", "-q")
             commit_all(root, "create the packet")
+            if extension:
+                metadata = change / ".openspec.yaml"
+                raw = metadata.read_text(encoding="utf-8")
+                self.assertIn("\norigin:", raw)
+                metadata.write_text(raw.replace("\norigin:", "\nx-origin:", 1),
+                                    encoding="utf-8")
+                commit_all(root, "declare extension before ratification")
             ratify(change / "proposal.md")
             commit_all(root, "record the ratification")
 
@@ -847,6 +1253,13 @@ class ProposalSupportTests(unittest.TestCase):
 
     @unittest.skipUnless(shutil.which("openspec"), "openspec CLI required")
     def test_final_import_complete_without_a_bundle_is_refused(self):
+        self._final_import_complete_without_a_bundle_is_refused(extension=False)
+
+    @unittest.skipUnless(shutil.which("openspec"), "openspec CLI required")
+    def test_extension_final_import_complete_without_a_bundle_is_refused(self):
+        self._final_import_complete_without_a_bundle_is_refused(extension=True)
+
+    def _final_import_complete_without_a_bundle_is_refused(self, *, extension):
         """`--final-import-complete` records a NotebookLM import for a support
         bundle. With no bundle it records nothing, so it is refused rather than
         silently ignored."""
@@ -895,6 +1308,13 @@ class ProposalSupportTests(unittest.TestCase):
             )
             git(root, "init", "-q")
             commit_all(root, "create the packet")
+            if extension:
+                metadata = change / ".openspec.yaml"
+                raw = metadata.read_text(encoding="utf-8")
+                self.assertIn("\norigin:", raw)
+                metadata.write_text(raw.replace("\norigin:", "\nx-origin:", 1),
+                                    encoding="utf-8")
+                commit_all(root, "declare extension before ratification")
             ratify(change / "proposal.md")
             commit_all(root, "record the ratification")
             # assertRaisesRegex, NOT a bare assertRaises (F4): the PRE-fix
@@ -1245,6 +1665,202 @@ class OriginRetentionAtArchiveTests(unittest.TestCase):
             self.assertEqual(
                 support.origin_retention_errors(root, directory), [])
 
+    def test_retention_uses_the_top_level_key_not_an_example_in_a_scalar(self):
+        fields = ("{kind: ad_hoc, id: 'fixture:adhoc:2026-09-05-change-r', "
+                  "reason: drafted, approved_by: Authority, approved_on: '2026-09-05'}")
+        for key, other in (("origin", "x-origin"), ("x-origin", "origin")):
+            with self.subTest(key=key), TemporaryDirectory() as td:
+                root = Path(td)
+                memo = f'memo: "example\n{other}: {fields}\nend"\n'
+                d = self.packet(root, origin=memo + f"{key}: {fields}\n")
+                self.assertEqual(support.origin_retention_errors(root, d), [])
+                path = d / ".openspec.yaml"
+                raw = path.read_text(encoding="utf-8")
+                path.write_text(raw.replace(f"\n{key}:", f"\n{other}:"),
+                                encoding="utf-8")
+                self.assertTrue(support.origin_retention_errors(root, d))
+
+    def test_retention_accepts_comments_and_final_block_scalar(self):
+        for key in ("origin", "x-origin"):
+            for style in ("|", ">"):
+                with self.subTest(key=key, style=style), TemporaryDirectory() as td:
+                    root = Path(td)
+                    declaration = self.ORIGIN.split("  approved_by")[0].replace(
+                        "origin:", key + ":", 1)
+                    declaration += ("# approval evidence\n  approved_on: '2026-09-05'\n"
+                                    f"  approved_by: {style}\n    Authority\n")
+                    for suffix in ("", "\n", "\nrelated: []\n"):
+                        self.assertIn("    Authority", support.origin_block_lines(
+                            declaration.rstrip() + suffix))
+                    d = self.packet(root, origin=declaration + "related: []\n")
+                    self.assertEqual(support.origin_retention_errors(root, d), [])
+                    path = d / ".openspec.yaml"
+                    path.write_text(path.read_text(encoding="utf-8").replace(
+                        "    Authority", "    Edited"), encoding="utf-8")
+                    self.assertTrue(support.origin_retention_errors(root, d))
+
+    def test_sibling_comment_is_outside_the_frozen_declaration(self):
+        for key in ("origin", "x-origin"):
+            with self.subTest(key=key), TemporaryDirectory() as td:
+                root = Path(td)
+                origin = self.ORIGIN.replace("origin:", key + ":", 1).replace(
+                    "  approved_on:", "# internal note\n  approved_on:")
+                directory = self.packet(
+                    root, origin=origin.rstrip() + "  # inline note\nrelated: []\n")
+                self.mutate(directory, "related: []", "# Cross-references\nrelated: []")
+                self.assertEqual(support.origin_retention_errors(root, directory), [])
+                for comment in ("internal note", "inline note"):
+                    with self.subTest(comment=comment):
+                        self.mutate(directory, comment, "changed note")
+                        self.assertTrue(support.origin_retention_errors(root, directory))
+                        self.mutate(directory, "changed note", comment)
+
+    def test_archived_staging_path_may_be_reused(self):
+        from doc_health import proposal_origin
+        for key in ("origin", "x-origin"):
+            with self.subTest(key=key), TemporaryDirectory() as td:
+                root = Path(td)
+                directory = root / "openspec/changes/archive/2026-12-27-sample"
+                directory.mkdir(parents=True)
+                (directory / ".openspec.yaml").write_text(
+                    self.STAGED_ORIGIN.replace("origin:", key + ":", 1))
+                topic = root / "ideation/staging/topic-r"
+                topic.mkdir(parents=True)
+                (topic / "other.md").write_text("Staging ID: fixture:staging:other\n")
+                self.assertEqual(support.verify(root, "sample"), [])
+                self.assertEqual(proposal_origin.check_change(
+                    "fixture", root, directory, frozenset(), True), [])
+
+    def test_typed_packet_and_origin_keys_refuse_live_and_historical_reads(self):
+        from doc_health import proposal_origin
+        for key, other in (("origin", "x-origin"), ("x-origin", "origin")):
+            for bad in ("!!null origin: ignored\n", "  on: null\n"):
+                with self.subTest(key=key, bad=bad), TemporaryDirectory() as td:
+                    root = Path(td)
+                    origin = self.ORIGIN.replace("origin:", key + ":", 1)
+                    packet = origin + bad if bad.startswith(" ") else bad + origin
+                    directory = self.packet(root, origin=packet)
+                    self.mutate(directory, f"\n{key}:\n", f"\n{other}:\n")
+                    self.assertIn("keys must be strings", " ".join(
+                        support.origin_errors(root, directory, strict=True)))
+                    self.assertTrue(proposal_origin.check_change(
+                        "fixture", root, directory, frozenset(), False))
+                    with self.assertRaises(support.SupportError):
+                        support.origin_retention_errors(root, directory)
+                    self.mutate(directory, bad, "")
+                    with self.assertRaisesRegex(support.OriginRetentionError,
+                                                "origin-retention-read-unavailable"):
+                        support.origin_retention_errors(root, directory)
+
+    def test_flow_retention_owns_indentation_and_notes_but_not_sibling_commas(self):
+        for key in ("origin", "x-origin"):
+            with self.subTest(key=key):
+                prefix = "{schema: spec-driven,\n  " + key + ": {kind: staged, id: "
+                base = prefix + "'fixture:staging:topic', path: ideation/staging/topic}"
+                sibling = "former_ids: [previous]"
+                frozen = support.origin_block_lines(base + "\n}\n")
+                for suffix in (", " + sibling + "}\n", ",\n  " + sibling + "\n}\n"):
+                    self.assertEqual(support.origin_block_lines(base + suffix), frozen)
+                nested = base.replace("\n  ", "\n    ")
+                self.assertNotEqual(support.origin_block_lines(nested + "\n}\n"), frozen)
+                annotated = support.origin_block_lines(base + " # QA only\n}\n")
+                self.assertNotEqual(annotated, frozen)
+                self.assertEqual(support.origin_block_lines(
+                    base + ", # QA only\n  " + sibling + "\n}\n"), annotated)
+
+    def test_retention_includes_flow_and_explicit_key_approval_notes(self):
+        for key in ("origin", "x-origin"):
+            fields = ("{kind: staged, id: 'fixture:staging:topic-r', "
+                      "path: ideation/staging/topic-r}")
+            for text in (
+                    "{schema: spec-driven,\n  " + key + ": " + fields + " # QA only\n}\n",
+                    "{schema: spec-driven,\n  " + key + ": " + fields +
+                    ", # QA only\n  # sibling\n  related: []}\n",
+                    self.ORIGIN.replace("origin:", "? " + key + "\n:", 1)
+                    + "  # QA only\n# sibling\nrelated: []\n",
+                    "? # QA only\n  " + key + "\n: " + fields + "\nrelated: []\n"):
+                with self.subTest(text=text), TemporaryDirectory() as td:
+                    root = Path(td)
+                    directory = self.packet(root, ratified=False)
+                    (directory / ".openspec.yaml").write_text(text)
+                    ratify(directory / "proposal.md")
+                    commit_all(root, "ratify origin with a note")
+                    if "sibling" in text:
+                        self.mutate(directory, "sibling", "other topic")
+                    self.assertEqual(support.origin_retention_errors(root, directory), [])
+                    self.mutate(directory, "QA only", "production")
+                    errors = support.origin_retention_errors(root, directory)
+                    self.assertIn("QA only", "\n".join(errors))
+
+    def test_sweep_checks_unbundled_archived_metadata(self):
+        with TemporaryDirectory() as td:
+            root = Path(td)
+            d = root / "openspec/changes/archive/2026-09-06-change-r"
+            d.mkdir(parents=True)
+            path = d / ".openspec.yaml"
+            path.write_text("schema: spec-driven\n", encoding="utf-8")
+            self.assertEqual(support.verify(root, None), [])
+            path.write_text(self.ORIGIN + "x-origin: {}\n", encoding="utf-8")
+            for change in (None, "change-r"):
+                self.assertIn("both origin and x-origin",
+                              "\n".join(support.verify(root, change)))
+
+    def test_extension_readers_keep_evidence_and_link_identity(self):
+        from doc_health import proposal_origin
+        for origin_key in ("origin", "x-origin"):
+            for related_key in ("related", "x-related"):
+                with self.subTest(origin_key=origin_key, related_key=related_key), TemporaryDirectory() as td:
+                    root = Path(td)
+                    origin = self.ORIGIN.replace("origin:", origin_key + ":", 1)
+                    directory = self.packet(root, origin=origin)
+                    path = directory / ".openspec.yaml"
+                    with path.open("a", encoding="utf-8") as stream:
+                        stream.write(f"{related_key}: [fixture:change:other]\n"
+                                     "x-extra: {origin: unchanged}\n")
+                    before = path.read_bytes()
+                    packet = support.load_packet(directory)
+                    self.assertEqual(packet["related"], ["fixture:change:other"])
+                    self.assertEqual(packet["x-extra"], {"origin": "unchanged"})
+                    self.assertEqual(support.origin_errors(root, directory, strict=True), [])
+                    self.assertEqual(proposal_origin.check_change(
+                        "fixture", root, directory, frozenset(), False), [])
+                    self.assertEqual(support.origin_retention_errors(root, directory), [])
+                    with self.assertRaises(support.SupportError):
+                        support.write_origin_block(directory, packet["origin"], "2026-09-05")
+                    self.assertEqual(before, path.read_bytes())
+
+    def test_extension_ambiguity_is_a_refusal_even_during_a_sweep(self):
+        from doc_health import proposal_origin
+        for extra in ("x-origin: {}\n", self.ORIGIN, "related: []\nx-related: []\n",
+                      "x-related: []\nx-related: []\n", "other: {id: a, id: b}\n"):
+            with self.subTest(extra=extra), TemporaryDirectory() as td:
+                root = Path(td)
+                directory = self.packet(root, origin=self.ORIGIN + extra)
+                path = directory / ".openspec.yaml"
+                before = path.read_bytes()
+                self.assertTrue(support.origin_errors(root, directory, strict=False))
+                self.assertTrue(proposal_origin.check_change(
+                    "fixture", root, directory, frozenset(), False))
+                with self.assertRaises(support.SupportError):
+                    support.origin_block_lines(path.read_text(encoding="utf-8"))
+                with self.assertRaises(support.SupportError):
+                    support.write_origin_block(directory, {}, "2026-09-05")
+                self.assertEqual(path.read_bytes(), before)
+
+    def test_extension_retention_preserves_the_ratified_spelling_and_lines(self):
+        for spelling, other in (("origin:", "x-origin:"), ("x-origin:", "origin:")):
+            with self.subTest(spelling=spelling), TemporaryDirectory() as td:
+                root = Path(td)
+                directory = self.packet(root, origin=self.ORIGIN.replace("origin:", spelling, 1))
+                path = directory / ".openspec.yaml"
+                raw = path.read_text(encoding="utf-8")
+                for edited in (raw.replace(spelling, other, 1),
+                               raw.replace("ratified prose", "edited prose"),
+                               raw.replace("    Fixture Authority,", "    Fixture Authority,\n    "),
+                               "schema: spec-driven\n"):
+                    path.write_text(edited, encoding="utf-8")
+                    self.assertTrue(support.origin_retention_errors(root, directory))
+
     def test_the_resolved_ratifying_commit_is_the_one_that_flipped_the_header(self):
         """ANTI-VACUITY. A gate that resolved the wrong commit would compare
         the packet against itself and pass everything."""
@@ -1453,6 +2069,60 @@ class OriginRetentionAtArchiveTests(unittest.TestCase):
             self.assertIn("openspec/origin-dispositions.yaml", result.stderr)
             for field in support.ORIGIN_DISPOSITION_KEYS:
                 self.assertIn(field, result.stderr)
+
+    def test_ambiguous_historical_packet_and_live_shape_have_distinct_exits(self):
+        with TemporaryDirectory() as td:
+            root = Path(td)
+            extra = "x-origin: {kind: staged}\n"
+            directory = self.packet(root, origin=self.ORIGIN + extra)
+            revision = self.sha(root)
+            command = [sys.executable, str(SCRIPT), str(root), "archive",
+                       "change-r", "--yes"]
+            live = subprocess.run(command, capture_output=True, text=True)
+            self.assertEqual(live.returncode, 1, live.stderr)
+            self.assertNotIn("Traceback", live.stderr)
+
+            # Repair only the live packet. The ratifying blob is still ambiguous.
+            self.mutate(directory, extra, "")
+            historical = subprocess.run(command, capture_output=True, text=True)
+            self.assertEqual(historical.returncode, 2, historical.stderr)
+            self.assertNotIn("Traceback", historical.stderr)
+            self.assertIn("CANNOT RUN", historical.stderr)
+            self.assertIn("openspec/changes/change-r/.openspec.yaml", historical.stderr)
+            self.assertIn(revision[:12], historical.stderr)
+
+    def test_bad_yaml_constructor_refuses_live_and_historical_reads(self):
+        for value in ("!!bool typo", "!!timestamp typo", "!!int ''"):
+            with self.subTest(value=value), TemporaryDirectory() as td:
+                root = Path(td)
+                extra = f"x-related: [{value}]\n"
+                directory = self.packet(root, origin=self.ORIGIN + extra)
+                revision = self.sha(root)
+                cmd = [sys.executable, str(SCRIPT), td, "archive", "change-r", "--yes"]
+                live = subprocess.run(cmd, text=True, capture_output=True)
+                self.assertEqual(live.returncode, 1, live.stderr)
+                self.assertNotIn("Traceback", live.stderr)
+                self.mutate(directory, extra, "")
+                history = subprocess.run(cmd, text=True, capture_output=True)
+                self.assertEqual(history.returncode, 2, history.stderr)
+                for expected in ("CANNOT RUN", revision[:12], "change-r/.openspec.yaml"):
+                    self.assertIn(expected, history.stderr)
+                self.assertNotIn("Traceback", history.stderr)
+
+    def test_non_utf8_ratification_packet_cannot_be_repaired_by_replacement(self):
+        with TemporaryDirectory() as td:
+            root = Path(td)
+            directory = self.packet(root, ratified=False)
+            packet = directory / ".openspec.yaml"
+            valid = packet.read_bytes()
+            packet.write_bytes(valid + b"# \xff\n")
+            ratify(directory / "proposal.md")
+            commit_all(root, "ratify with unreadable metadata")
+            packet.write_bytes(valid)
+            with self.assertRaises(support.OriginRetentionError) as refusal:
+                support.origin_retention_errors(root, directory)
+            self.assertIn(self.sha(root)[:12], str(refusal.exception))
+            self.assertIn(".openspec.yaml", str(refusal.exception))
 
     def test_every_arm_of_the_gate_exits_2_not_only_the_mutation(self):
         """THE EXIT STATUS IS THE GATE'S, NOT THE MUTATION'S. `not ratified`
@@ -3419,6 +4089,59 @@ class OriginRetentionAtArchiveTests(unittest.TestCase):
             self.assertNotIn("origin disposition:", refused)
             self.assertNotIn("change-z", refused)
 
+    def test_final_indented_approval_notes_stay_frozen_after_acceptance(self):
+        for key in ("origin", "x-origin"):
+            for suffix in ("", "# Links\nrelated: []\n"):
+                with self.subTest(key=key, suffix=suffix), TemporaryDirectory() as td:
+                    root = Path(td)
+                    origin = self.ORIGIN.replace("origin:", key + ":", 1)
+                    origin += "\n  # Authorized only for QA\n" + suffix
+                    directory, ratified, mutated = self.mutated_packet(
+                        root, origin, "only for QA", "only for staging")
+                    self.assertIn("only for staging", self.refusal(root, directory))
+                    entry = self.accept_entry("change-r", ratified, mutated, changed_keys=())
+                    self.write_record(root, entry)
+                    self.assertEqual(support.origin_retention_errors(root, directory), [])
+                    self.mutate(directory, "only for staging", "for production")
+                    self.assertIn("production", self.refusal(root, directory))
+
+    def test_null_valued_addition_or_deletion_needs_a_named_disposition(self):
+        for removing in (False, True):
+            with self.subTest(removing=removing), TemporaryDirectory() as td:
+                root = Path(td)
+                extra = "  extra: null\n"
+                old = "origin:\n" + (extra if removing else "")
+                new = "x-origin:\n" + ("" if removing else extra)
+                origin = self.ORIGIN.replace("origin:\n", old, 1)
+                directory, ratified, mutated = self.mutated_packet(root, origin, old, new)
+                self.write_record(root, self.accept_entry(
+                    "change-r", ratified, mutated, changed_keys=()))
+                self.assertIn("extra", self.refusal(root, directory))
+                self.write_record(root, self.accept_entry(
+                    "change-r", ratified, mutated, changed_keys=("extra",)))
+                self.assertEqual(support.origin_retention_errors(root, directory), [])
+
+    def test_block_scalar_newlines_need_their_own_disposition(self):
+        for key in ("origin", "x-origin"):
+            for style in ("|+", ">+"):
+                with self.subTest(key=key, style=style), TemporaryDirectory() as td:
+                    root = Path(td)
+                    origin = self.ORIGIN.split("  approved_by")[0].replace(
+                        "origin:", key + ":", 1)
+                    origin += ("  approved_on: '2026-09-05'\n"
+                               f"  approved_by: {style}\n    Authority\n")
+                    # In keep mode each newline is part of the scalar value.
+                    directory, ratified, mutated = self.mutated_packet(
+                        root, origin, "Authority\n", "Authority\n\n")
+                    self.assertEqual(support.load_packet(directory)["origin"]["approved_by"],
+                                     "Authority\n\n")
+                    self.assertIn("approved_by", self.refusal(root, directory))
+                    self.write_record(root, self.accept_entry("change-r", ratified, mutated))
+                    self.assertEqual(support.origin_retention_errors(root, directory), [])
+
+                    self.mutate(directory, "Authority\n\n", "Authority\n\n\n")
+                    self.assertIn("approved_by", self.refusal(root, directory))
+
     def test_an_accepted_mutation_does_not_license_the_next_one(self):
         """ANTI-VACUITY, AND THE REASON THIS IS NOT A BYPASS. An acceptance
         MOVES the baseline to the accepted declaration; it does not switch the
@@ -4242,8 +4965,12 @@ class DeclaredFormerIdTests(unittest.TestCase):
             packet = root / "openspec" / "changes" / "a-packet"
             packet.mkdir(parents=True)
             leaf = symlink_loop(packet, ".openspec.yaml")
-            with self.assertRaises(RuntimeError):
-                leaf.resolve(strict=True)  # the fixture really does loop
+            # Python 3.13+ reports a strict symlink loop as OSError(ELOOP).
+            expected = OSError if sys.version_info >= (3, 13) else RuntimeError
+            with self.assertRaises(expected) as loop:
+                leaf.resolve(strict=True)
+            if isinstance(loop.exception, OSError):
+                self.assertEqual(loop.exception.errno, errno.ELOOP)
             self.assertFalse(support.contained_file(root, leaf))
             self.assertFalse(support.contained_dir(root, leaf))
 

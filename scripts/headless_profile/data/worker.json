@@ -1,0 +1,302 @@
+{
+  "schema_version": 1,
+  "kind": "decision-table",
+  "table": "worker",
+  "edition": 1,
+  "state": {
+    "authorized": "bool",
+    "writer": "bool",
+    "generation": "positive",
+    "current": "positive",
+    "terminal": "bool",
+    "sink": "bool",
+    "checkpoint": "bool",
+    "original": "bool",
+    "credential": "bool",
+    "restore": "bool",
+    "independent": "bool",
+    "history": "bool",
+    "ceiling": "nat",
+    "gaps_settled": "bool",
+    "replay_restored": "bool",
+    "attempt": [
+      "unsent",
+      "possible",
+      "accepted"
+    ],
+    "observation": [
+      "accepted",
+      "absent",
+      "stale",
+      "unknown",
+      "contradictory"
+    ],
+    "result": "bool",
+    "markers": "bool",
+    "cleanup": "bool",
+    "dedup_all": "bool",
+    "valid_through": "nat",
+    "fenced_all": "bool",
+    "fence_seq": "nat",
+    "read_seq": "nat",
+    "inflight_covered": "bool",
+    "disposition": [
+      "none",
+      "requested",
+      "human",
+      "machine"
+    ]
+  },
+  "policy": {
+    "horizon": "positive",
+    "dedup": "bool",
+    "provider_fence": "bool"
+  },
+  "nodes": {
+    "access": [
+      "writer",
+      "eq",
+      true,
+      "generation",
+      "stop:stale-owner"
+    ],
+    "generation": [
+      "generation",
+      "eq",
+      "$current",
+      "grant",
+      "stop:stale-generation"
+    ],
+    "grant": [
+      "authorized",
+      "eq",
+      true,
+      "terminal",
+      "stop:revoked"
+    ],
+    "terminal": [
+      "terminal",
+      "eq",
+      true,
+      "stop:terminal",
+      "original"
+    ],
+    "original": [
+      "original",
+      "eq",
+      true,
+      "restore",
+      "suspend:identity"
+    ],
+    "restore": [
+      "restore",
+      "eq",
+      true,
+      "independent",
+      "sink"
+    ],
+    "independent": [
+      "independent",
+      "eq",
+      true,
+      "bound",
+      "suspend:restore"
+    ],
+    "bound": [
+      "ceiling",
+      "lt",
+      "$generation",
+      "history",
+      "suspend:restore"
+    ],
+    "history": [
+      "history",
+      "eq",
+      true,
+      "gaps",
+      "suspend:restore"
+    ],
+    "gaps": [
+      "gaps_settled",
+      "eq",
+      true,
+      "replay",
+      "suspend:restore"
+    ],
+    "replay": [
+      "replay_restored",
+      "eq",
+      true,
+      "sink",
+      "suspend:restore"
+    ],
+    "sink": [
+      "sink",
+      "eq",
+      true,
+      "contradiction",
+      "dispatched"
+    ],
+    "dispatched": [
+      "attempt",
+      "eq",
+      "unsent",
+      "stop:no-sink",
+      "suspend:sink-lost"
+    ],
+    "contradiction": [
+      "observation",
+      "eq",
+      "contradictory",
+      "suspend:contradiction",
+      "prior"
+    ],
+    "prior": [
+      "attempt",
+      "eq",
+      "accepted",
+      "conflict",
+      "accepted"
+    ],
+    "conflict": [
+      "observation",
+      "eq",
+      "absent",
+      "suspend:contradiction",
+      "result"
+    ],
+    "accepted": [
+      "observation",
+      "eq",
+      "accepted",
+      "result",
+      "unproved"
+    ],
+    "result": [
+      "result",
+      "eq",
+      true,
+      "markers",
+      "reconcile:original-reference"
+    ],
+    "markers": [
+      "markers",
+      "eq",
+      true,
+      "cleanup",
+      "reconcile:markers"
+    ],
+    "cleanup": [
+      "cleanup",
+      "eq",
+      true,
+      "verify:complete",
+      "reconcile:cleanup"
+    ],
+    "unproved": [
+      "result",
+      "eq",
+      true,
+      "suspend:contradiction",
+      "human"
+    ],
+    "human": [
+      "disposition",
+      "eq",
+      "human",
+      "resolve:disposition",
+      "pending"
+    ],
+    "pending": [
+      "disposition",
+      "eq",
+      "none",
+      "checkpoint",
+      "request:human"
+    ],
+    "checkpoint": [
+      "checkpoint",
+      "eq",
+      true,
+      "credential",
+      "stop:checkpoint"
+    ],
+    "credential": [
+      "credential",
+      "eq",
+      true,
+      "fresh",
+      "stop:credential"
+    ],
+    "fresh": [
+      "attempt",
+      "eq",
+      "unsent",
+      "send:first",
+      "dedup"
+    ],
+    "dedup": [
+      "dedup",
+      "eq",
+      true,
+      "coverage",
+      "provider"
+    ],
+    "coverage": [
+      "dedup_all",
+      "eq",
+      true,
+      "expiry",
+      "provider"
+    ],
+    "expiry": [
+      "horizon",
+      "le",
+      "$valid_through",
+      "send:deduplicated",
+      "provider"
+    ],
+    "provider": [
+      "provider_fence",
+      "eq",
+      true,
+      "fence",
+      "suspend:uncertain"
+    ],
+    "fence": [
+      "fenced_all",
+      "eq",
+      true,
+      "receipt",
+      "suspend:uncertain"
+    ],
+    "receipt": [
+      "fence_seq",
+      "eq",
+      0,
+      "suspend:uncertain",
+      "order"
+    ],
+    "order": [
+      "fence_seq",
+      "lt",
+      "$read_seq",
+      "absence",
+      "suspend:uncertain"
+    ],
+    "absence": [
+      "observation",
+      "eq",
+      "absent",
+      "inflight",
+      "suspend:uncertain"
+    ],
+    "inflight": [
+      "inflight_covered",
+      "eq",
+      true,
+      "send:fenced",
+      "suspend:uncertain"
+    ]
+  }
+}

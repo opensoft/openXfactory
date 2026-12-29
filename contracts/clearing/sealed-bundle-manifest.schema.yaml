@@ -276,7 +276,9 @@ properties:
     description: >-
       FIELD (5). The operation id, which MUST have an entry in the closed
       permitted-operations register. A request naming an unregistered operation
-      is refused before any runner is selected.
+      is refused before any runner is selected. QA component maintenance accepts
+      only an approved Portfolio reference and can never carry source files.
+    not: {const: qa-component-maintenance}
     $ref: '#/$defs/identifier'
 
   # ---- field (6): the required worker profile -----------------------------

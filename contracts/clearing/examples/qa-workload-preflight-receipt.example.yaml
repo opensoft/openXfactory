@@ -1,0 +1,14 @@
+schema_version: 1
+kind: xfactory_clearing_qa_workload_preflight_receipt
+dispatch_id: cd-sample-1
+job_id: QA-sample-job
+run_id: QA-sample-run
+approval_request_id: APR-QA-sample-job
+worker_id: xfactory-artifact-cpc-brett01
+workload_digest: sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+observed_at: '2026-12-04T12:00:00Z'
+checks:
+  private_dns: verified
+  trusted_https: verified
+  browser_session: unavailable
+invoice_fixture_sent: false

@@ -1,0 +1,326 @@
+{
+  "kind": "coverage",
+  "schema_version": "candidate.1",
+  "families": [
+    {
+      "id": "P01",
+      "title": "Independent volunteer starts from the web",
+      "story": 1,
+      "owner": "Identity provider",
+      "requirement": "Public contributor registration",
+      "evidence": "Account verification and empty grants"
+    },
+    {
+      "id": "P02",
+      "title": "An existing contributor follows an invitation",
+      "story": 1,
+      "owner": "Identity provider",
+      "requirement": "Public contributor registration",
+      "evidence": "Account verification and empty grants"
+    },
+    {
+      "id": "P03",
+      "title": "Verification is incomplete",
+      "story": 1,
+      "owner": "Identity provider",
+      "requirement": "Public contributor registration",
+      "evidence": "Account verification and empty grants"
+    },
+    {
+      "id": "P04",
+      "title": "Owner declines work",
+      "story": 1,
+      "owner": "Installer owner",
+      "requirement": "Signed download and explicit installation authority",
+      "evidence": "Publisher, owner, release and scope decision"
+    },
+    {
+      "id": "P05",
+      "title": "Another person controls the computer",
+      "story": 1,
+      "owner": "Installer owner",
+      "requirement": "Signed download and explicit installation authority",
+      "evidence": "Publisher, owner, release and scope decision"
+    },
+    {
+      "id": "P06",
+      "title": "A release or update cannot be verified",
+      "story": 1,
+      "owner": "Installer owner",
+      "requirement": "Signed download and explicit installation authority",
+      "evidence": "Publisher, owner, release and scope decision"
+    },
+    {
+      "id": "P07",
+      "title": "A restart interrupts setup",
+      "story": 1,
+      "owner": "Worker host owner",
+      "requirement": "Automatic preparation and independent qualification",
+      "evidence": "Stage, restart and per-profile test receipt"
+    },
+    {
+      "id": "P08",
+      "title": "Only one route qualifies",
+      "story": 1,
+      "owner": "Worker host owner",
+      "requirement": "Automatic preparation and independent qualification",
+      "evidence": "Stage, restart and per-profile test receipt"
+    },
+    {
+      "id": "P09",
+      "title": "A computer goes offline before withdrawal",
+      "story": 4,
+      "owner": "Enrollment broker",
+      "requirement": "Owner control of the installation",
+      "evidence": "Revocation and separate cleanup states"
+    },
+    {
+      "id": "I01",
+      "title": "Eligible unmanaged workstation is accepted",
+      "story": 1,
+      "owner": "Intake and managed delivery owners",
+      "requirement": "Enrollment handoff authority",
+      "evidence": "Route decision and applicable tenant verification"
+    },
+    {
+      "id": "I02",
+      "title": "Enrollment credential would enter the package",
+      "story": 1,
+      "owner": "Intake and managed delivery owners",
+      "requirement": "Enrollment handoff authority",
+      "evidence": "Route decision and applicable tenant verification"
+    },
+    {
+      "id": "I03",
+      "title": "A personal computer contributes without management",
+      "story": 1,
+      "owner": "Intake and managed delivery owners",
+      "requirement": "Enrollment handoff authority",
+      "evidence": "Route decision and applicable tenant verification"
+    },
+    {
+      "id": "I04",
+      "title": "A route is unavailable",
+      "story": 1,
+      "owner": "Intake and managed delivery owners",
+      "requirement": "Enrollment handoff authority",
+      "evidence": "Route decision and applicable tenant verification"
+    },
+    {
+      "id": "R01",
+      "title": "Two clinics buy the same factory",
+      "story": 2,
+      "owner": "Factory owner",
+      "requirement": "Distinct private and community rings",
+      "evidence": "Ring inventory and public directory view"
+    },
+    {
+      "id": "R02",
+      "title": "A factory publishes a community",
+      "story": 2,
+      "owner": "Factory owner",
+      "requirement": "Distinct private and community rings",
+      "evidence": "Ring inventory and public directory view"
+    },
+    {
+      "id": "R03",
+      "title": "A customer invites staff",
+      "story": 2,
+      "owner": "Ring steward",
+      "requirement": "Independent admission to multiple rings",
+      "evidence": "Invitation outcome, terms and membership state"
+    },
+    {
+      "id": "R04",
+      "title": "An invitation is misused",
+      "story": 2,
+      "owner": "Ring steward",
+      "requirement": "Independent admission to multiple rings",
+      "evidence": "Invitation outcome, terms and membership state"
+    },
+    {
+      "id": "R05",
+      "title": "A volunteer chooses multiple communities",
+      "story": 2,
+      "owner": "Ring steward",
+      "requirement": "Independent admission to multiple rings",
+      "evidence": "Invitation outcome, terms and membership state"
+    },
+    {
+      "id": "R06",
+      "title": "Clinic only means clinic only",
+      "story": 2,
+      "owner": "Device owner and membership service",
+      "requirement": "Per-device selection and independent exit",
+      "evidence": "Device revisions and affected grants"
+    },
+    {
+      "id": "R07",
+      "title": "One contributor serves two clinics and a community",
+      "story": 2,
+      "owner": "Device owner and membership service",
+      "requirement": "Per-device selection and independent exit",
+      "evidence": "Device revisions and affected grants"
+    },
+    {
+      "id": "R08",
+      "title": "A ring is disabled on just one device",
+      "story": 2,
+      "owner": "Device owner and membership service",
+      "requirement": "Per-device selection and independent exit",
+      "evidence": "Device revisions and affected grants"
+    },
+    {
+      "id": "R09",
+      "title": "A person leaves one ring",
+      "story": 2,
+      "owner": "Device owner and membership service",
+      "requirement": "Per-device selection and independent exit",
+      "evidence": "Device revisions and affected grants"
+    },
+    {
+      "id": "R10",
+      "title": "A private source changes its terms",
+      "story": 2,
+      "owner": "Device owner and membership service",
+      "requirement": "Per-device selection and independent exit",
+      "evidence": "Device revisions and affected grants"
+    },
+    {
+      "id": "R11",
+      "title": "A private job is relabeled",
+      "story": 2,
+      "owner": "Source domain and dispatch owners",
+      "requirement": "Enforced source and data boundaries",
+      "evidence": "Release, isolation and acceptance decisions"
+    },
+    {
+      "id": "R12",
+      "title": "Work changes rings on the same computer",
+      "story": 2,
+      "owner": "Source domain and dispatch owners",
+      "requirement": "Enforced source and data boundaries",
+      "evidence": "Release, isolation and acceptance decisions"
+    },
+    {
+      "id": "R13",
+      "title": "A result arrives under a different scope",
+      "story": 2,
+      "owner": "Source domain and dispatch owners",
+      "requirement": "Enforced source and data boundaries",
+      "evidence": "Release, isolation and acceptance decisions"
+    },
+    {
+      "id": "C01",
+      "title": "A single private ring",
+      "story": 3,
+      "owner": "Device owner",
+      "requirement": "Explicit device budget and per-ring shares",
+      "evidence": "Before and after plan plus effective limits"
+    },
+    {
+      "id": "C02",
+      "title": "A contributor divides a budget four ways",
+      "story": 3,
+      "owner": "Device owner",
+      "requirement": "Explicit device budget and per-ring shares",
+      "evidence": "Before and after plan plus effective limits"
+    },
+    {
+      "id": "C03",
+      "title": "An invalid or stale edit",
+      "story": 3,
+      "owner": "Device owner",
+      "requirement": "Explicit device budget and per-ring shares",
+      "evidence": "Before and after plan plus effective limits"
+    },
+    {
+      "id": "C04",
+      "title": "A partial contribution",
+      "story": 3,
+      "owner": "Device owner",
+      "requirement": "Explicit device budget and per-ring shares",
+      "evidence": "Before and after plan plus effective limits"
+    },
+    {
+      "id": "C05",
+      "title": "Two jobs race for the last slot",
+      "story": 3,
+      "owner": "Scheduler and worker host owners",
+      "requirement": "Atomic capacity enforcement and availability",
+      "evidence": "Reservation, usage and reclamation history"
+    },
+    {
+      "id": "C06",
+      "title": "A local constraint blocks work",
+      "story": 3,
+      "owner": "Scheduler and worker host owners",
+      "requirement": "Atomic capacity enforcement and availability",
+      "evidence": "Reservation, usage and reclamation history"
+    },
+    {
+      "id": "C07",
+      "title": "A cleanup is unconfirmed",
+      "story": 3,
+      "owner": "Scheduler and worker host owners",
+      "requirement": "Atomic capacity enforcement and availability",
+      "evidence": "Reservation, usage and reclamation history"
+    },
+    {
+      "id": "C08",
+      "title": "An owner pauses one community",
+      "story": 4,
+      "owner": "Device control owner",
+      "requirement": "Durable owner controls and usage",
+      "evidence": "Control history, owner view and scoped usage"
+    },
+    {
+      "id": "C09",
+      "title": "An owner lowers a busy ring's share",
+      "story": 4,
+      "owner": "Device control owner",
+      "requirement": "Durable owner controls and usage",
+      "evidence": "Control history, owner view and scoped usage"
+    },
+    {
+      "id": "C10",
+      "title": "A web edit arrives while a PC is offline",
+      "story": 4,
+      "owner": "Device control owner",
+      "requirement": "Durable owner controls and usage",
+      "evidence": "Control history, owner view and scoped usage"
+    },
+    {
+      "id": "X01",
+      "title": "Compatibility",
+      "story": 5,
+      "owner": "Broker owner",
+      "requirement": "Compatibility",
+      "evidence": "compares existing examples before and after adoption."
+    },
+    {
+      "id": "X02",
+      "title": "Idempotency",
+      "story": 5,
+      "owner": "Service owner",
+      "requirement": "Idempotency",
+      "evidence": "presents original and repeated decisions with unchanged counters."
+    },
+    {
+      "id": "X03",
+      "title": "Accounting",
+      "story": 5,
+      "owner": "Conformance owner",
+      "requirement": "Accounting",
+      "evidence": "compares expected totals and rejects disagreement."
+    },
+    {
+      "id": "X04",
+      "title": "Visibility",
+      "story": 5,
+      "owner": "Domain owner",
+      "requirement": "Visibility",
+      "evidence": "compares two scoped reports from the same synthetic run."
+    }
+  ]
+}

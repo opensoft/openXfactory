@@ -1,0 +1,8 @@
+schema: spec-driven
+created: 2026-12-27
+x-origin:
+  kind: ad_hoc
+  id: openXfactory:adhoc:2026-12-27-add-openspec-migration-assurance
+  reason: Brett Heap requested reusable assurance before the factory corpus migration and a separate human decision for the CLI pin.
+  proposed_by: Codex
+  proposed_on: '2026-12-27'

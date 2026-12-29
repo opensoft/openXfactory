@@ -1,0 +1,187 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:omni:installation",
+  "type": "object",
+  "properties": {
+    "kind": {
+      "const": "installation"
+    },
+    "schema_version": {
+      "const": "candidate.1"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.:-]{0,79}$"
+    },
+    "owner": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.:-]{0,79}$"
+    },
+    "person": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.:-]{0,79}$"
+    },
+    "route": {
+      "enum": [
+        "managed",
+        "personal"
+      ]
+    },
+    "tier": {
+      "enum": [
+        "managed",
+        "volunteer"
+      ]
+    },
+    "state": {
+      "enum": [
+        "eligible",
+        "awaiting",
+        "preparing",
+        "restart",
+        "qualifying",
+        "ready",
+        "blocked",
+        "withdrawn"
+      ]
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "applied": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "selected": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.:-]{0,79}$"
+      },
+      "additionalProperties": {
+        "$ref": "urn:omni:selection"
+      },
+      "maxProperties": 256
+    },
+    "limit": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 9007199254740991
+      },
+      "minItems": 4,
+      "maxItems": 4
+    },
+    "zone": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 240
+    },
+    "window": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 1440
+      },
+      "minItems": 2,
+      "maxItems": 2
+    },
+    "idle_only": {
+      "type": "boolean"
+    },
+    "battery_ok": {
+      "type": "boolean"
+    },
+    "consent": {
+      "anyOf": [
+        {
+          "$ref": "urn:omni:consent"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "work": {
+      "type": "boolean"
+    },
+    "lease": {
+      "$ref": "urn:omni:binding"
+    },
+    "qualified": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.:-]{0,79}$"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "propertyNames": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.:-]{0,79}$"
+        },
+        "additionalProperties": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "maxProperties": 256
+      },
+      "maxProperties": 256
+    },
+    "controls": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.:-]{0,79}$"
+      },
+      "additionalProperties": {
+        "$ref": "urn:omni:control"
+      },
+      "maxProperties": 256
+    },
+    "pending": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.:-]{0,79}$"
+      },
+      "minItems": 0,
+      "maxItems": 1000
+    },
+    "online": {
+      "type": "boolean"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "kind",
+    "schema_version",
+    "id",
+    "owner",
+    "person",
+    "route",
+    "tier",
+    "state",
+    "revision",
+    "applied",
+    "selected",
+    "limit",
+    "zone",
+    "window",
+    "idle_only",
+    "battery_ok",
+    "consent",
+    "work",
+    "lease",
+    "qualified",
+    "controls",
+    "pending",
+    "online"
+  ]
+}

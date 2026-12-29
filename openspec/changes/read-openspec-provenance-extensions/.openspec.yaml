@@ -1,0 +1,8 @@
+schema: spec-driven
+created: 2026-12-27
+x-origin:
+  kind: ad_hoc
+  id: openXfactory:adhoc:2026-12-27-read-openspec-provenance-extensions
+  reason: Preserve ratified origin records and related links across the OpenSpec CLI transition requested by Brett Heap.
+  proposed_by: Codex
+  proposed_on: '2026-12-27'

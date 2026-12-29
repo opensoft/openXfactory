@@ -81,6 +81,11 @@ def _records() -> dict:
 
 
 RECORDS = _records()
+EXPECTED_SHAPES = {
+    "openxwallet": "a", "openreposhape": "a",
+    "opendox": "b", "openxdox": "b", "openspec-cli": "c",
+    "openxmesh": "b", "openxmind": "b", "openxmuscle": "b",
+}
 
 
 def _tracked_table(pin_id: str, record: dict):
@@ -135,34 +140,28 @@ def _without(record: dict, *members: str) -> dict:
 # The measurement the two legs range over
 # --------------------------------------------------------------------------
 
-def test_the_admissible_set_is_the_five_records_of_that_kind():
-    assert sorted(RECORDS) == ["opendox", "openreposhape", "openspec-cli",
-                               "openxdox", "openxwallet"]
+def test_admissible_set_matches_the_declared_pin_records():
+    assert sorted(RECORDS) == sorted(EXPECTED_SHAPES)
+    assert set(ps.TRACKED_VERIFIERS) == set(EXPECTED_SHAPES)
     workflow = yaml.safe_load(
         (CONTRACTS / "review-lane-pin.yaml").read_text(encoding="utf-8"))
     assert workflow["kind"] == "pinned_workflow"
 
 
-def test_the_table_ranges_over_twenty_nine_member_entries_split_twenty_seven_two():
-    """The MEASURED SPLIT, pinned as a number so a table that grew or shrank
-    reds here rather than drifting: 29 member entries across the five records,
-    27 of them reachable through an importable source-free guard and TWO — both
-    `files` under shape (a), one per shape-(a) verifier — on the citation
-    route."""
+def test_table_covers_the_measured_guard_and_citation_split():
+    """Each new component adds six guarded fields. Both file lists stay cited."""
     entries = guarded = cited = 0
     for pin_id, record in RECORDS.items():
         _shape, rows = _tracked_table(pin_id, record)
         entries += len(rows)
         guarded += sum(1 for _m, _s, c in rows if c.guard)
         cited += sum(1 for _m, _s, c in rows if c.guard is None)
-    assert (entries, guarded, cited) == (29, 27, 2)
+    assert (entries, guarded, cited) == (47, 45, 2)
 
 
 def test_each_records_own_shape_is_the_one_the_measurement_named():
     assert {pin_id: ps.judge(record, pin_id).shape.key
-            for pin_id, record in RECORDS.items()} == {
-        "openxwallet": "a", "openreposhape": "a",
-        "opendox": "b", "openxdox": "b", "openspec-cli": "c"}
+            for pin_id, record in RECORDS.items()} == EXPECTED_SHAPES
 
 
 def test_a_multi_spelling_entry_carries_one_citation_per_spelling():
@@ -231,14 +230,8 @@ def test_record_leg_removing_any_other_member_still_accepts(pin_id):
             f"record: {verdict.render()}")
 
 
-def test_record_leg_ranges_over_the_thirty_eight_members_measured():
-    """THE LISTS the design measured, not merely their sum: THIRTY-EIGHT
-    top-level members across the five records are neither table entries nor
-    `kind:`, and design D-2 / task 3.3(p) name every one of them. Asserting the
-    NAMES is what makes `source_repository`'s place readable — it is non-table on
-    `contracts/openxwallet-pin.yaml` (whose verifier reads `submodule_path`) and
-    a TABLE member on `contracts/openreposhape-pin.yaml` (whose verifier reads
-    it), which one number could not tell apart."""
+def test_record_leg_covers_the_measured_non_table_members():
+    """Check every non-table field by name as well as the aggregate count."""
     measured = {}
     for pin_id, record in RECORDS.items():
         _shape, rows = _tracked_table(pin_id, record)
@@ -246,6 +239,9 @@ def test_record_leg_ranges_over_the_thirty_eight_members_measured():
         measured[pin_id] = sorted(m for m in record
                                   if m != "kind" and m not in table)
     assert measured == {
+        "openxmesh": ["schema_version", "source_repository"],
+        "openxmind": ["schema_version", "source_repository"],
+        "openxmuscle": ["schema_version", "source_repository"],
         "openxwallet": ["carve_commit", "contract_bundle_tag",
                         "digest_algorithm", "digest_source",
                         "pinned_by_commit_only", "resync_runbook",
@@ -264,7 +260,7 @@ def test_record_leg_ranges_over_the_thirty_eight_members_measured():
                          "tarball", "verify_pin"],
     }
     assert [len(names) for names in measured.values()] .count(0) == 0
-    assert sum(len(names) for names in measured.values()) == 38
+    assert sum(len(names) for names in measured.values()) == 44
 
 
 def test_record_leg_the_kind_discriminator_is_exempt_and_in_no_table():
@@ -298,6 +294,8 @@ def test_guard_leg_each_cited_guard_refuses_the_record_without_its_member(
         if citation.guard is None:
             continue
         module = _load_verifier(citation.script)
+        if citation.guard == "guard_pin":
+            assert _call_guard(module, citation.guard, record).lower() == pin_id
         stripped = _without(record, *member.spellings)
         with pytest.raises(Exception) as caught:
             _call_guard(module, citation.guard, stripped)

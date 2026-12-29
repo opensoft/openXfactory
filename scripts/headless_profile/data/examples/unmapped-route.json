@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "kind": "negative-example",
+  "patch": {
+    "paths": [
+      {
+        "path": "/unmapped",
+        "transport": "http"
+      }
+    ]
+  }
+}

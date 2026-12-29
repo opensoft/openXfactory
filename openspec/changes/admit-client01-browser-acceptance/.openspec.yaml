@@ -1,0 +1,10 @@
+schema: spec-driven
+created: 2026-12-04
+origin:
+  kind: ad_hoc
+  id: openxFactory:adhoc:2026-12-04-admit-client01-browser-acceptance
+  reason: >-
+    The operator approved registration and one supervised LedgerLinc Client 01
+    browser acceptance run from the QA Portfolio through the enrolled CPC.
+  approved_on: 2026-12-04
+  approved_by: Brett Heap (OpenXfactory repository owner)
