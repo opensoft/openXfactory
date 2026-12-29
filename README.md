@@ -633,7 +633,7 @@ Every DomainxFactory must validate against the canonical contract:
   · Reference stack adoption pending
 
 - [add-omnigate-install-repository](openspec/changes/add-omnigate-install-repository/proposal.md)
-  — draft [PR #1417](https://github.com/opensoft/openXfactory/pull/1417) that gives omniGate a public installer and each client its own private install directory. Not ratified.
+  — draft [PR #1417](https://github.com/opensoft/openXfactory/pull/1417) that gives each client its own private omniGate-Install for its settings, and keeps the installer public in omniGate. Not ratified.
 
 - [admit-read-only-station-preflight](openspec/changes/admit-read-only-station-preflight/proposal.md)
   — [ratified 2026-12-03](openspec/changes/admit-read-only-station-preflight/review/ratification-2026-12-03.md)

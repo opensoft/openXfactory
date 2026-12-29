@@ -7,5 +7,7 @@ origin:
     omniGate will be public, but a client's machine names and deployment details must
     not be. Brett Heap asked on 2026-12-29 for an omniGate-Install repository, with each
     client installing omniGate and managing its own install directory.
+    Later that day the owner decided that the repository is private, holds the settings
+    of an install, and that a tenant repository can point to it.
   proposed_by: Claude at Brett Heap's request
   proposed_on: 2026-12-29

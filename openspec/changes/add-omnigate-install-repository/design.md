@@ -1,13 +1,13 @@
 ## Context
 
-Existing install repositories are private, and some keep a directory for each client inside the
-shared repository. That suits a team that runs every installation itself. omniGate is different:
-each client runs its own, and the code is public.
+omniGate is public, and each client runs its own. An earlier version of this draft proposed a
+public `omniGate-Install` without any settings, and left it to each client where to keep its own.
+On December 29, 2026 the owner decided that `omniGate-Install` is private and holds the settings.
 
 ## Goals / Non-Goals
 
-**Goals:** anyone can install omniGate, each client controls its own deployment, and no client's
-details reach a public place.
+**Goals:** anyone can install omniGate, each client controls its own installs, and no client's
+details reach a public place or another client.
 
 **Non-goals:** building the installer, choosing where a client hosts omniGate, or changing another
 install repository.
@@ -16,64 +16,72 @@ install repository.
 
 | Place | Holds | Who can see it |
 | --- | --- | --- |
-| omniGate's three repositories | Code, rules and tests | Everyone |
-| `omniGate-Install` | Installer, templates with made-up values, checks, and guides for install, upgrade, backup and recovery | Everyone |
-| A client's install directory | Selected versions, machine names, addresses, limits, connections and the names of keys | Only that client and people it chooses |
+| omniGate's three repositories | Code, rules and tests. Also the installer, templates with made-up values, checks, and guides for install, upgrade, backup and recovery | Everyone |
+| A client's `omniGate-Install` | One folder per install: exact versions, machine names, addresses, limits, connections and the names of keys | Only that client and people it chooses |
+| The client's tenant repository | The exact commit of its `omniGate-Install` that is in use | Only that client and people it chooses |
 | The client's key store | The keys themselves | Only the services that need them |
 
 ## Decisions
 
-### 1. Make the shared repository public
+### 1. One private repository per client
 
-It holds nothing that belongs to a client, so secrecy would protect nothing. A public installer
-can be checked by the people who run it, and an outside client needs no access from Opensoft.
+The name is the same for every client, and each one is in the client's own organization. Clients
+never share a repository, so none can see another's settings or has to wait for its reviews.
 
-### 2. Keep the client's directory outside it
+### 2. One folder per install
 
-A directory per client in the shared repository would show every client's details to the others,
-or to everyone. It would also make each client wait for a shared review.
+A client may run more than one omniGate, for example one for tests and one for real work. Each
+gets its own folder with its own versions and settings.
 
-### 3. Create the directory from a template
+### 3. Let the tenant repository point to it
 
-The installer asks for the client's values and writes a new directory. The client puts it under
-its own version control. The directory records the exact omniGate and installer versions, so the
-same installation can be rebuilt.
+A tenant repository describes everything that a client runs. It records one exact commit of
+`omniGate-Install`. Changing a setting and putting it into use are then two separate reviews.
 
-### 4. Name keys, never store them
+### 4. Keep the shared install material public
 
-The directory says which key is needed and where the client keeps it. A copied directory then
+It belongs to omniGate and is released with it, so an installer always fits its version. A
+public installer can be checked by the people who run it. An outside client needs no access from
+Opensoft.
+
+### 5. Name keys, never store them
+
+An install says which key is needed and where the client keeps it. A copied repository then
 reveals no key.
 
-### 5. Treat Opensoft as a client
+### 6. Treat Opensoft as a client
 
-If Opensoft's own values sat in the shared repository, they would be public, and the installer
-would quietly depend on them.
+Opensoft's own values stay in its private `omniGate-Install`. The public installer does not
+depend on them.
 
 ## Alternatives considered
 
 | Alternative | Why not |
 | --- | --- |
-| Put install files in `omniGate-code` | Mixes the product with how one client runs it, and ties their releases together. |
-| A private shared repository with a directory per client | Clients need access from Opensoft and can see each other's details. |
+| A public `omniGate-Install` with no settings | Leaves each client's settings without a named home. The owner decided against it. |
+| One private repository with a folder per client | Clients need access from Opensoft and can see each other's details. |
+| Keep the settings only in the tenant repository | Every change to an omniGate setting would then be a change to everything the client runs. |
 | Only a guide, with no shared installer | Every client writes its own steps, and mistakes repeat. |
 
 ## Migration Plan
 
-1. The owner ratifies this change and separately approves creating the repository.
-2. Create it with its boundary check before any other content.
-3. Add the installer and templates once the first omniGate release exists.
-4. Install into an empty test directory. Upgrade it and undo the upgrade.
-5. Install Opensoft's own omniGate the same way.
+1. Create Opensoft's private repository with an empty template and its check. Done on December 29, 2026.
+2. The owner ratifies this change.
+3. Add the installer and templates to omniGate once its first service release exists.
+4. Install into an empty test folder. Upgrade it and undo the upgrade.
+5. Install Opensoft's own omniGate the same way, and point its tenant repository to it.
 
-To go back, a client restores its directory and reinstalls the versions it recorded.
+To go back, a client returns to an earlier commit of its `omniGate-Install` and reinstalls the
+versions recorded there.
 
 ## Risks / Trade-offs
 
-- **Someone commits real values to the public repository.** A check refuses them before merging.
-  It can miss a name that looks harmless, so templates use only reserved example values.
+- **Someone commits a key.** A check refuses common kinds of keys. It can miss an unusual one, so
+  a key that was committed must be replaced, not only deleted.
+- **Someone copies real values into a public repository.** Public templates use only values
+  reserved for examples, and a check refuses others. It can miss a name that looks harmless.
 - **Clients fall behind on versions.** Releases say which versions are supported and which fix a
   security problem.
-- **A client loses its directory.** The guide requires a backup, and the installer can check it.
 
 ## Open Questions
 
