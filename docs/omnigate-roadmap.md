@@ -6,7 +6,8 @@ Repository context: openxFactory
 Purpose: say what the first omniGate version does and in which order the rest follows.
 
 **omniGate** decides which worker and machine run an approved job. This page is a plan. It
-approves nothing, and the omniGate service is not built yet.
+approves nothing, and the omniGate service is not built yet. It moves to the `omniGate` repository
+once that exists, and this page will then link to it.
 
 ## First version (MVP)
 

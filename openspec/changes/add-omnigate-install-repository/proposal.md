@@ -25,6 +25,8 @@ Neither set belongs with the other, and today neither has a home.
 - **Keep every client detail out of the shared repository,** including Opensoft's. Opensoft
   installs omniGate the same way as any other client.
 - **Never overwrite a client's settings.** An upgrade shows what would change and can be undone.
+- **Move the [omniGate roadmap](../../../docs/omnigate-roadmap.md) to the `omniGate` repository**
+  once that exists. openXfactory keeps a link, so there is one copy to maintain.
 
 ## Capabilities
 
