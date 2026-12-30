@@ -135,8 +135,10 @@ repeatable `--domain-repo <canonical-repo>=<checkout>` mappings, or a
 `--domain-repo-root <mirror-cache>` under which the canonical `owner/repo`
 resolves only to `<root>/<owner>/<repo>` or `<root>/<owner>/<repo>.git`.
 Ambiguous roots and missing objects are dependency failures (exit code 2),
-never passes. `scripts/hermes_runtime_validation/domain_regression.py`
-implements the resolver and the per-entry digest, pin, and stack checks.
+never passes. `scripts/contract_release/domain_regression.py` implements the
+resolver and the per-entry digest, pin, and stack checks. Both
+`scripts/validate-hermes-runtime-contracts.py` and
+`scripts/validate-contract-release.py verify-factories` run them.
 
 ## Release Digest Inventory
 
@@ -154,14 +156,27 @@ it carries no commit field: recording either would be circular, so the
 annotated tag and the downstream compatibility manifest anchor the commit
 and the inventory digest instead.
 
-`scripts/validate-contract-release.py` verifies that identity with four
+`scripts/validate-contract-release.py` verifies that identity with these
 subcommands: `build` writes a candidate inventory from exact bytes,
 `verify-commit` reproduces every digest from a pinned commit's Git objects,
 `verify-promotion` proves pre-tag that the tag is absent, the version is the
 next available, the reviewed candidate is reachable from remote main, and no
 release-surface blob drifted, and `verify-tag` proves the published
-annotated tag dereferences to the exact commit. Exit codes are 0 for pass,
+annotated tag dereferences to the exact commit. `verify-candidate` checks the
+current commit against the inventory that the manifest names,
+`verify-realization` also checks the published tag, and `verify-factories`
+checks only the supported factories. The first two check the factories as well.
+All three take the repository options above.
+They report the same release and factory findings as this family's command with
+`--require-candidate`, `--require-realization` or only the repository options,
+and leave out its checks of the Hermes contracts. Exit codes are 0 for pass,
 1 for findings, and 2 for dependency failures.
+
+The command and the two modules behind it, in `scripts/contract_release/`, load
+no code of this family. Their old names in `scripts/hermes_runtime_validation/`
+still work and give a warning. The
+[versioning policy](../../docs/contract-versioning-policy.md#deprecations-currently-in-force)
+lists the new names.
 
 ## Consumer Handoff Receipt
 

@@ -5,8 +5,8 @@
 
 ## US1 · Use the reader without the Hermes code
 
-- [ ] T001 [US1] [O] Move the four modules, turn the old files into aliases, add the two folders to the release list, put the reader's new path in the database file list, and change every user to the new names (FR-001, FR-002, FR-003, FR-007, FR-010) — files: `scripts/`, `tests/`, `contracts/hermes-runtime/fixtures/index.yaml` — verify: `python3 -m pytest -q -m "not postgres" tests/hermes_runtime_contracts/test_release_inventory.py tests/hermes_runtime_contracts/test_domain_regression.py tests/hermes_runtime_contracts/test_content_resolution.py`
-- [ ] T002 [US1] [O] Test the old names, the import boundary and the reader on its own (FR-002, FR-003, FR-004) — files: `tests/shared_contract_tools/` — verify: `python3 -m pytest -q tests/shared_contract_tools/test_old_names.py tests/shared_contract_tools/test_boundaries.py`
+- [x] T001 [US1] [O] Move the four modules, turn the old files into aliases, add the two folders to the release list, put the reader's new path in the database file list, and change every user to the new names (FR-001, FR-002, FR-003, FR-007, FR-010) — files: `scripts/`, `tests/`, `contracts/hermes-runtime/fixtures/index.yaml` — verify: `python3 -m pytest -q -m "not postgres" tests/hermes_runtime_contracts/test_release_inventory.py tests/hermes_runtime_contracts/test_domain_regression.py tests/hermes_runtime_contracts/test_content_resolution.py`
+- [x] T002 [US1] [O] Test the old names, the import boundary and the reader on its own (FR-002, FR-003, FR-004) — files: `tests/shared_contract_tools/` — verify: `python3 -m pytest -q tests/shared_contract_tools/test_old_names.py tests/shared_contract_tools/test_boundaries.py`
 
 ## US2 · Check a release without the Hermes code
 
@@ -25,6 +25,7 @@
 ## Finish
 
 - [ ] T008 [O] Update the documents named in the ratified change (FR-011) — files: `AGENTS.md`, `contracts/README.md`, `contracts/hermes-runtime/README.md`, `contracts/manifest.yaml`, `docs/contract-versioning-policy.md`
+- [ ] T010 [O] Add the four contract files that this change edits to the exact list of allowed contract changes. Every other edit still fails — files: `tests/headless_profile/test_provisional_candidate.py` — verify: `python3 -m pytest -q tests/headless_profile/test_provisional_candidate.py::test_candidate_bytes`
 - [ ] T009 [O] Run the required checks, get an independent review and record the results — files: `specs/056-separate-contract-tools/evidence.md`, `openspec/changes/separate-shared-contract-tools/tasks.md`
 
 T001 comes first and T002 follows it. T003 can run beside T004 and T005. T006 and T007 need the

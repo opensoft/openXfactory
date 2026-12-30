@@ -22,7 +22,7 @@ Read by `/speckit-tasks` and `/speckit-analyze` (shared protocol, "Build Tiers")
 - `openXwallet` — submodule gitlink; it must equal `commit:` in `contracts/openxwallet-pin.yaml`, and the required `wallet-validation` and `signed-execution-chain-gate` run the reader it pins.
 - `openXdox` — submodule gitlink; it must equal `commit:` in `contracts/openxdox-pin.yaml` and the aggregation's own `openXdox` gitlink, and the required `openxdox-consumer-gate` verifies it.
 - `openDox` — submodule gitlink; it must equal `commit:` in `contracts/opendox-pin.yaml` (itself in lockstep with openXdox's own openDox pin) and the aggregation's own `openDox` gitlink, and the required `openxdox-consumer-gate` verifies it.
-- `contracts/manifest.yaml` — declares `contract_bundle_version`, which names the release inventory that must describe the tree, and the per-file `sha256` rows the required `pytest-suite` recomputes; it moves only with a release cut, and a pull request touching it is judged by the required `release-tag-gate`.
+- `contracts/manifest.yaml` — declares `contract_bundle_version`, which names the release inventory that must describe the tree, and the per-file `sha256` rows the required `pytest-suite` recomputes; `contract_bundle_version` moves only with a release cut, a `sha256` row moves with every edit of the file it covers, and a pull request touching it is judged by the required `release-tag-gate`.
 - `contracts/releases/` — the release digest inventories, the SHA-256 of every release member at each cut, written by the cut and never by hand; a pull request touching them is judged by the required `release-tag-gate`.
 - `contracts/*-pin.yaml` — the commit and digest pins of openDox, openXdox, openXwallet, openRepoShape, the OpenSpec CLI and the review-lane decision core, each verified by its gate or suite; the decision-core commit must equal the `ref:` in `pytest-suite.yml` and `merge-master-approval.yml`.
 - `contracts/openspec-cli-pin.*.package-lock.json` — the pinned OpenSpec CLI's install tree, content-addressed by `lockfile_integrity:` in `contracts/openspec-cli-pin.yaml`.
@@ -35,19 +35,26 @@ Read by `/speckit-tasks` and `/speckit-analyze` (shared protocol, "Build Tiers")
 - `scripts/validate-*-pin.py` — the OpenSpec CLI pin gate (the required `openspec-cli-pin`) and the openRepoShape pin gate; the first is vendored byte-identical into sibling repositories.
 - `scripts/install-pinned-openspec-cli.py` — installs, through the pin verifier's own code, the OpenSpec CLI the required `pytest-suite` drives.
 - `scripts/validate-signed-execution-chain.py` — the required `signed-execution-chain-gate`.
-- `scripts/signed_execution_chain/` — the chain reader the required `signed-execution-chain-gate` runs.
+- `scripts/signed_execution_chain/` — the chain reader the required `signed-execution-chain-gate` runs. `__init__.py`, `canonical.py` and `ed25519.py` have a digest in `contracts/manifest.yaml`, which an edit must update.
 - `scripts/validate-former-id-arrival.py` — the required `former-id-arrival-gate`.
 - `scripts/former_id_arrival.py` — the reader the required `former-id-arrival-gate` runs.
 - `scripts/validate-factory-identity.py` — the factory-identity register reader inside the required `wallet-validation` check.
 - `scripts/validate-release-tag-gate.py` — the required `release-tag-gate`.
 - `scripts/doc_health/release_tag_publication.py` — the release-tag-publication family the required `release-tag-gate` runs.
+- `scripts/validate-domain-ontology.py` — a shared file with a digest in `contracts/manifest.yaml`, which an edit must update: components copy it with the memory gateway.
+- `scripts/test-semantic-context.py` — a shared file with a digest in `contracts/manifest.yaml`, which an edit must update: components copy it with the memory gateway.
+- `scripts/ontology-compile-context.py` — a shared file with a digest in `contracts/manifest.yaml`, which an edit must update: components copy it with the Omnigent contracts.
+- `scripts/standards_body_registry.py` — a shared file with a digest in `contracts/manifest.yaml`, which an edit must update: components copy it with the Omnigent contracts.
+- `scripts/validate-domain-factory.py` — a shared file with a digest in `contracts/manifest.yaml`, which an edit must update: components copy it with the review councils and the Hermes contracts.
 - `scripts/validate-manifest-digests.py` — recomputes every manifest `sha256` row for the required `pytest-suite`.
 - `tests/*_pin/` — the pin verifiers' own suites: the required `openxdox-consumer-gate` runs the openDox and openXdox suites with an exact skip count and named verdicts, and `tests/review_lane_pin/` holds the floor tests the required `pytest-suite` watches by name and the envelope-shape and pin-equals-`ref:` assertions.
 - `tests/*_consumer_gate/` — pin the consumer-gate workflows' own invocation and assertion bytes.
 - `tests/manifest_digests/` — the required-suite sweep that recomputes every manifest `sha256` row.
 - `tests/ideation-dashboard/test_lens.py` — holds a test the required `openxdox-consumer-gate` watches by name.
 - `tests/sequenced_after/corpus-ledger.yaml` — the machine-derived per-change sweep ledger, rewritten only by `scripts/validate-sequenced-after.py --seed-ledger`; the required `pytest-suite` fails when it disagrees with the OpenSpec corpus.
-- `scripts/hermes_runtime_validation/` — the release verifier and a member of the declared bundle: an edit leaves the digest recorded for it under `contracts/releases/` stale, which doc-health's nightly `release-inventory-drift` reports as an error and the versioning policy remedies only with a release cut (no merge gate compares it).
+- `scripts/contract_files/` — the shared file reader that components copy: its files have a digest in `contracts/manifest.yaml`, which an edit must update, and they are release members, so an edit leaves the recorded digest stale until a release cut.
+- `scripts/contract_release/` — the release verifier and the supported factories check, both release members. A change to this folder, to the reader, to `scripts/validate-contract-release.py` or to `scripts/carved_reach.py` must keep the `verify-commit` result of every published release (`release-surface-integrity`), and an edit leaves the recorded digest stale until a release cut.
+- `scripts/hermes_runtime_validation/` — the Hermes contract checks, the old names of the shared tools, and a member of the declared bundle: an edit leaves the digest recorded for it under `contracts/releases/` stale, which doc-health's nightly `release-inventory-drift` reports as an error and the versioning policy remedies only with a release cut (no merge gate compares it).
 - `scripts/intent_compliance/` — release member: an edit leaves its recorded digest stale until a release cut.
 - `tests/intent-compliance/` — release member: an edit leaves its recorded digest stale until a release cut.
 - `tests/clearing/` — release member: an edit leaves its recorded digest stale until a release cut.
