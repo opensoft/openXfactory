@@ -68,7 +68,8 @@ varies, as it does between factories.
 
 ## Keep them correct
 
-- Change a diagram in the same pull request as the design it shows.
+- Change a diagram in the same pull request as the design it shows. The proposed parts page has
+  two, an image and a diagram, so change both.
 - Link each box to the diagram that shows it in more detail. GitHub needs the full web
   address, and these links open the version on `main`.
 - Update a part's label when its state changes, and the date above with it.

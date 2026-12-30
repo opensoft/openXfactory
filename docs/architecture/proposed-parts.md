@@ -7,6 +7,12 @@ Repository context: openXfactory
 This is a proposal. It names the parts inside xMind, xMesh and xMuscle and shows which of them
 run on an outside system today. The names are not agreed yet, and several parts are not built.
 
+## The parts at a glance
+
+![The parts of xMind, xMesh and xMuscle. Dashed orange boxes run on an outside system, which each box names. The diagram below shows the same parts as text.](proposed-parts.svg)
+
+## How a job moves through them
+
 ```mermaid
 flowchart TB
     accTitle: The parts of xMind, xMesh and xMuscle with proposed names
@@ -73,7 +79,7 @@ flowchart TB
     style node fill:#ffffff,stroke:#999999,color:#333333
 ```
 
-On this page, **purple** parts are ours. **Dashed orange** parts run on an outside system, named
+In both diagrams, **purple** parts are ours. **Dashed orange** parts run on an outside system, named
 in the box. The colors do not show how finished a part is. The table below does.
 
 ## What exists today
