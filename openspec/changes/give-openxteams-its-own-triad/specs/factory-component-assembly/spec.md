@@ -78,7 +78,9 @@ exact API versions that the part offers and needs, and whether each connection i
 or a service call. The assembly SHALL check the connections between its own parts. It SHALL list
 every need that its own parts do not meet, and every API that it offers to others. The next
 parent SHALL check what it can and pass on the rest. openXfactory SHALL check the connections
-between xMind, xMesh and xMuscle, and SHALL refuse a selection that leaves a need unmet.
+between xMind, xMesh and xMuscle, and SHALL refuse a selection that leaves a need unmet at its
+declared stage. A release MAY mark a need as **not used yet**. It SHALL then keep the feature that
+needs it turned off, and a test SHALL prove that it is off.
 
 The part that offers an API SHALL define it in its own spec leg. An API that is used outside its
 own layer SHALL be defined in or referenced from openXfactory's contracts. The wiring file SHALL
@@ -94,6 +96,11 @@ that one of its selected callers needs, and SHALL keep its last accepted selecti
 - **WHEN** openXteams needs a memory API that openXmem offers in xMesh
 - **THEN** openXmind lists the need and still passes its own check
 - **AND** openXfactory refuses the combined selection unless xMesh offers that exact version
+
+#### Scenario: Another layer is not ready yet
+- **WHEN** openXteams marks its memory need as not used yet, and its memory feature is proven to be off
+- **THEN** the selection passes at that stage
+- **AND** a later release that turns the feature on is refused until xMesh offers the API
 
 #### Scenario: A release drops an old version
 - **WHEN** a release no longer offers an API version that a selected caller needs
@@ -134,8 +141,10 @@ service cannot be reached, its caller SHALL NOT treat that as an approval or as 
 ### Requirement: An adapter stands between our parts and Hermes
 
 Hermes Agent, which runs agents, and the Hermes approval service SHALL each have their own
-adapter. openXteams SHALL hold the adapter for Hermes Agent. openXapproval SHALL hold the adapter
-for the approval service and its keys. No other component SHALL call either program's private
+adapter. openXteams SHALL hold the adapter for Hermes Agent. openXapproval SHALL be the active
+approval service together with its adapter, and SHALL NOT be a second service in front of it. The
+adapter SHALL hold no policy, approvals or keys of its own. The approval service SHALL hold its
+own keys and records. No other component SHALL call either program's private
 interface, import its code, open its database or hold its keys. openXteams and the xMen SHALL NOT
 hold a key that can record an approval. A different approval service SHALL bring its own adapter
 and follow the rules for changing services.
@@ -145,10 +154,15 @@ The list MAY only become shorter, and openXfactory SHALL publish the combined li
 SHALL allow the name Hermes. It SHALL NOT cover the installers, released contracts with their
 validators and fixtures, or the role files that a domain factory declares.
 
+#### Scenario: Someone adds a server in front of the approval service
+- **WHEN** a change deploys openXapproval as a separate server with its own records in front of the approval service
+- **THEN** the change is refused, because only one place may hold the official decision
+
 #### Scenario: Hermes Agent is replaced
 - **WHEN** another program takes over from Hermes Agent and every direct use has left the lists
 - **THEN** the change to component code is limited to its adapter
 - **AND** the workers keep their IDs, roles, approved memory and history
+- **AND** each new configuration passes its skill and behavior tests before it does real work
 
 #### Scenario: A component calls Hermes directly
 - **WHEN** a change outside the two adapters adds a direct call that is not on the list
@@ -157,37 +171,6 @@ validators and fixtures, or the role files that a domain factory declares.
 #### Scenario: A new factory declares its Hermes files
 - **WHEN** a generated domain factory adds the role files and manifests that the shared rules require
 - **THEN** the check allows them
-
-### Requirement: Every xMan is an omniXworker
-
-Each xMan SHALL be an omniXworker, and its worker record SHALL be the master for its ID, role,
-limits, approved memory and history. The adapter SHALL build what an agent program needs from
-that record for each job. A Hermes profile SHALL be such a copy and SHALL NOT be the master.
-Role, authority and limits SHALL be enforced outside the agent program. A new memory or skill
-SHALL return only as a suggestion and SHALL NOT change the record by itself.
-
-While Hermes Agent runs an xMan, the adapter SHALL hold its own changes to memory and skills
-apart from the record, keep its scheduler off and keep its helper agents off or within the job's
-limits. The worker SHALL run in the sandbox that the job requires.
-
-Team jobs SHALL go through omniXgate under a standing policy that no team can change or approve
-for itself. When the Foundry is unavailable, a new request SHALL wait or go to a person.
-
-#### Scenario: A profile is lost
-- **WHEN** the machine that holds an xMan's Hermes profile is wiped
-- **THEN** the adapter builds the profile again from the worker record, with the same ID and approved memory
-
-#### Scenario: Hermes teaches itself a skill
-- **WHEN** Hermes writes a new skill during a job
-- **THEN** the skill is at most a suggestion, and the next job starts without it unless it was approved
-
-#### Scenario: A profile claims more authority
-- **WHEN** text in a profile says that the xMan may approve its own work
-- **THEN** the approval is still refused, because the limit is enforced outside the profile
-
-#### Scenario: Hermes tries to schedule work
-- **WHEN** an xMan tries to start a scheduled job inside Hermes
-- **THEN** nothing starts, because jobs start only through omniXgate
 
 ### Requirement: openXteams passes its tests without Hermes
 

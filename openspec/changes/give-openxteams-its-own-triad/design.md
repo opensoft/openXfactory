@@ -6,9 +6,9 @@ Status: draft
 
 | Place | Holds |
 | --- | --- |
-| **openXteams** | The role format, the shared xMen, the team operations and the Hermes Agent adapter |
+| **openXteams** | The role format, shared role definitions, the team operations and the Hermes Agent adapter |
 | **A domain factory** | Its own xMen, their worker records, its policies and its escalation rules |
-| **openXapproval** | The approval operations, the decisions, and the approval service's own adapter |
+| **openXapproval** | The active approval service with its adapter, and its decisions |
 | **openXmem** | Approved memory beyond the small part that travels with a worker |
 | **The Foundry** | Where and when a worker runs, and the sandbox around it |
 | **openXfactory** | The shared contracts, and the rules that every Forman follows |
@@ -20,18 +20,20 @@ Status: draft
 | **Hermes Agent** | Runs AI agents, including our teams | openXteams |
 | **The Hermes approval service** | Applies policy and records decisions. It [runs no AI model](../../../docs/architecture/approval-service.md). | openXapproval |
 
-Each has its own adapter, keys and replacement plan, so replacing one leaves the other alone.
+openXapproval is the approval service and its adapter together, not a second server in front of it.
+Each program has its own adapter and replacement plan, so replacing one leaves the other alone.
 The program that runs a Forman never holds a key that can approve work.
 
 ## How a team answers
 
 1. A request reaches openXteams, which knows the teams and tracks the request until it is closed.
-2. openXteams asks omniXgate for a job for the right xMan.
-3. omniXgate picks the node, and omniXmanager starts that worker there.
+2. openXteams asks omniXgate for a job, and names the installation, team, subject and role.
+3. omniXgate picks the node, and omniXmanager picks the matching worker there.
 4. The answer returns through openXteams. If it needs an approval, openXapproval decides.
 
-A standing policy allows team jobs in advance, so a team never approves its own start. If the
-Foundry is down, new questions wait or go to a person.
+A standing policy that the owner approved allows team jobs in advance, with a spending cap and an
+end date. A job outside it goes to a person, never to a team, so approvals cannot run in a circle.
+If the Foundry is down, new questions wait or go to a person.
 
 ## Decisions
 
@@ -74,7 +76,9 @@ Each team already has a role that leads it. That role becomes an xMan and holds 
 team grows. The Company Policy Lead, for example, is the Tenant Forman.
 
 A Forman takes requests, sends each to the right xMan or calls a council, follows it until there
-is an answer, and speaks for the team. The owner agreed on December 29, 2026 that a Forman may
+is an answer, and speaks for the team. openXteams tracks the request, and each step is a short
+job, so one slow request does not block the rest. The owner may name a deputy in advance for when
+a Forman is unavailable. The owner agreed on December 29, 2026 that a Forman may
 settle a low-risk disagreement and record why. The
 [role rules](specs/roles-authority-model/spec.md) list what is out of reach.
 
@@ -89,7 +93,7 @@ omniWorker, omniManager and openAgent.
 There are 15 proposed parts, and three repositories for each would make 45. An empty repository
 still needs checks, pins and upkeep. So the layout allows a Triad for any part, and each is
 created when the part holds working code or definitions of its own and the owner approves it.
-openXteams meets this once it holds the role format and the first shared xMen.
+openXteams meets this once it holds the role format and the first shared role definitions.
 
 ### 7. A repository is not a service
 
@@ -122,7 +126,8 @@ and whether each connection is a package call or a service call.
 | Where does it run, and with which keys? | Each installation's own private settings |
 
 An assembly cannot see the other layers. It checks its own connections and lists what it still
-needs. openXfactory joins the layers and checks the rest.
+needs. openXfactory joins the layers and checks the rest. A release may mark a need as not used yet
+if that feature is proven to be off, so parts can arrive one at a time.
 
 The assembly selects API versions and does not define what they do. Otherwise a part could
 not change or be tested without its parent.
@@ -132,6 +137,8 @@ not change or be tested without its parent.
 | Risk | What we do |
 | --- | --- |
 | Hermes cannot be held to the worker record | Try one Forman first, before any team moves |
+| One Forman serves many projects and falls behind | Each step is a short job. More than one copy may run, once the worker rules allow it. |
+| A Forman's machine disappears during a job | The deputy handles new steps, and the held job is settled by the worker rules |
 | Teams stop when the Foundry is down | Questions wait or go to a person, and nothing is approved by default |
 | Callers still use Hermes directly | A check refuses new direct use, and the list of remaining uses only shrinks |
 | One client's information reaches another | Separate workers and memory for each client |
