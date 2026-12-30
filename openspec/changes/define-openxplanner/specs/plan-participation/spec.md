@@ -29,9 +29,9 @@ NOT list subjects' plans. The three planners SHALL use the same plan format and 
 ### Requirement: A filter gives no extra access
 
 A planner SHALL show only the plans that the viewer is already allowed to see, and SHALL NOT reveal
-that others exist. A participant SHALL see its own steps, and only those other parts of the
-subject's plan that the subject's consent allows. An agent that works for one subject SHALL NOT use
-the filter to read another subject's plan.
+that others exist. A participant SHALL see its own steps in a plan that is or was active, and only
+those other parts of the subject's plan that the subject's consent allows. An agent that works for
+one subject SHALL NOT use the filter to read another subject's plan.
 
 A subject's plan SHALL be that subject's private record, with the same consent, access and retention
 rules as the subject's other private records. It SHALL refer to records in other systems and SHALL
@@ -81,11 +81,11 @@ medicine". The subject planner SHALL find those subjects, and the tenant plan SH
 names. Each of those plans SHALL belong to its subject, and SHALL follow that subject's consent and
 its own approval.
 
-The tenant plan SHALL see only how many plans are in each state, and never their content. Each
-factory SHALL set the smallest number that may be shown. A smaller number SHALL be joined with
-others until nobody can work out who it is. When all of its subjects together are fewer than that
-number, the tenant plan SHALL show only whether any are still open. A person who needs the content
-SHALL open it in the subject planner, under their own access.
+The tenant plan SHALL see only how many subjects are in each state, and never the content of their
+plans. Each factory SHALL set the smallest number that may be shown. A smaller number SHALL be
+joined with others until nobody can work out who it is. When all of its subjects together are fewer
+than that number, the tenant plan SHALL show only whether any are still open. A person who needs the
+content SHALL open it in the subject planner, under their own access.
 
 A subject that cannot be reached, or has given no consent for this use, SHALL go to the person that
 the tenant names. The tenant plan SHALL NOT count such a subject as finished until that person
@@ -223,12 +223,13 @@ The team MAY use an AI agent to ask and to summarize. The participant's own word
 
 ### Requirement: An urgent answer reaches a person at once
 
-Each factory SHALL publish the answers that count as urgent. A step SHALL be able to mark a refusal,
-a stop or silence as urgent too, and each factory SHALL publish the kinds of action that must carry
-that mark. Every answer SHALL be checked against the list as soon as it arrives. An answer that
-might mean harm but is not clear, or that cannot be checked in the time that the factory sets, SHALL
-count as urgent. When many answers cannot be checked at once, they SHALL go out as one alert for each
-tenant. An AI agent MAY raise the urgency of an answer and SHALL NOT lower it.
+Each factory SHALL publish the answers and the measured values that count as urgent. A step SHALL be
+able to mark a refusal, a stop or silence as urgent too, and each factory SHALL publish the kinds of
+action that must carry that mark. Every answer SHALL be checked against the list as soon as it
+arrives. An answer or a measured value that might mean harm but is not clear, or that cannot be
+checked in the time that the factory sets, SHALL count as urgent. When many answers cannot be
+checked at once, they SHALL go out as one alert for each tenant. An AI agent MAY raise the urgency
+of an answer and SHALL NOT lower it.
 
 An urgent answer SHALL go at once to the person that the tenant names, and SHALL NOT wait for the
 plan, a council or a reminder. Each tenant SHALL keep an ordered list of people that covers every

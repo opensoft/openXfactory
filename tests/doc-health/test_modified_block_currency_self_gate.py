@@ -1368,6 +1368,19 @@ _LEDGER_SUBJECTS = {
     # `tasks.md` § 4).
     ("amend-factory-mcp-conformance-auth-profile", "factory-mcp-conformance",
      "Lossless results and explicit failures"),
+    # ADDED 2026-12-30 BY `define-openxplanner` (openXfactory PR #1425, a
+    # draft). TWO rows, one for each `roles-authority-model` requirement that
+    # it changes on purpose. In *Domain execution role instantiation*, one body
+    # sentence now gives execution roles the breakdown of one step of an
+    # approved plan, because the team plans across steps. In *Interrupt
+    # legality*, the one body sentence gains a fourth interrupt class, a risk
+    # of serious harm to a person. Every other unit of both blocks is carried.
+    # RETIRES when the packet archives and both blocks are promoted onto
+    # `openspec/specs/roles-authority-model/spec.md`, or when it is withdrawn.
+    ("define-openxplanner", "roles-authority-model",
+     "Domain execution role instantiation"),
+    ("define-openxplanner", "roles-authority-model",
+     "Interrupt legality"),
 }
 
 _OWN_CHANGE = "add-modified-block-currency-check"
@@ -2371,6 +2384,13 @@ def test_every_carriage_ledger_finding_over_the_real_tree_is_named():
     MEASURED AT THIS HEAD reads TWELVE — 13 literal entries,
     12 unique, the same pre-existing `add-chain-attestation`
     duplicate collapsing as it always has.
+
+    FIFTEEN SINCE 2026-12-30, WHEN `define-openxplanner` (openXfactory
+    PR #1425, a draft) OPENED TWO ROWS over `roles-authority-model`, one for
+    each requirement that it changes on purpose. `len(_LEDGER_SUBJECTS)`
+    MEASURED AT THIS HEAD reads FIFTEEN — 16 literal entries, 15 unique,
+    the same pre-existing `add-chain-attestation` duplicate collapsing as it
+    always has.
 
     COMPARED WITH `==`, NOT `<=`, and the reason is the family's own subject: a
     subset comparison would let a newly lossy MODIFIED block land unreported,

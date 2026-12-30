@@ -36,6 +36,8 @@ how it is going.
   - The **domain** planner holds templates, protocols and model standing orders.
 - **Let people take part.** A **participant** acts for the subject. Their steps are requests that
   they can decline, and the team checks progress through the factory's app.
+- **Let people compare plans.** A goal can have several possible plans, with estimates to help choose.
+  One is chosen, approved and run. The others are set aside or archived.
 - **Protect people from harm.** An urgent answer reaches a named person at once. Withdrawn consent
   stops the work that needs it. A step that is dangerous to stop goes to an accountable person first.
 - **Set one shared plan format.** A factory can add its own fields.
@@ -55,6 +57,8 @@ how it is going.
 
 - [`work-planning`](specs/work-planning/spec.md) sets who writes a plan, what it holds, how it is
   checked and approved, and how its steps are released, changed and finished.
+- [`plan-choice`](specs/plan-choice/spec.md) sets how several possible plans for one goal are
+  estimated, compared, chosen, set aside, archived and switched.
 - [`plan-participation`](specs/plan-participation/spec.md) sets the three planners, who can see what,
   and how participants do their steps and report progress.
 
@@ -74,7 +78,8 @@ how it is going.
   already has its own task list needs no separate plan.
 - **Every domain factory** names its plan owners, their deputies and a second approver, and publishes
   its kinds of goal, kinds of action, required checks and what a team step may do. Before it uses participant steps, it also
-  names its app, its urgent answers and the steps that are unsafe to stop.
+  names its app, its urgent answers and the steps that are unsafe to stop. Before
+  people compare plans, it names the kinds of goal where a wrong choice could harm someone.
 - **Every tenant** keeps the list of people who receive urgent answers, and tests it before it starts
   a step that could lead to harm.
 - **medXfactory** splits standing orders in two: a model in the domain library, and the version

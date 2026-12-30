@@ -63,7 +63,8 @@ A worker MAY use such a tool to organize its own step, inside the limits of its 
 ### Requirement: Goals, plans and steps have a shared format
 
 A **goal** SHALL state its ID, its kind, who asked for it, the result that is wanted, its scope, its
-limits and which role or person accepts the result. Each factory SHALL publish its kinds of goal.
+limits and which role or person accepts the result. Each factory SHALL publish its kinds of goal. A
+goal with more than one possible plan SHALL also name who chooses, as the `plan-choice` rules say.
 When a goal comes from the same request as another, or from a step in another plan, openXteams SHALL
 link the two from the requests that it tracks.
 
@@ -159,8 +160,8 @@ openXplanner SHALL refuse a plan, with every reason that it found, when:
 - a step says that it needs no consent, and its kind of action needs one
 - a step names a consent that does not cover its purpose
 - the steps wait for each other in a circle
-- the steps together exceed the plan's limits, or the plan exceeds the goal's limits
-- the goal already has another active plan
+- the steps together exceed the plan's limits, or what the plan may still spend exceeds what is left of the goal's limits
+- it is chosen while its goal already has another chosen plan, or does not cover the open steps of the goal's earlier plans
 - the plan replaces a version that is no longer the current one
 
 Each factory SHALL publish its required checks as a versioned list that a program can read. Each
@@ -187,7 +188,8 @@ still apply.
 ### Requirement: The goal is approved before the plan
 
 Planning SHALL start only after the approval service has approved the goal. Work on the steps SHALL
-start only after it has approved that exact version of the plan. The only exception SHALL be the
+start only after it has approved that exact version of the plan. When a goal has several possible
+plans, only the chosen one SHALL be sent for approval. The only exception to this order SHALL be the
 single decision below. Before planning starts, openXteams SHALL send the goal through the existing
 check for a fixed method, and work that a fixed method covers SHALL NOT need a plan.
 
@@ -211,17 +213,17 @@ record SHALL count as the plan, and no second plan or approval SHALL be needed.
 ### Requirement: Routine work needs no person
 
 The owner of an installation MAY approve a standing policy in advance. Within its limits, the policy
-MAY approve goals, plans, the jobs and actions of an approved plan, and the acceptance of results.
-It SHALL name the kinds of goal and action that it covers, the evidence that accepts a result, and
-an end date. It SHALL cap the spending on each goal and the total for each period, across every plan
-that it approves. Linked goals SHALL count together. The one exception SHALL be plans that a tenant
-plan asks for: the policy MAY cap each of them alone when it names that kind of tenant plan and the
-largest number of subjects. No team SHALL approve or change such a policy, for itself or for another
-team.
+MAY approve goals, plans, planning jobs such as drafting and simulating, the jobs and actions of an
+approved plan, and the acceptance of results. It SHALL name the kinds of goal and action that it
+covers, the evidence that accepts a result, and an end date. It SHALL cap the spending on each goal
+and the total for each period, across every plan that it approves. Linked goals SHALL count
+together. The one exception SHALL be plans that a tenant plan asks for: the policy MAY cap each of
+them alone when it names that kind of tenant plan and the largest number of subjects. No team SHALL
+approve or change such a policy, for itself or for another team.
 
 A job that matches its approved step and stays inside the step's limits SHALL be approved under the
-policy without a person. An approval that a rule reserves for a person or a council SHALL still be
-needed.
+policy without a person, and so SHALL a planning job inside the policy's limits. An approval that a
+rule reserves for a person or a council SHALL still be needed.
 
 #### Scenario: Routine work under a standing policy
 - **WHEN** a goal, its plan, its jobs and its evidence are all inside a standing policy
@@ -495,9 +497,9 @@ done.
 ### Requirement: openXplanner keeps no separate records
 
 openXplanner SHALL be a package in openXmind that openXteams calls, and SHALL become a service only
-through a reviewed change. Plans, versions, checks, releases and results SHALL be kept in the
-approval service's records, under the access limits of the layer that owns the plan. openXplanner
-SHALL work out progress from those records. It SHALL hold no key that can approve work.
+through a reviewed change. Plans, versions, estimates, choices, checks, releases and results SHALL
+be kept in the approval service's records, under the access limits of the layer that owns the plan.
+openXplanner SHALL work out progress from those records. It SHALL hold no key that can approve work.
 
 openXteams SHALL call openXplanner at once when a result, an answer, an approval or a withdrawal
 arrives, and when a time in the plan is reached. openXteams SHALL track the request, openXplanner

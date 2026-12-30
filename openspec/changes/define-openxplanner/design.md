@@ -35,7 +35,8 @@ can ask for a plan for each subject that it affects.
 1. A goal reaches openXteams, and openXapproval approves it. openXteams checks for a
    [fixed method](../../specs/crystallization-dispatch/spec.md) first. If one fits, no plan is needed.
 2. The plan owner writes the plan, often from a template. A worker may draft it as a job.
-3. openXplanner checks the plan and adds the checks that the rules require.
+3. openXplanner checks the plan and adds the checks that the rules require. If the goal has several
+   possible plans, the team estimates how each would go, and a person chooses one.
 4. A council advises, if a rule asks for it, and openXapproval approves that exact version.
 5. Each time a step becomes ready, openXplanner checks the approvals, rules and limits again and
    saves the release. openXteams then sends it.
@@ -203,6 +204,36 @@ xMuscle makes the ads and tests the links. An action step publishes them.
 The mark is about who is responsible, not about machines. An xMan is a worker too, so a team job
 also goes through omniXgate. It is a short job with few tools.
 
+### 17. Compare first, then choose, then approve
+
+Often there is more than one good way to reach a goal. A patient with high blood pressure might
+start with exercise, a medicine or a specialist. So a goal can have several possible plans.
+
+| Step | Who does it |
+| --- | --- |
+| Write the possible plans | The plan owner |
+| Estimate how each would go | The team or a job |
+| Check what a patient will see | A clinician |
+| Choose one | The person that the goal names, such as the patient |
+| Approve it | The approval service, as for any plan |
+| Compare real results with the estimate | openXplanner shows both |
+
+openXplanner does not run the simulation, because then it would have to judge plans. It keeps the
+result and marks it as an estimate. A score can help, but it can also hide a serious risk, so the
+risk is shown beside it.
+
+Routine work has one plan and nothing to choose, so nobody is asked. When the active plan falls
+behind, nothing switches by itself. Someone picks a replacement from the plans that were set aside,
+after they are checked again with today's values. It is approved while the old plan still runs, so
+any gap in a patient's treatment is short.
+
+This document says "set aside" for a plan that is kept for later, because a step that is "held" has
+been stopped for a reason such as withdrawn consent. An archived plan can be copied but not brought
+back, so an old plan never returns without new checks.
+
+Once a patient has been offered several plans, the choice stays with the patient. The team cannot
+take the others away without a reason that the patient hears.
+
 ## Text that changes
 
 After ratification, these lines change to match. Nothing is edited by this draft.
@@ -235,11 +266,13 @@ this draft. Each domain factory changes its own documents in its own repository.
   not an emergency service.
 - **Unclear answers cause too many alerts.** The trial counts them, and the medical owner improves the
   list. The rule stays on the side of asking a person.
+- **People trust an estimate too much.** It is marked as an estimate everywhere, shows how uncertain
+  it is and goes out of date when the values change.
 - **Two factories have no team roles yet.** adXfactory and opsXfactory name a person until they do.
 
 ## Order of building
 
 1. Plans with jobs and checks, for one kind of low-risk software goal.
-2. The subject and tenant planners, then the domain library.
+2. The subject and tenant planners, then the domain library, then the choice between plans.
 3. Participant steps and progress checks, tried first with test data and no real patients.
 4. Requests between factories.
