@@ -72,6 +72,7 @@ from pathlib import Path
 
 from . import ERROR, Finding, Skip, TAXONOMY
 from . import corpus
+from .repo_renames import renames_for
 
 FAMILY = "promotion-fidelity"
 
@@ -768,6 +769,7 @@ def load_dispositions(ctx, family: str = FAMILY
     # exception (PR #945, Copilot's fourth round).
     if not isinstance(entries, list):
         return out
+    renames = renames_for(getattr(ctx, "repo_paths", None) or ())
     for entry in entries:
         if not isinstance(entry, dict) or entry.get("family") != family:
             continue
@@ -777,7 +779,7 @@ def load_dispositions(ctx, family: str = FAMILY
         if not isinstance(repo, str) or not isinstance(doc_path, str):
             continue
         requirement = entry.get("requirement")
-        out.add((repo, doc_path,
+        out.add((renames.get(repo, repo), doc_path,
                  norm(requirement) if isinstance(requirement, str) else None))
     return out
 

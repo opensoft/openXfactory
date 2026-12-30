@@ -88,6 +88,7 @@ from . import inventory as inv_mod
 # analysis child run the SAME CLI against the SAME model on the same host,
 # so their input ceiling is one fact about the fleet, not two -- a second
 # copy here would be a second thing to forget to move.
+from .repo_renames import rename_entries
 from .semantic import DEFAULT_INPUT_BUDGET_BYTES, require_budget
 
 # Watchdog reasons (data-model.md "Watchdog reason"): the auditable string
@@ -274,6 +275,7 @@ def _recompute(repo_paths: dict, inventory: list[dict], catalog_root,
     if previous_run is not None:
         for doc in previous_run["repos"].values():
             prev_entries.extend(doc.get("entries") or [])
+        prev_entries = rename_entries(prev_entries, repo_paths)
     base_entries = _carry_forward(curr_entries, prev_entries)
     base_by_repo: dict[str, list[dict]] = {}
     for entry in base_entries:
@@ -382,7 +384,8 @@ def _advance_baseline(repo_paths: dict, catalog_root, as_of,
 
 # --- pending-aging / stale counts (T021, reuse document_catalog's checks) ---
 
-def _pending_aging_counts(catalog_root, thresholds: dict, as_of) -> dict:
+def _pending_aging_counts(repo_paths: dict, catalog_root, thresholds: dict,
+                          as_of) -> dict:
     """Counts of pending classification facets crossing the 30/90-day
     warn/error boundary (data-model.md `CatalogMeta.pending_aging`) —
     reuses `document_catalog.py`'s OWN existing `_pending_aging_findings`
@@ -392,7 +395,7 @@ def _pending_aging_counts(catalog_root, thresholds: dict, as_of) -> dict:
     reports a malformed `state_since` as a distinct `[taxonomy]` shape
     defect, already surfaced by the family's own findings, not aging)."""
     shim = SimpleNamespace(catalog_root=catalog_root, thresholds=thresholds,
-                          as_of=as_of)
+                          as_of=as_of, repo_paths=repo_paths)
     counts = {"warning": 0, "error": 0}
     for f in document_catalog._pending_aging_findings(shim):
         if f.rule.startswith("[pending-aging]"):
@@ -400,13 +403,14 @@ def _pending_aging_counts(catalog_root, thresholds: dict, as_of) -> dict:
     return counts
 
 
-def _stale_count(catalog_root, live_entries: list[dict]) -> int:
+def _stale_count(repo_paths: dict, catalog_root,
+                 live_entries: list[dict]) -> int:
     """Count of `[stale-entry]` findings `document_catalog.py`'s existing
     `_stale_entry_findings` check would report for the CURRENT catalogued
     state against `live_entries` (this run's freshly recomputed
     mechanical entries) — reused rather than re-derived (data-model.md
     `CatalogMeta.stale_count`)."""
-    shim = SimpleNamespace(catalog_root=catalog_root)
+    shim = SimpleNamespace(catalog_root=catalog_root, repo_paths=repo_paths)
     return sum(1 for f in document_catalog._stale_entry_findings(
         shim, live_entries) if f.rule.startswith("[stale-entry]"))
 
@@ -858,8 +862,9 @@ def merge_catalog_findings(repo_paths: dict, as_of, catalog_root,
     # reflect what this run just landed (the same persisted state
     # document_catalog.py's own family would see for this same corpus).
     pending_aging = _pending_aging_counts(
-        catalog_root, effective_thresholds, as_of)
-    stale_count = _stale_count(catalog_root, state["curr_entries"])
+        repo_paths, catalog_root, effective_thresholds, as_of)
+    stale_count = _stale_count(repo_paths, catalog_root,
+                               state["curr_entries"])
     deviations = _deviations(shard_budget, effective_thresholds)
 
     return CatalogMeta(
