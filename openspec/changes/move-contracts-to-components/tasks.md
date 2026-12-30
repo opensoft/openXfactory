@@ -2,10 +2,10 @@
 
 ## 1. Review the rules
 
-- [ ] 1.1 Confirm the home of each group, especially avatar and the learning records.
-- [ ] 1.2 Compare every modified requirement with its current text. Confirm that no ratified sentence or scenario is lost.
+- [x] 1.1 Confirm the home of each group, especially avatar and the learning records.
+- [x] 1.2 Compare every modified requirement with its current text. Confirm that no ratified sentence or scenario is lost.
 - [x] 1.3 Validate the packet with the pinned OpenSpec tool. When a pull request exists, add the `README.md` record and generate the sequencing ledger row with its real number.
-- [ ] 1.4 Record the owner's decision on the exact revision. Move nothing before then.
+- [x] 1.4 Record the [owner's decision](review/ratification.md) on the exact revision. Move nothing before then.
 
 ## 2. Hand off
 

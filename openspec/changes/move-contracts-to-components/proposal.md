@@ -1,5 +1,6 @@
 ---
-Status: draft
+Status: ratified
+Ratified: 2026-12-30 by Brett Heap at 14f4ba230 (review/ratification.md)
 Authored: 2026-12-29
 Kind: governance
 code_surface: none (This packet sets the rules for moving contract families. The checks, the release rules and each move are separate changes.)

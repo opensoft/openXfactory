@@ -635,9 +635,10 @@ Every DomainxFactory must validate against the canonical contract:
   — [ratified 2026-12-29](openspec/changes/give-omnigate-its-own-triad/review/ratification.md). Gives omniGate its own public repositories, selected by openXfoundry ([PR #1414](https://github.com/opensoft/openXfactory/pull/1414)). The [three repositories](https://github.com/opensoft/omniGate) exist. No code has moved yet.
 
 - [move-contracts-to-components](openspec/changes/move-contracts-to-components/proposal.md)
-  — draft, not ratified ([PR #1421](https://github.com/opensoft/openXfactory/pull/1421)). Lets
+  — [ratified 2026-12-30](openspec/changes/move-contracts-to-components/review/ratification.md). Lets
   contract families move to the components that own their subject, while
-  factories keep following one tested openXfactory release. [Destination map](specs/055-shared-file-finder/destination-map.md)
+  factories keep following one tested openXfactory release ([PR #1421](https://github.com/opensoft/openXfactory/pull/1421)).
+  No contract has moved yet. [Destination map](specs/055-shared-file-finder/destination-map.md)
   and [Feature 055 plan](specs/055-shared-file-finder/plan.md).
 
 - [admit-read-only-station-preflight](openspec/changes/admit-read-only-station-preflight/proposal.md)

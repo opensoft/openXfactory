@@ -8,13 +8,13 @@ Draft for owner review. It approves no move, repository, pin change or release. 
 
 ## Result
 
-On 2026-12-29 the owner chose to prepare moving all nine groups, contracts included. The rules
-ratified on December 27 do not allow that yet. The
-[draft rule changes](../../openspec/changes/move-contracts-to-components/proposal.md) would. They
-are not ratified, and nothing has moved.
+On 2026-12-29 the owner chose to prepare moving all nine groups, contracts included. The
+[rule changes](../../openspec/changes/move-contracts-to-components/proposal.md) that allow it were
+[ratified on 2026-12-30](../../openspec/changes/move-contracts-to-components/review/ratification.md).
+Nothing has moved, and each move still needs its own approval.
 
-If they are ratified, about 1,100 files in seven groups can move. The other two groups stay mostly
-here, because they test the components from outside.
+About 1,100 files in seven groups can move. The other two groups stay mostly here, because they
+test the components from outside.
 
 ## Groups that move
 
@@ -67,7 +67,7 @@ imports. Individual files were not all read, so review each group again before i
 
 ## Order
 
-1. Review and ratify the draft rule changes.
+1. Review and ratify the rule changes. Done on 2026-12-30.
 2. Finish the ring rule sequence, which is already ratified. Move the worker execution rules to
    openXmuscle-spec once its draft transfer plan is approved.
 3. Separate the shared file reader and release tool from the Hermes package, update the release

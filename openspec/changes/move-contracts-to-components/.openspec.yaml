@@ -6,5 +6,7 @@ origin:
   reason: >-
     Brett Heap is splitting the factory into components and asked for the rule
     changes that would let nine groups of contracts move to them.
+  approved_by: Brett Heap in session, recorded in review/ratification.md
+  approved_on: '2026-12-30'
   proposed_by: Claude at Brett Heap's request
   proposed_on: '2026-12-29'
