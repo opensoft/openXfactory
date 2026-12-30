@@ -47,8 +47,8 @@ The family's contracts, examples, canonical specs, checker and tests SHALL move 
 examples and specs SHALL go to the component's spec leg. Checkers, tests and reference code SHALL go
 to its code leg. The move SHALL record the source commit and digest of every file and SHALL NOT
 change a contract, an example or a schema's identifier. It MAY restate owner names and paths in the
-family's specs, and the way its checkers and tests find files. The proposal SHALL list each
-restatement, and nothing else SHALL differ.
+family's specs, and the way its checkers, tests and other code find files. The proposal SHALL list
+each restatement, and nothing else SHALL differ.
 
 These SHALL stay in openXfactory:
 
@@ -60,8 +60,8 @@ These SHALL stay in openXfactory:
   except for parts that concern one component alone.
 
 The ring rules SHALL follow `give-omnigate-its-own-triad` only. Of the requirements added here, only
-the tested set applies to them, and the passing result that their own change requires SHALL count as
-their run.
+the tested set applies to them, and the passing result that their own change requires, for the
+listed commit against the newest minimum list, SHALL count as their run.
 
 A component SHALL NOT read a sibling's contracts and SHALL NOT mount openXfactory.
 
@@ -237,17 +237,18 @@ When a family moves, openXfactory SHALL keep all of these at their old paths:
 
 The old checker SHALL NOT need a component checkout that it did not need before the move, and SHALL
 NOT be changed to warn about the move. openXfactory's CI SHALL run the old and the new checker on
-the minimum list, and their results SHALL agree. An old copy SHALL change only in a pull request
-that selects a new component version.
+the minimum list, and their results SHALL agree. An old copy of a moved file SHALL change only in a
+pull request that selects a new component version.
 
 Each release that marks a family as relocating SHALL state a removal target in the changelog, as the
 versioning policy requires. When that target is reached and the old locations stay, the changelog
 SHALL restate the target with the reason.
 
 The old locations SHALL be removed in a breaking release that the owner chooses. That release SHALL
-remove the old locations of every family that has been published at both locations in
-at least one full minor release, and of no other family. Breaking releases for other reasons MAY
-come before it. The changelog SHALL list each old path with its new one.
+remove the old locations of every family whose removal target has been reached and that has been
+published at both locations in at least one full minor release, and of no other family. Breaking
+releases for other reasons MAY come before it. The changelog SHALL list each old path with its new
+one.
 
 #### Scenario: A consumer upgrades within the same major version
 - **WHEN** a domain factory or install repository takes a release in which a family has moved
