@@ -1,0 +1,88 @@
+---
+Status: draft
+Authored: 2026-12-30
+Kind: governance
+code_surface: openxFactory (scripts/contract_release, scripts/doc_health/release_inventory.py, the release inventory schema, the manifest, the versioning policy, and their tests)
+target_release: deferred-allocation
+sequenced_after: [move-contracts-to-components, separate-shared-contract-tools]
+---
+
+# List every contract in a release
+
+## Why
+
+Each openXfactory release comes with a list of files and their digests, so that a consumer can check
+what it received. That list has two gaps:
+
+- **It leaves out most contracts.** `contract-v4.9` holds 1,638 files under `contracts/` and lists 251
+  of them. None of the council, memory gateway, avatar or Omnigent files are listed.
+- **It cannot name another repository.** Since `contract-v4.0`, every list gives four files at paths
+  that no longer exist in openXfactory. They moved to openXdox and openDox, and the list does not say
+  so.
+
+The [ratified move rules](../move-contracts-to-components/proposal.md) let a contract family move to
+a component only after the release rules cover both. This is the second of the four follow-up changes
+in those rules. **It moves no contract and cuts no release.**
+
+## What Changes
+
+- **A release lists every contract file.** That is everything under `contracts/`, every file that the
+  manifest registers elsewhere, and every file listed today.
+- **A release can list a file that a component holds.** The entry gives the file's path, and the list
+  gives the repository and the exact commit. A consumer still pins one openXfactory release and
+  nothing else.
+- **An old copy is a second name, not a second contract.** While a moved contract still has a copy at
+  its old path, one entry gives both paths.
+- **Newly listed files may change between releases.** The nightly check notes such a change, and the
+  next release records it. Files that are listed today keep their strict rule.
+- **The release tag names the test run.** Once a family has moved, the tag says which run tested the
+  release and how many cases passed for each family.
+- **Published releases keep their results.** The new fields in the list are optional, so every
+  existing list stays valid.
+
+The [design](design.md) shows the new list and the exact policy changes.
+
+## Decision for the owner
+
+**What should happen when a newly listed file changes between two releases?**
+
+| Choice | Effect |
+| --- | --- |
+| **Note it (recommended)** | The nightly check mentions the change, and the next release records it. Nobody has to act. |
+| Require a release | Every change to a contract file needs its own release, as it does today for the strictly listed files. |
+
+From `contract-v2.0` to now there were 24 releases. In that time 158 merges changed only contract
+files that no release listed. The second choice would have needed a release for each of them.
+
+## Capabilities
+
+### New Capabilities
+
+None.
+
+### Modified Capabilities
+
+- [`release-surface-integrity`](specs/release-surface-integrity/spec.md) gains the rules for the
+  complete list and the release tag. Its rule on changes between releases covers the new files.
+- [`hermes-governed-record-integrity`](specs/hermes-governed-record-integrity/spec.md): the release
+  list may hold files from a component at an exact commit.
+- [`shared-contract-ownership`](specs/shared-contract-ownership/spec.md): a consumer finds those files
+  through its one openXfactory pin.
+- [`doc-health`](specs/doc-health/spec.md): the nightly check reports a change to a newly listed file
+  as a note.
+- [`neutral-product-pin`](specs/neutral-product-pin/spec.md): registering a file does not need its own
+  release when that file may change between releases.
+
+The move rules name the first three. The last two must change with them. Otherwise the nightly check
+would report every contract change as an error, and every new contract file would need a release.
+
+## Impact
+
+- **Consumers** change nothing for the releases they pin today. When they upgrade, a tool that refuses
+  unknown fields in the list must accept the new ones.
+- **The list grows** from 363 entries to about 1,790, and from about 100 KB to about 600 KB.
+- **This must land in a contract release,** because it edits the policy and other strictly listed
+  files. [PR #1430](https://github.com/opensoft/openXfactory/pull/1430) waits for a release too, so
+  one release could carry both. The owner decides that at the cut.
+- **What still blocks the first move:** protection for the component repositories, the checks here
+  that can stop a merge, and approval of the trial.
