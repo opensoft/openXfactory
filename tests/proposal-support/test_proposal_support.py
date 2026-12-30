@@ -1138,8 +1138,16 @@ class ProposalSupportTests(unittest.TestCase):
                     # The factory reader accepts this history. This upstream CLI
                     # separately refuses a legacy key under strict validation.
                     before = {f: f.read_bytes() for f in change.rglob("*") if f.is_file()}
+                    # The wrapper surfaces the exit status. The CLI writes the
+                    # detailed reason to its own output, outside SupportError.
+                    verdict = subprocess.run(
+                        ["openspec", "validate", change.name, "--strict", "--json"],
+                        cwd=root, capture_output=True, text=True,
+                    )
+                    self.assertEqual(verdict.returncode, 1)
+                    self.assertRegex(verdict.stdout, r"Unrecognized key name.*: former_ids\.")
                     with self.assertRaisesRegex(
-                        support.SupportError, r"Unrecognized key name.*: former_ids\."
+                        support.SupportError, r"validate change-b --strict failed through the pinned CLI"
                     ):
                         support.archive_change(root, change.name, archive_date, False, True)
                     self.assertEqual(before, {f: f.read_bytes() for f in change.rglob("*") if f.is_file()})
