@@ -48,9 +48,15 @@ def test_candidate_bytes(tmp_path):
     # tied to the merge recorded in evidence/provisional-release.md.
     assert not git(ROOT, "diff", "--name-only", BASE, PILOT_MERGE, "--", "contracts")
     # Preserve the live comparison too. Only the exact new assembly pins
-    # can be additions. Edits, renames and deletions still fail.
+    # can be additions. The four edits come from the ratified change
+    # separate-shared-contract-tools. Every other edit, rename or deletion
+    # still fails.
     assert git(ROOT, "diff", "--name-status", "--no-renames",
                BASE, "HEAD", "--", "contracts").splitlines() == [
+        "M\tcontracts/README.md",
+        "M\tcontracts/hermes-runtime/README.md",
+        "M\tcontracts/hermes-runtime/fixtures/index.yaml",
+        "M\tcontracts/manifest.yaml",
         "A\tcontracts/openxmesh-pin.yaml",
         "A\tcontracts/openxmind-pin.yaml",
         "A\tcontracts/openxmuscle-pin.yaml",
