@@ -10,10 +10,10 @@ references.
 
 **Modified by `move-contracts-to-components`:** the text above is unchanged, and this
 paragraph is added. A shared contract family that has moved under
-`factory-component-assembly` SHALL have its canonical home in the owning component. `openxFactory`
-SHALL reference it through the component version it selects. A family that has not moved stays in
-`openxFactory/contracts/`. A new shared contract SHALL start in the component when one component
-owns its subject, and in `openxFactory` otherwise.
+`factory-component-assembly` SHALL have its canonical home in the owning component, and
+`openxFactory` SHALL reference it through the component version it selects. A new shared contract
+SHALL start in `openxFactory` unless its family has already moved. A new contract in a moved family
+is part of that family, and every rule for the family SHALL apply to it before it is selected.
 
 #### Scenario: Shared schema is introduced
 - **WHEN** a schema or contract governs behavior between two or more factory subsystems or DomainxFactories
@@ -37,9 +37,9 @@ owns its subject, and in `openxFactory` otherwise.
 - **THEN** the change MUST be made in the owning component
 - **AND** `openxFactory` MUST reference it through the selected component version
 
-#### Scenario: A contract has no single owner
-- **WHEN** a new contract serves two or more components and none of them owns its subject
-- **THEN** it MUST be defined in `openxFactory/contracts/`
+#### Scenario: A component starts a new contract on its own
+- **WHEN** a component publishes a new shared contract whose family has not moved
+- **THEN** `openxFactory` refuses to select it, and the contract MUST start in `openxFactory/contracts/`
 
 ### Requirement: Avatar-client contract ownership and consumer pinning
 openxFactory SHALL own the canonical avatar-client contract kernel — the AVC
@@ -61,10 +61,11 @@ CI. Provider DTOs, generated bindings, copied schemas, and client models
 MUST NOT become canonical neutral semantics.
 
 **Modified by `move-contracts-to-components`:** the text above is unchanged, and this
-paragraph is added. When the avatar family has moved under `factory-component-assembly`, the owning
-component SHALL take over the ownership described here, and its contract folder SHALL replace
-`openxFactory/contracts/avatar-client/` as the canonical location. Consumers SHALL keep pinning an
-exact openxFactory release, which lists the selected component commit and the per-file digests.
+paragraph is added. It applies once the avatar family has moved under
+`factory-component-assembly`. From then on, wherever this requirement or one of its scenarios names
+openxFactory as owner, or `openxFactory/contracts/avatar-client/` as location, it SHALL mean the
+owning component and its contract folder. Consumers SHALL keep pinning an exact openxFactory
+release, which lists the component commit and the per-file digests.
 
 #### Scenario: Avatar runtime contract is introduced
 - **WHEN** a schema governs shared session requests, results, events, confirmations, retention, personas, commands, or snapshots
@@ -110,10 +111,11 @@ contract. A domain overlay MUST NOT copy or fork the broker protocol,
 authority rules, or canonical event and command vocabulary.
 
 **Modified by `move-contracts-to-components`:** the text above is unchanged, and this
-paragraph is added. When the avatar family has moved under `factory-component-assembly`, the owning
-component's code repository SHALL hold the reference modules, the authority stub, the validator and
-the adapter shape. They SHALL stay non-deployable there, and every limit in this requirement SHALL
-apply unchanged.
+paragraph is added. It applies once the avatar family has moved under
+`factory-component-assembly`. From then on, wherever this requirement or one of its scenarios names
+openxFactory or `xfactory/avatar_runtime/`, it SHALL mean the owning component and its code
+repository. The reference runtime SHALL stay non-deployable there, and every limit in this
+requirement SHALL apply unchanged.
 
 #### Scenario: Server-side provider integration is implemented
 - **WHEN** code creates provider calls, holds a provider key, attaches sideband control, or configures tools and prompts

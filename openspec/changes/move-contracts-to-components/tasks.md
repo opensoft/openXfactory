@@ -9,13 +9,13 @@
 
 ## 2. Hand off
 
-- [ ] 2.1 Hand off the shared reader and release tool to one Speckit feature. Verify that the council, intent and release checks give the same results without importing the Hermes package.
-- [ ] 2.2 Add the tested set, the minimum lists and the check that compares old and new copies. Verify that a changed copy, a dropped case and an untested version are each refused.
-- [ ] 2.3 Propose the memory gateway move as the trial, with its own approval. Record what it cost and what broke.
-- [ ] 2.4 Decide from the trial whether to continue. Propose each later move separately, in the order in the [design](design.md#move-in-this-order).
+Each of these is a separate change with its own approval and its own tasks. A task here is done when
+that change exists and links back to this one.
 
-## 3. Finish
+- [ ] 2.1 Propose separating the shared file reader, the release tool and the list of supported factories from the Hermes package, and registering the shared code that checkers need.
+- [ ] 2.2 Propose the release rules for the tested set: the versioning policy, the release inventory schema and the three canonical requirements that [the rules](specs/factory-component-assembly/spec.md) name.
+- [ ] 2.3 Propose the checks: the minimum lists, the comparison of old and new copies, the list of changed rules and the check for complete file lists.
+- [ ] 2.4 Propose the memory gateway move as the trial, with its file list. Include the protection of the openXmesh repositories.
 
-- [ ] 3.1 Propose the Triad shape for openXfactory separately. Plan it for the same breaking release.
-- [ ] 3.2 Give each domain factory a migration note with its own changed paths. Test its current selection and the new one side by side.
-- [ ] 3.3 Cut `contract-v5.0` with the owner's approval, after every family has had a full normal release at both locations.
+The later moves, the Triad shape and the breaking release follow the trial. Each needs its own
+proposal, in the order in the [design](design.md#move-in-this-order).

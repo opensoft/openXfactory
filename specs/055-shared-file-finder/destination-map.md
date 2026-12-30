@@ -13,7 +13,7 @@ ratified on December 27 do not allow that yet. The
 [draft rule changes](../../openspec/changes/move-contracts-to-components/proposal.md) would. They
 are not ratified, and nothing has moved.
 
-If they are ratified, 1,116 files in seven groups can move whole. The other two groups stay mostly
+If they are ratified, about 1,100 files in seven groups can move. The other two groups stay mostly
 here, because they test the components from outside.
 
 ## Groups that move
@@ -25,23 +25,24 @@ outside their documents.
 
 | Group | New home | Files | Finder | Named here | Factories |
 | --- | --- | --- | --- | --- | --- |
-| Memory gateway | openXmesh | 48 | 2 | 16 | 3 |
+| Memory gateway | openXmesh | 49 | 3 | 16 | 3 |
+| Learning records | openXmind | 94 | 4 | 15 | 4 |
 | Omnigent contracts | openXmuscle | 26 | 2 | 9 | 4 |
-| Learning records | openXmind | 105 | 5 | 15 | 4 |
 | Avatar | openXmesh | 174 | 8 | 30 | 2 |
 | Intent checks | openXmind | 75 | 17 | 2 | 1 |
 | Review councils | openXmind | 382 | 2 | 7 | 1 |
 | Hermes contracts | openXmind | 306 | 15 | 35 | 3 |
-| **Total** | | **1,116** | **51** | | |
+| **Total** | | **1,106** | **51** | | |
 
 "Learning records" are the crystallizer, capability steward, pattern ledger and derived models. The
-rows are in the proposed order of moves.
+rows are in the proposed order of moves. The Hermes count includes a few files that stay, because
+several components use them.
 
 ## Groups that stay mostly here
 
 | Group | Files | Finder | What leaves | What stays |
 | --- | --- | --- | --- | --- |
-| Ring rules | 246 | 5 | Tests of the inner parts, under the [omniGate sequence](../../openspec/changes/give-omnigate-its-own-triad/tasks.md) | The shared examples that judge omniGate |
+| Ring rules | 246 | 5 | At most 41 files, mainly tests of the inner parts, under the [omniGate sequence](../../openspec/changes/give-omnigate-its-own-triad/tasks.md) | The shared examples that judge omniGate |
 | Headless profile | 97 | 7 | Worker, tracking and routing code, already copied out | The test of all components together |
 
 ## Groups that stay
@@ -69,13 +70,13 @@ imports. Individual files were not all read, so review each group again before i
 1. Review and ratify the draft rule changes.
 2. Finish the ring rule sequence, which is already ratified. Move the worker execution rules to
    openXmuscle-spec once its draft transfer plan is approved.
-3. Separate the shared file reader and release tool from the Hermes package. Three later moves need
-   this.
+3. Separate the shared file reader and release tool from the Hermes package, update the release
+   rules, and protect the component repositories. Every move needs this.
 4. Fix the areas that stay, using the [finder plan](plan.md). This can run beside steps 2 and 3.
 5. Move the memory gateway as a trial, then decide whether to continue in the order above.
 6. Propose the Triad shape for openXfactory, and move its code and specs out in one step.
-7. Remove all old locations in `contract-v5.0`, together with step 6. Each factory then changes its
-   paths once, when its owner chooses to upgrade.
+7. Remove the old locations in one breaking release, together with step 6. Each consumer then
+   changes its paths once, when its owner chooses to upgrade.
 
 `openXfactory-code` can be created earlier if it holds only the new Records library.
 

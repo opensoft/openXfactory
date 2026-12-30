@@ -12,8 +12,9 @@ two. Use folder shortcuts for most files. Add one small file finder for the few 
 shortcut. Finish this before any split, while everything is still in one repository.
 
 Some files may move to a component first. The [destination map](destination-map.md) sorts them. Of
-the 204 files below, 51 leave if the draft rule changes are ratified. At least 141 stay either way,
-and so do 12 of the 14 failing areas. Start with those.
+the 204 files below, up to 51 leave if the draft rule changes are ratified, some of them only at the
+breaking release. At least 141 stay either way, and so do 12 of the 14 failing areas. Start with
+those.
 
 ## The problem
 
