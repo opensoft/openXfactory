@@ -1120,7 +1120,7 @@ class ProposalSupportTests(unittest.TestCase):
             if prepackaged:
                 change = change.rename(change.with_name("change-b"))
                 with (change / ".openspec.yaml").open("a") as stream:
-                    stream.write("\nformer_ids: [change-a]\n")
+                    stream.write("\nx-former_ids: [change-a]\n")
                 commit_all(root, "declare the move before packaging")
                 support.package(root, change.name, archive_date, False, False, True)
                 self.assertEqual(support.verify(root, change.name), [])
@@ -4688,6 +4688,45 @@ class DeclaredFormerIdTests(unittest.TestCase):
                     root, "change-t", ["change-r"]), [])
 
     # ---------------------------------------------------------------- § 2.5
+
+    def test_history_alias_preserves_order_and_stored_declarations(self):
+        for key in ("former_ids", "x-former_ids"):
+            for origin in ("origin", "x-origin"):
+                with self.subTest(key=key, origin=origin), TemporaryDirectory() as td:
+                    root = Path(td)
+                    directory = self.packet_yaml(root, "change-t",
+                                                 f"{key}: [change-r, change-s]\n")
+                    path = directory / ".openspec.yaml"
+                    text = path.read_text(encoding="utf-8").replace("origin:", origin + ":", 1)
+                    path.write_text(text, encoding="utf-8")
+                    self.assertEqual(support.declared_former_ids_in_tree(root, "change-t"),
+                                     ["change-r", "change-s"])
+                    self.assertEqual(path.read_bytes(), text.encode("utf-8"))
+
+    def test_history_alias_rejects_duplicate_or_both_declarations(self):
+        for first in ("former_ids", "x-former_ids"):
+            for second in ("former_ids", "x-former_ids"):
+                with self.subTest(first=first, second=second):
+                    with self.assertRaises(support.PacketMetadataError):
+                        support.read_packet(f"{first}: [change-r]\n{second}: [change-r]\n")
+
+    def test_history_alias_is_never_inside_the_frozen_origin(self):
+        for origin in ("origin", "x-origin"):
+            for key in ("former_ids", "x-former_ids"):
+                with self.subTest(origin=origin, key=key):
+                    data = support.read_packet(f"{origin}:\n  {key}: [change-r]\n")
+                    with self.assertRaises(support.FormerIdError) as raised:
+                        support.declared_former_ids("change-t", data)
+                    self.assertIn(f"`{key}:` is declared INSIDE", str(raised.exception))
+
+    def test_history_alias_applies_all_shape_checks(self):
+        for key in ("former_ids", "x-former_ids"):
+            for invalid in ("null", "scalar", "{}", "[change-t]", "[archive]",
+                            "[change-r, change-r]", "[../outside]", "[false]"):
+                with self.subTest(key=key, invalid=invalid):
+                    data = support.read_packet(f"{key}: {invalid}\n")
+                    with self.assertRaises(support.FormerIdError):
+                        support.declared_former_ids("change-t", data)
 
     def test_append_only_accepts_an_appended_entry(self):
         self.assertEqual(
