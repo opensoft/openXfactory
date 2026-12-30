@@ -84,7 +84,8 @@ SHALL see them.
 
 A participant SHALL NOT be shown a plan that still needs a check by a person, or be told that it
 exists. A plan that was offered to that participant before MAY still be named to them while they
-have access, with its state and why it was set aside or archived, but without its old estimates.
+have access, with its state, whether it is being checked again, and why it was set aside, was
+archived or no longer passes a check, but without its old estimates.
 
 Once more than one plan has been offered, the choice SHALL stay with that person, also when only one
 plan is left or the chosen one is refused. That person MAY take a choice back until the plan is
@@ -117,6 +118,10 @@ When a plan is approved, the goal's other possible plans SHALL be set aside.
 - **WHEN** a simulated plan for a patient has a high score, and no clinician has checked it
 - **THEN** the patient does not see the plan or its score, also after it has been set aside or archived
 
+#### Scenario: An offered plan is being checked again
+- **WHEN** a patient was offered a plan, and it needs a new estimate and a new check by a clinician
+- **THEN** the patient may be told that it is being checked again, sees no estimate for it, and cannot choose it until the check is done
+
 #### Scenario: Only one plan is left
 - **WHEN** a patient was offered two plans, and one of them no longer passes the checks
 - **THEN** the patient is told why, and still decides whether to choose the other one
@@ -139,9 +144,9 @@ while its goal is open. Each SHALL give a reason.
 
 When a plan was set aside, archived or stopped for safety, nobody SHALL bring it back or copy it
 until the plan owner has recorded that the cause is gone, or how the copy avoids it. When that was
-the reason, or when a person refused to approve the plan or the one it was copied from, a person who
-did not write it SHALL approve it, and a standing policy SHALL NOT be enough. That person SHALL see
-why it was set aside, archived, stopped or refused.
+the reason, or when a person refused or withdrew the approval of the plan or of the one it was copied
+from, a person who did not write it SHALL approve it, and a standing policy SHALL NOT be enough. That
+person SHALL see why it was set aside, archived, stopped or refused, or lost its approval.
 
 Before a plan that was set aside or archived becomes possible again, openXplanner SHALL check it
 against the rules, records and values of that day. Any check by a person that the plan needed SHALL
@@ -171,6 +176,10 @@ an active one.
 #### Scenario: Approval is withdrawn before a plan starts
 - **WHEN** a replacement was approved, and its approval is withdrawn while the old plan still runs
 - **THEN** the replacement is set aside, and it needs new checks, a new approval and, if a person chose it, a new choice
+
+#### Scenario: A policy would approve it again
+- **WHEN** a person withdrew the approval of a routine plan, and the plan comes back while a standing policy covers it
+- **THEN** the policy does not approve it, and a person who did not write it decides
 
 #### Scenario: A template was withdrawn in the meantime
 - **WHEN** a plan that was set aside depends on a template that has since been withdrawn

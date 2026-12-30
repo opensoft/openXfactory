@@ -223,7 +223,8 @@ approve or change such a policy, for itself or for another team.
 
 A job that matches its approved step and stays inside the step's limits SHALL be approved under the
 policy without a person, and so SHALL a planning job inside the policy's limits. An approval that a
-rule reserves for a person or a council SHALL still be needed.
+rule reserves for a person or a council SHALL still be needed. When a person has refused or
+withdrawn the approval of a goal, a standing policy SHALL NOT approve that goal again.
 
 #### Scenario: Routine work under a standing policy
 - **WHEN** a goal, its plan, its jobs and its evidence are all inside a standing policy
@@ -232,6 +233,10 @@ rule reserves for a person or a council SHALL still be needed.
 #### Scenario: A plan includes a protected action
 - **WHEN** an approved plan has a step that sends medical advice to a patient, and a rule requires a clinician to approve it
 - **THEN** the message still waits for the clinician
+
+#### Scenario: A person stopped a routine goal
+- **WHEN** a policy approved a goal, a person withdrew that approval, and the team proposes the goal again
+- **THEN** a person decides, although the policy still covers that kind of goal
 
 #### Scenario: A recall needs forty small plans
 - **WHEN** the policy names medicine recalls, allows up to 50 patients and $5 for each, and a recall needs 40 plans
