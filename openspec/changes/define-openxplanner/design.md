@@ -230,7 +230,8 @@ any gap in a patient's treatment is short.
 This document says "set aside" for a plan that is kept for later, because a step that is "held" has
 been stopped for a reason such as withdrawn consent. An archived plan can be brought back while the
 goal is open, but only after the same new checks. A plan that has already run is copied into a new
-one instead.
+one instead. If a plan was dropped for safety, or a person refused to approve it, a person has to
+approve it when it returns.
 
 Once a patient has been offered several plans, the choice stays with the patient. The team cannot
 take the others away without a reason that the patient hears.

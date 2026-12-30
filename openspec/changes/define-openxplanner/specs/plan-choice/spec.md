@@ -14,15 +14,15 @@ A plan SHALL be in one of these states:
 | **Draft** | It is being written, or it has not passed openXplanner's checks |
 | **Possible** | It passed the checks and can be offered, compared and chosen |
 | **Set aside** | It is kept for later, with a reason |
-| **Chosen** | It was picked. It waits for approval, or for the active plan to stop |
+| **Chosen** | It was picked, or it is the only plan. It waits for approval, or for the active plan to stop |
 | **Active** | It is approved and releases its steps |
 | **Finished** or **stopped** | It was active and has ended, as the `work-planning` rules say |
 | **Archived** | It is no longer considered, with a reason |
 
 An approved goal MAY have several possible plans. A goal SHALL have at most one chosen and one
-active plan at a time, and only the active one SHALL release steps. A plan whose approval is
-withdrawn SHALL count as stopped. When the goal is met or withdrawn, its plans that never became
-active SHALL be archived.
+active plan at a time, and only the active one SHALL release steps. An active plan whose approval is
+withdrawn SHALL count as stopped. A chosen plan whose approval is refused or withdrawn SHALL be set
+aside. When the goal is met or withdrawn, its plans that never became active SHALL be archived.
 
 Drafting, checking and simulating plans SHALL be planning work. It MAY start once the goal is
 approved, or earlier where the single decision in the `work-planning` rules allows it. It SHALL
@@ -80,8 +80,11 @@ chooses in time, the plan owner SHALL be told and nothing SHALL be chosen.
 
 When a goal has more than one possible plan, a person SHALL choose. When the plan owner sets a plan
 aside before offering it, that and the reason SHALL be recorded, and an approver who is a person
-SHALL see them. A participant SHALL NOT be shown a plan that still needs a check by a person, or be
-told that it exists.
+SHALL see them.
+
+A participant SHALL NOT be shown a plan that still needs a check by a person, or be told that it
+exists. A plan that was offered to that participant before MAY still be named to them while they
+have access, with its state and why it was set aside or archived, but without its old estimates.
 
 Once more than one plan has been offered, the choice SHALL stay with that person, also when only one
 plan is left or the chosen one is refused. That person MAY take a choice back until the plan is
@@ -129,9 +132,16 @@ A plan that is set aside SHALL have a time to look at it again, except when it i
 active plan needs to be replaced. When that time comes, the plan owner SHALL be told in the normal
 way.
 
-An archived plan SHALL stay readable under its access and retention rules. It MAY be brought back
-while its goal is open, by whoever may archive it, with a reason. When it was archived for safety,
-only the plan owner MAY bring it back or copy it, and SHALL first record that the cause is gone.
+An archived plan SHALL stay readable under its access and retention rules. The plan owner MAY bring
+back a plan that was set aside, and so MAY the person who chooses, if it was offered to them. Only
+the role that archived a plan, the plan owner or the person who chooses, MAY bring it back, and only
+while its goal is open. Each SHALL give a reason.
+
+When a plan was set aside, archived or stopped for safety, nobody SHALL bring it back or copy it
+until the plan owner has recorded that the cause is gone, or how the copy avoids it. When that was
+the reason, or when a person refused to approve the plan or the one it was copied from, a person who
+did not write it SHALL approve it, and a standing policy SHALL NOT be enough. That person SHALL see
+why it was set aside, archived, stopped or refused.
 
 Before a plan that was set aside or archived becomes possible again, openXplanner SHALL check it
 against the rules, records and values of that day. Any check by a person that the plan needed SHALL
@@ -147,12 +157,20 @@ an active one.
 - **THEN** the plan owner is told after four weeks, and the plan is checked again before anyone can choose it
 
 #### Scenario: An archived plan comes back
-- **WHEN** a patient asks for a plan that was archived last month, and the goal is still open
+- **WHEN** a patient brings back a plan that they were offered and archived last month, and the goal is still open
 - **THEN** it can be chosen only after openXplanner and a clinician have checked it again with today's values
 
 #### Scenario: A plan was archived for safety
-- **WHEN** a patient asks for a plan that the team archived because of a new safety warning
-- **THEN** it stays archived until the plan owner records that the cause is gone, and it is then checked again
+- **WHEN** a patient asks for a plan that they were offered, and the plan owner archived it because of a new safety warning
+- **THEN** it stays archived until the plan owner records that the cause is gone, and it is then checked again, and a person must approve it if it is chosen
+
+#### Scenario: A plan was stopped after a bad reaction
+- **WHEN** the plan owner copies a plan that was stopped because a medicine harmed the patient
+- **THEN** the copy names that reason and how it avoids the harm, and a standing policy cannot approve it
+
+#### Scenario: Approval is withdrawn before a plan starts
+- **WHEN** a replacement was approved, and its approval is withdrawn while the old plan still runs
+- **THEN** the replacement is set aside, and it needs new checks, a new approval and, if a person chose it, a new choice
 
 #### Scenario: A template was withdrawn in the meantime
 - **WHEN** a plan that was set aside depends on a template that has since been withdrawn
@@ -189,8 +207,8 @@ which of its own steps replace that step or could clash with it, or that none do
 SHALL wait until the old job is closed, the outcome of the old action is settled or the old request
 has ended. The other steps SHALL NOT wait. When such an old step is not covered, for example because
 it started later, the new plan SHALL release nothing until its plan owner has covered it. That SHALL
-NOT count as a change to the plan, but the approver SHALL be shown it. When an outcome stays
-unknown, the approval service SHALL decide, as the `work-planning` rules say.
+NOT count as a change to the plan, but an approver who is a person SHALL be shown it. When an
+outcome stays unknown, the approval service SHALL decide, as the `work-planning` rules say.
 
 A step that is unsafe to stop SHALL follow the decision of a person on the tenant's list for urgent
 answers, who decides whether it continues, changes or stops. The new plan SHALL take it over only in
