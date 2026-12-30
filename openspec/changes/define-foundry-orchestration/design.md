@@ -292,7 +292,7 @@ Each fact has one owner.
 | Clearing decision and dispatch record | Clearing repository | omniGate keeps a reference and never edits the record |
 | What started on the node | omniManager journal | Settles uncertainty when a launcher cannot answer |
 | Verified outcome | omniGate | The right attempt, host, digests and evidence |
-| Recorded outcome | Hermes | One per job, reported only by the claim holder |
+| Recorded outcome | Hermes | One per job, reported only by the claim holder. The job is then finished and never runs again. |
 | Approved use of the result | Owning domain | A separate decision after the outcome is recorded |
 
 #### Test attempts come before evidence
@@ -569,7 +569,7 @@ the same operation ID conflicts.
 | The factory refuses the check-out, the job is cancelled, or a later check fails, all before the input is released | Release no input. Close the attempt as never started, release its capacity and report the end of any check-out to the factory. |
 | Permit unredeemed at expiry | Close the attempt as never started. A new attempt may follow after fresh checks. |
 | Launcher and node both unreachable after redemption | Hold the job and its capacity. Do not retry. |
-| Hold cannot be resolved by evidence | The person who approved the job, or a named deputy, decides with a recorded reason. If neither is available any more, the Foundry owner decides. If only agents approved it, the Domain, Tenant and Subject Formen decide. The record keeps the uncertainty. |
+| Hold cannot be resolved by evidence | The person who approved the job, or a named deputy, decides with a recorded reason. If neither is available any more, the Foundry owner or the owner's deputy decides. If only agents approved it, the Domain, Tenant and Subject Formen decide. The record keeps the uncertainty. Another attempt waits until the first one can no longer be running. |
 | Lease or approval withdrawn during work | Release no further input, request a stop and keep the audit record |
 
 A hold asks two separate questions.
@@ -577,14 +577,17 @@ A hold asks two separate questions.
 | Hold | Question | Who settles it | Proposed alert |
 | --- | --- | --- | --- |
 | Capacity | Is the work still running? | omniManager, from its journal after a restart. If the host is gone, the Foundry operator takes it out of service once the offline limit has passed. | 24 hours |
-| Outcome | May the job close or run again? | The person who approved it, or a deputy they have named. If neither is available any more, the Foundry owner. If only agents approved it, the Domain, Tenant and Subject Formen. | 1 hour, then each working day |
+| Outcome | May the job close or run again? | The person who approved it, or a deputy they have named. If neither is available any more, the Foundry owner or the owner's deputy. If only agents approved it, the Domain, Tenant and Subject Formen. | 1 hour, then each working day |
 
 An alert never frees capacity, closes a job or starts another attempt. When the Domain,
 Tenant and Subject Formen settle a job, they decide together. The Foundry owner decides when
 they disagree, when one is unsure and until all three are in service. No other agent settles
 a hold, and neither does one that requested the job or worked on it. On the first
-workstation the owner approves every job, so the owner alone settles outcomes. Name a deputy
-before the first governed lane opens.
+workstation the owner approves every job, so the owner alone settles outcomes.
+
+**When the Foundry owner is not available,** the owner's deputy decides and records why. The
+owner names that person. Without a deputy the job stays held. Name the approver's deputy and
+the owner's deputy before the first governed lane opens.
 
 **When a host loses contact,** work may continue only until its offline limit. omniGate
 fixes the limit in the permit when it issues it. The run deadline, the lease expiry or the
@@ -599,10 +602,19 @@ end of the signed worker copy can end the work sooner.
 The clock keeps counting while a laptop sleeps. The host checks it on waking before
 any new action. Review these limits once there is real data.
 
+**Before a held job runs again,** the first run must be over. The approver may decide at any
+time, even while the host is unreachable. Another attempt starts only when the host proves
+that its work has ended, or when its time limits have run out. After lost contact that takes
+at most 60 minutes for a standard job, plus a small margin. A host that still answers but
+cannot prove the end makes the job wait until the run deadline. A late result is refused and
+recorded. If the first worker copy is still signed out, the new attempt uses another one.
+
+**A finished job never runs again.** A job is finished once Hermes has recorded its outcome
+or its cancellation. Not even a fresh approval reopens it. To do the work again, submit a new
+job with its own approval.
+
 The achievable guarantee is **at most one open attempt and one recorded outcome per job**.
-An owner may approve another attempt while an unreachable one could still be running. That
-attempt uses another worker copy, because the first one stays signed out. A late result is
-refused and recorded. "Exactly once" is not promised.
+"Exactly once" is not promised, because a broken host could ignore its limits.
 
 ### 8. Give privileged work a disposable sandbox
 
@@ -741,7 +753,7 @@ This draft changes none of these. Each belongs to its own owner and record.
 | [Worker lease rule](../add-worker-enrollment-broker/specs/worker-enrollment-broker/spec.md) | Allow the [temporary host record](#the-temporary-host-record) as its only exception. A [separate draft](../add-temporary-host-record/proposal.md) carries this. Review the two together. |
 | Enrollment Broker | Issue the short-lived host proof. Give omniGate a read-only lease lookup. Later, issue a lease to a host that has no GitHub runner. |
 | Device management owners, such as opsXfactory | Approval of each repair to a device they administer, and agreement on which changes stay with their service. Node maintenance must not become a second way to administer it. |
-| Hermes runtime | One exclusive claim per job that a service can hold. Claim and completion that can be repeated safely. Runs and completion only by the claim holder. An approval bound to the request's digest, with a readable current state. A signature on each approved work order. Withdrawals and results that still work during a freeze. |
+| Hermes runtime | One exclusive claim per job that a service can hold. Claim and completion that can be repeated safely. Runs and completion only by the claim holder, and no run of a finished job. An approval bound to the request's digest, with a readable current state. A signature on each approved work order. Withdrawals and results that still work during a freeze. |
 
 On December 29, 2026 the owner decided every row. The meaning of Omnigate in PR #1378 is
 refused. The Rings and job envelope rows are accepted as changed above, and all other rows
@@ -767,7 +779,7 @@ each work order. The [settled questions](#settled-questions) list the answers.
 | The rules miss a new kind of risk | The job waits for the Domain, Tenant and Subject Formen, and the highest level wins. This costs time and model calls. |
 | No node supports the level a job needs | The job waits and shows why. It never runs at a lower level. |
 | Full Rings rules and the signed installer delay the first workstation | The owner accepted this, so that job records and setup stay the same when others join. |
-| The Domain, Tenant and Subject Formen let uncertain work run again | All three layers must agree, another attempt needs a fresh approval, and no attempt changes an outside service. |
+| The Domain, Tenant and Subject Formen let uncertain work run again | All three layers must agree, another attempt needs a fresh approval and waits until the first can no longer be running, and no attempt changes an outside service. |
 | A lookup during a job exposes a record | Approve the scope first, check every request at the gate and the gateway, and record each one. The route stays closed until it has been tested. |
 | A repair agent damages or compromises a node | Empty the node first, verify it independently and rebuild on doubt. The node is out of service meanwhile. |
 | A diagnosis reads the data of other jobs | Empty the node first. A node with a held job waits until someone settles that job. |
@@ -782,7 +794,7 @@ each work order. The [settled questions](#settled-questions) list the answers.
 | 3. First workstation | omniGate and omniManager run on hosts the organization owns, outside the governed estate, using host pull. Pass the level 1 isolation tests first. Qualify one fixed command, then pass the ring test with it. Run that command as a job next. Then run the agent's qualifying tests and one direct Claude Code command inside openBot. Last, run [the trial](#every-agent-runs-inside-openbot) that compares it with Claude Code alone. | An approved job goes from request to recorded result. A withdrawn, reused or expired permit starts nothing. The owner has the results of the trial. |
 | 4. Second runtime | Add Omnigent. Qualify each profile revision for the direct command and Omnigent, then a second model. | Observe Atlas against the same behavioral cases on each candidate. Switch and roll back runtimes without changing enrollment or launcher. |
 | 5. Observe a governed lane | xFactory runs omniGate read-only beside one existing lane. | At least 14 days and 20 jobs with no unexplained difference in placement or state. |
-| 6. Front that lane | omniGate starts the lane through the clearing launcher. omniManager redeems permits. Choose a lane that runs a fixed command. A deputy is named. | At least 20 jobs under permits. Callers use only the omniGate API. No unauthorized start or input release. |
+| 6. Front that lane | omniGate starts the lane through the clearing launcher. omniManager redeems permits. Choose a lane that runs a fixed command. The approver's deputy and the owner's deputy are named. | At least 20 jobs under permits. Callers use only the omniGate API. No unauthorized start or input release. |
 | 7. Switch launchers | A second launcher serves an isolated host outside the governed estate. | Switch and roll back launchers with work in flight. |
 | 8. Privileged sandbox | omniManager builds, copies and destroys sandboxes on an isolated host, one isolation level at a time. | Escape, expiry and cleanup tests pass for each level offered. The host is unchanged afterward. |
 | 9. Node maintenance | The Domain, Tenant and Subject Formen are in service. One owned, non-production node completes a diagnosis and an approved repair. | The node is emptied, recorded off-node and independently verified before reuse. |
@@ -875,8 +887,12 @@ placement, openBot, costs, sandboxes, recovery and replacement are in
 | Launcher dies before answering | No blind resend. The permit expiry or the host journal settles it. |
 | Launcher contacts a node without a permit | Zero starts |
 | Node cut off after redemption | Work stops at the offline limit. The job and capacity stay held. No second attempt starts. The late result is handled once. |
+| Another attempt is approved while the node is cut off | The decision is recorded. Zero starts until the node proves the end or its time limits have run out. |
 | Nobody answers a held job | The alert repeats. The job neither closes nor runs again by itself. |
 | The approver of a held job has left and named no deputy | The Foundry owner decides and records why. |
+| The Foundry owner approved a held job and is not available | The owner's deputy decides and records why. Without a deputy the job stays held. |
+| Someone asks for another run of a finished job, even with a fresh approval | Refused by omniGate and by the approval service. Zero permits. |
+| A service without the job's claim asks for a run | Refused. Zero starts. |
 | Only agents approved a held job | The three Formen decide. A disagreement goes to the Foundry owner. The agent that did the work has no say. |
 | A governed host reports straight to omniGate | Refused. Only the result checked by clearing counts. |
 | A job names an unapproved agent, model or provider | Refused before placement |
@@ -1016,13 +1032,21 @@ The owner then confirmed how the work is divided and what each other part must p
 | Where do a job's ring, agent, model and spending cap go? | In the approved work order, a separate signed record. The job envelope does not change. |
 | Is Omnigate a name for the whole execution layer? | No. omniGate is the Foundry's entry point. |
 
-The owner settled these last, on the same day, after a final read of all the drafts together.
+The owner settled these on the same day, after a final read of all the drafts together.
 
 | Question | Answer |
 | --- | --- |
 | Does a temporary host record prove a machine to omniGate? | Yes, while the record is current. Any other machine needs a proof from the enrollment service. |
 | Who signs the approved work order? | The approval service, when the job is approved. Facts that exist only later go in the permit. The worker and its memory packets now join it [after the choice](#the-later-choice-of-worker). |
 | Who settles a held job when its approver is gone and named no deputy? | The Foundry owner |
+
+The owner settled these on December 30, 2026 (Pacific time).
+
+| Question | Answer |
+| --- | --- |
+| May a held job run again while its first machine could still be working on it? | No. The approver may decide earlier, but the job [waits](#7-hold-what-is-uncertain) until that machine proves the end or its time limits have run out. |
+| May a finished job run again? | No. The work needs a new job with its own approval. |
+| Who decides about a held job when the Foundry owner is not available? | A deputy that the owner names. Without one the job stays held. |
 
 No question about these rules is open. The level 1 escape tests are written and approved in
 openXfoundry's draft. Their programs must still be built and passed before the first

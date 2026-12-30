@@ -743,6 +743,17 @@ refused check-out, a cancellation, a failed check or an expired permit SHALL als
 further attempt SHALL require proof that the earlier one never received its inputs or a
 fresh approval.
 
+Without that proof, a further attempt SHALL also wait until the earlier work can no longer be
+running. The wait SHALL end when the host proves that the work has ended, or when the last
+moment has passed at which the host's time limits let it run. A decision or an approval MAY be
+recorded earlier and SHALL NOT shorten the wait.
+
+A job is **finished** once the approval service has recorded its outcome or its cancellation.
+A finished job SHALL NOT run again. omniGate SHALL issue no permit for it, and the approval
+service SHALL refuse every run of it. The approval service SHALL also refuse a run from anyone
+who does not hold the job's claim. Doing the work again SHALL need a new job with its own
+approval.
+
 An attempt is **held** when its outcome is uncertain. When a person approved the job, only
 that person, or a deputy that person has named, SHALL decide whether it may close or run
 again. When neither is available any more, the Foundry owner SHALL decide and SHALL record
@@ -751,7 +762,12 @@ SHALL decide together. When they disagree, or one is unsure, does not answer or 
 in service, the Foundry owner SHALL decide. An agent that requested the job or worked on it
 SHALL NOT take part. No other agent, automated client, omniGate or requester's session SHALL
 decide a held job. Passing time SHALL raise an alert and SHALL NOT release capacity, close
-the job or start another attempt. A deputy SHALL be named before a governed lane opens.
+the job or start another attempt.
+
+The Foundry owner SHALL name another person as deputy. When a held job needs the Foundry
+owner's decision, as its approver or in place of others, and the owner is not available, that
+deputy SHALL decide and SHALL record why. While there is none, the job SHALL stay held. The
+approver's deputy and the Foundry owner's deputy SHALL be named before a governed lane opens.
 
 #### Scenario: The node is cut off after redemption
 
@@ -763,10 +779,25 @@ the job or start another attempt. A deputy SHALL be named before a governed lane
 - **WHEN** evidence cannot settle a held attempt and the approver or named deputy records a decision and reason
 - **THEN** the attempt closes with its uncertainty preserved, its capacity stays held until the host question is settled and any later result from it is refused and recorded
 
+#### Scenario: A rerun is approved while the host is cut off
+
+- **WHEN** a host lost contact five minutes ago, its offline limit is 60 minutes and the approver allows another attempt with a fresh approval
+- **THEN** the decision is recorded and no further attempt starts until the host proves that its work has ended or its time limits have run out
+
+#### Scenario: The earlier work ends during the wait
+
+- **WHEN** an approved further attempt is waiting and the host proves that the earlier work has ended
+- **THEN** the wait is over at once and the further attempt may start after its own checks
+
 #### Scenario: The approver of a held job has left
 
 - **WHEN** evidence cannot settle a held attempt and the person who approved the job has left without naming a deputy
 - **THEN** the Foundry owner decides and records why the approver could not, and nobody else settles it
+
+#### Scenario: The Foundry owner is not available
+
+- **WHEN** a held job needs the decision of the Foundry owner, who approved it, and the owner is not available
+- **THEN** the owner's deputy decides and records why, and without a deputy the job stays held
 
 #### Scenario: Only agents approved a held job
 
@@ -777,6 +808,11 @@ the job or start another attempt. A deputy SHALL be named before a governed lane
 
 - **WHEN** an attempt stays held past its alert time
 - **THEN** the alert is repeated and the job neither closes nor runs again by itself
+
+#### Scenario: A finished job is asked to run again
+
+- **WHEN** anyone asks for another run of a job whose outcome or cancellation has been recorded, even with a fresh approval
+- **THEN** omniGate issues no permit, the approval service refuses the run and the work needs a new job
 
 ### Requirement: Separate records for a verified, recorded and approved result
 

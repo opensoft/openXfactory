@@ -65,9 +65,10 @@ other, so one replaceable slot for both would not make either replaceable.
   any input. Withdrawn authority then stops work at the machine, whichever
   launcher delivered it.
 - Allow at most one open attempt per job. Hold uncertain work for evidence and never
-  retry it blindly. The person who approved a job settles what evidence cannot, and the
-  Foundry owner steps in when that person is gone. The Domain, Tenant and Subject Formen
-  settle a job that only agents approved.
+  retry it blindly. Even an approved retry waits until the first run can no longer be
+  going. A finished job never runs again. The person who approved a job settles what
+  evidence cannot. The Foundry owner, or the owner's deputy, steps in when that person is
+  gone. The Domain, Tenant and Subject Formen settle a job that only agents approved.
 - Limit how long a machine may work after it loses contact.
 - Start with [one owned workstation](design.md#the-first-workstation) for codeXfactory
   and a test repository. It waits for the signed installer. Governed lanes follow.

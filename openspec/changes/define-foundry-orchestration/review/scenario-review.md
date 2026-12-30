@@ -14,11 +14,11 @@ and the changed text was read again.
 | --- | --- |
 | Holds as first written | 40 |
 | Holds after a fix | 22 |
-| New | 16 |
-| Total | 78 |
+| New | 20 |
+| Total | 82 |
 
 The results apply to the text with this SHA-256:
-`cc4662765e0fea220da6afcbad078149c1b173fe827d02fe2aa42442486bff6e`.
+`22ef090c6ede298e0740a6d0485e23ae0e6068215ed6f67f79d6c457061a6d6d`.
 
 After a final read of all the drafts that day, the owner approved fixes 23 to 40. The
 table below lists the ones that touch this draft. The changed text was read again.
@@ -30,6 +30,11 @@ openBot](../design.md#every-agent-runs-inside-openbot) for now, and fix 45 carri
 owner agreed to the rules behind these five on December 30, from a summary of them.
 The exact wording is part of the decision to ratify. The scenarios that they add or change
 were compared with the design again.
+
+Later on December 30 the owner decided that a held job
+[waits](../design.md#7-hold-what-is-uncertain) before it runs again, that a finished job never
+does and that the Foundry owner names a deputy. Fixes 46 to 48 carry that, and their four
+scenarios were compared with the design.
 
 This is a review of the text. No test has run, and nothing here is ratified.
 
@@ -62,6 +67,9 @@ This is a review of the text. No test has run, and nothing here is ratified.
 | 43 | Give a job for a team only to a worker with exactly that installation, team, role and subject |
 | 44 | Say that a Forman is the xMan that leads a team, and name the Domain, Tenant and Subject Formen where all three act |
 | 45 | Keep every agent inside openBot for now, and record which agent omniManager chose |
+| 46 | Let a held job run again only when the first run can no longer be going |
+| 47 | Never run a finished job again |
+| 48 | Let the Foundry owner's deputy settle a held job when the owner is not available |
 
 ## Results
 
@@ -220,9 +228,13 @@ openXfoundry are in that repository's `define-foundry-operations` draft.
 | --- | --- | --- | --- |
 | The node is cut off after redemption | [Hold what is uncertain](../design.md#7-hold-what-is-uncertain) | 3.7 | Holds |
 | An owner resolves a held job | [Hold what is uncertain](../design.md#7-hold-what-is-uncertain) | 3.2 | Holds after fix 3 |
+| A rerun is approved while the host is cut off | [Hold what is uncertain](../design.md#7-hold-what-is-uncertain) | 2.4, 3.7 | New, from fix 46 |
+| The earlier work ends during the wait | [Hold what is uncertain](../design.md#7-hold-what-is-uncertain) | 2.4, 3.7 | New, from fix 46 |
 | The approver of a held job has left | [Hold what is uncertain](../design.md#7-hold-what-is-uncertain) | 2.13, 3.2 | New, from fix 26 |
+| The Foundry owner is not available | [Hold what is uncertain](../design.md#7-hold-what-is-uncertain) | 2.13, 3.2 | New, from fix 48 |
 | Only agents approved a held job | [Hold what is uncertain](../design.md#7-hold-what-is-uncertain) | 3.12 | Holds after fix 21 |
 | Nobody answers a held job | [Hold what is uncertain](../design.md#7-hold-what-is-uncertain) | 3.7 | Holds |
+| A finished job is asked to run again | [Hold what is uncertain](../design.md#7-hold-what-is-uncertain) | 2.4, 3.2 | New, from fix 47 |
 
 ### Separate records for a verified, recorded and approved result
 
