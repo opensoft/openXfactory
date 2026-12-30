@@ -642,9 +642,10 @@ Every DomainxFactory must validate against the canonical contract:
   and [Feature 055 plan](specs/055-shared-file-finder/plan.md).
 
 - [separate-shared-contract-tools](openspec/changes/separate-shared-contract-tools/proposal.md)
-  — draft, not ratified. First follow-up of the contract moves: gives the shared
-  file reader and the release tools their own folders, and registers the shared
-  files that components may copy ([PR #1424](https://github.com/opensoft/openXfactory/pull/1424)).
+  — [ratified 2026-12-30](openspec/changes/separate-shared-contract-tools/review/ratification.md).
+  First follow-up of the contract moves: gives the shared file reader and
+  the release tools their own folders, and registers the shared files that
+  components may copy ([PR #1424](https://github.com/opensoft/openXfactory/pull/1424)).
   No code has changed yet.
 
 - [admit-read-only-station-preflight](openspec/changes/admit-read-only-station-preflight/proposal.md)

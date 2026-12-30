@@ -1,5 +1,6 @@
 ---
-Status: draft
+Status: ratified
+Ratified: 2026-12-30 by Brett Heap at 7ab8aa040 (review/ratification.md)
 Authored: 2026-12-30
 Kind: governance
 code_surface: openxFactory (scripts/contract_files, scripts/contract_release, their old names in scripts/hermes_runtime_validation, the commands and tests that use them, and the manifest)

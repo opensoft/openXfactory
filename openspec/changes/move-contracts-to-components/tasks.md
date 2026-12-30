@@ -12,7 +12,7 @@
 Each of these is a separate change with its own approval and its own tasks. A task here is done when
 that change exists and links back to this one.
 
-- [ ] 2.1 [Propose](../separate-shared-contract-tools/proposal.md) separating the shared file reader, the release tool and the list of supported factories from the Hermes package, and registering the shared code that checkers need.
+- [x] 2.1 [Propose](../separate-shared-contract-tools/proposal.md) separating the shared file reader, the release tool and the list of supported factories from the Hermes package, and registering the shared code that checkers need. The list itself is separated in a later change, before the Hermes move, as the owner [decided](../separate-shared-contract-tools/proposal.md#decided-by-the-owner).
 - [ ] 2.2 Propose the release rules for the tested set: the versioning policy, the release inventory schema and the three canonical requirements that [the rules](specs/factory-component-assembly/spec.md) name.
 - [ ] 2.3 Propose the checks: the minimum lists, the comparison of old and new copies, the list of changed rules and the check for complete file lists.
 - [ ] 2.4 Propose the memory gateway move as the trial, with its file list. Include the protection of the openXmesh repositories.

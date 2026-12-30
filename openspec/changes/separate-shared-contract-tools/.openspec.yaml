@@ -6,5 +6,7 @@ origin:
   reason: >-
     Task 2.1 of move-contracts-to-components. Brett Heap asked for this
     proposal after ratifying the contract move rules.
+  approved_by: Brett Heap in session, recorded in review/ratification.md
+  approved_on: '2026-12-30'
   proposed_by: Claude at Brett Heap's request
   proposed_on: '2026-12-30'
