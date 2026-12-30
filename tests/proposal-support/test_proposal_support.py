@@ -1016,18 +1016,39 @@ class ProposalSupportTests(unittest.TestCase):
             bundle.write_bytes(bundle.read_bytes() + b"corrupt")
             self.assertTrue(support.verify_archive(directory))
 
-    def _archive_metadata(self, root, change, convert_draft):
+    def _archive_metadata(self, root, change, issuance):
         """Check direct issuance separately from a pre-ratification projection."""
         path = change / ".openspec.yaml"
         initial = path.read_bytes()
-        if convert_draft:
+        if issuance == "convert":
             self.assertEqual(initial.count(b"\norigin:"), 1)
             path.write_bytes(initial.replace(b"\norigin:", b"\nx-origin:", 1))
             commit_all(root, "declare extension before ratification")
         issued = path.read_bytes()
-        self.assertEqual(issued.count(b"\nx-origin:"), 1)
+        key = b"origin:" if issuance == "legacy" else b"x-origin:"
+        self.assertEqual(issued.count(b"\n" + key), 1)
         self.assertEqual(support.read_packet(initial.decode()), support.read_packet(issued.decode()))
         return issued
+
+    def _legacy_archive_refused(self, root, change, day, key, *, final_import=False):
+        # The real 1.12.0 archive must still run on default writer output.
+        # On 2.5.0 check both the upstream diagnostic and the wrapper's exit.
+        if subprocess.check_output(["openspec", "--version"], text=True).strip() != "2.5.0":
+            return False
+        before = {f: f.read_bytes() for f in change.rglob("*") if f.is_file()}
+        verdict = subprocess.run(
+            ["openspec", "validate", change.name, "--strict", "--json"],
+            cwd=root, capture_output=True, text=True,
+        )
+        self.assertEqual(verdict.returncode, 1)
+        self.assertRegex(verdict.stdout, rf"Unrecognized key name.*: {key}\.")
+        with self.assertRaisesRegex(
+            support.SupportError, f"validate {change.name} --strict failed through the pinned CLI"
+        ):
+            support.archive_change(root, change.name, day, final_import, True)
+        self.assertEqual(before, {f: f.read_bytes() for f in change.rglob("*") if f.is_file()})
+        self.assertFalse(list((root / "openspec/changes/archive").glob(f"*-{change.name}")))
+        return True
 
     def test_origin_issuance_is_opt_in_and_never_rewrites_an_existing_origin(self):
         origin = {"kind": "staged", "id": "fixture:staging:item",
@@ -1050,24 +1071,28 @@ class ProposalSupportTests(unittest.TestCase):
 
     @unittest.skipUnless(shutil.which("openspec"), "openspec CLI required")
     def test_archive_wrapper_preserves_bundle(self):
-        self._archive_wrapper_preserves_bundle(convert_draft=False)
+        self._archive_wrapper_preserves_bundle(issuance="legacy")
+
+    @unittest.skipUnless(shutil.which("openspec"), "openspec CLI required")
+    def test_direct_archive_wrapper_preserves_bundle(self):
+        self._archive_wrapper_preserves_bundle(issuance="direct")
 
     @unittest.skipUnless(shutil.which("openspec"), "openspec CLI required")
     def test_extension_archive_wrapper_preserves_bundle(self):
-        self._archive_wrapper_preserves_bundle(convert_draft=True)
+        self._archive_wrapper_preserves_bundle(issuance="convert")
 
     @unittest.skipUnless(shutil.which("openspec"), "openspec CLI required")
     def test_archive_wrapper_retries_after_packaging_a_partial_move(self):
-        self._archive_wrapper_preserves_bundle(convert_draft=True, prepackaged=True)
+        self._archive_wrapper_preserves_bundle(issuance="convert", prepackaged=True)
 
     @unittest.skipUnless(shutil.which("openspec"), "openspec CLI required")
     def test_archive_wrapper_retries_a_move_with_legacy_history(self):
         self._archive_wrapper_preserves_bundle(
-            convert_draft=True, prepackaged=True, history_key="former_ids"
+            issuance="convert", prepackaged=True, history_key="former_ids"
         )
 
     def _archive_wrapper_preserves_bundle(
-        self, *, convert_draft, prepackaged=False, history_key="x-former_ids",
+        self, *, issuance, prepackaged=False, history_key="x-former_ids",
     ):
         npm = serve_a_fictional_registry(self)
         with TemporaryDirectory() as td:
@@ -1133,10 +1158,11 @@ class ProposalSupportTests(unittest.TestCase):
             support.transition(
                 root, "change-a", "ideation/staging/topic-a",
                 ["source.md"] if prepackaged else [], None,
-                "2026-07-09", False, True, extension_origin=not convert_draft,
+                "2026-07-09", False, True,
+                **({"extension_origin": True} if issuance == "direct" else {}),
             )
             commit_all(root, "move the support and declare the origin")
-            issued = self._archive_metadata(root, change, convert_draft)
+            issued = self._archive_metadata(root, change, issuance)
             ratify(change / "proposal.md")
             commit_all(root, "record the ratification")
             # THE ARCHIVE DATE IS TODAY IN UTC AND NOTHING ELSE (#790): since
@@ -1160,27 +1186,12 @@ class ProposalSupportTests(unittest.TestCase):
                 commit_all(root, "declare the move before packaging")
                 support.package(root, change.name, archive_date, False, False, True)
                 self.assertEqual(support.verify(root, change.name), [])
-                if history_key == "former_ids" and subprocess.check_output(
-                    ["openspec", "--version"], text=True
-                ).strip() == "2.5.0":
-                    # The factory reader accepts this history. This upstream CLI
-                    # separately refuses a legacy key under strict validation.
-                    before = {f: f.read_bytes() for f in change.rglob("*") if f.is_file()}
-                    # The wrapper surfaces the exit status. The CLI writes the
-                    # detailed reason to its own output, outside SupportError.
-                    verdict = subprocess.run(
-                        ["openspec", "validate", change.name, "--strict", "--json"],
-                        cwd=root, capture_output=True, text=True,
-                    )
-                    self.assertEqual(verdict.returncode, 1)
-                    self.assertRegex(verdict.stdout, r"Unrecognized key name.*: former_ids\.")
-                    with self.assertRaisesRegex(
-                        support.SupportError, r"validate change-b --strict failed through the pinned CLI"
-                    ):
-                        support.archive_change(root, change.name, archive_date, False, True)
-                    self.assertEqual(before, {f: f.read_bytes() for f in change.rglob("*") if f.is_file()})
-                    self.assertFalse(list((root / "openspec/changes/archive").glob("*-change-b")))
+                if history_key == "former_ids" and self._legacy_archive_refused(
+                    root, change, archive_date, history_key
+                ):
                     return
+            if issuance == "legacy" and self._legacy_archive_refused(root, change, archive_date, "origin"):
+                return
             support.archive_change(
                 root, change.name, archive_date, False, True
             )
@@ -1214,13 +1225,17 @@ class ProposalSupportTests(unittest.TestCase):
 
     @unittest.skipUnless(shutil.which("openspec"), "openspec CLI required")
     def test_archive_wrapper_archives_a_change_that_has_no_supporting_docs(self):
-        self._archive_wrapper_archives_a_change_that_has_no_supporting_docs(convert_draft=False)
+        self._archive_wrapper_archives_a_change_that_has_no_supporting_docs(issuance="legacy")
+
+    @unittest.skipUnless(shutil.which("openspec"), "openspec CLI required")
+    def test_direct_archive_wrapper_archives_a_change_that_has_no_supporting_docs(self):
+        self._archive_wrapper_archives_a_change_that_has_no_supporting_docs(issuance="direct")
 
     @unittest.skipUnless(shutil.which("openspec"), "openspec CLI required")
     def test_extension_archive_wrapper_archives_a_change_that_has_no_supporting_docs(self):
-        self._archive_wrapper_archives_a_change_that_has_no_supporting_docs(convert_draft=True)
+        self._archive_wrapper_archives_a_change_that_has_no_supporting_docs(issuance="convert")
 
-    def _archive_wrapper_archives_a_change_that_has_no_supporting_docs(self, *, convert_draft):
+    def _archive_wrapper_archives_a_change_that_has_no_supporting_docs(self, *, issuance):
         """A staged-origin change that legitimately never took its topic with it
         MUST still archive through the sanctioned wrapper.
 
@@ -1270,7 +1285,7 @@ class ProposalSupportTests(unittest.TestCase):
             (change / ".openspec.yaml").write_text(
                 "schema: spec-driven\n"
                 "created: 2026-07-09\n"
-                f"{'origin' if convert_draft else 'x-origin'}:\n"
+                f"{'origin' if issuance != 'direct' else 'x-origin'}:\n"
                 "  kind: staged\n"
                 "  id: fixture:staging:topic-b\n"
                 "  path: ideation/staging/topic-b\n"
@@ -1284,13 +1299,15 @@ class ProposalSupportTests(unittest.TestCase):
             # gate reads as the baseline for the declaration above.
             git(root, "init", "-q")
             commit_all(root, "create the packet")
-            issued = self._archive_metadata(root, change, convert_draft)
+            issued = self._archive_metadata(root, change, issuance)
             ratify(change / "proposal.md")
             commit_all(root, "record the ratification")
 
             # Today in UTC, read once, for the reason the sibling archive
             # test states.
             archive_date = support.utc_today()
+            if issuance == "legacy" and self._legacy_archive_refused(root, change, archive_date, "origin"):
+                return
             support.archive_change(root, "change-b", archive_date, False, True)
 
             archived = list((root / "openspec/changes/archive").glob(
@@ -1307,13 +1324,17 @@ class ProposalSupportTests(unittest.TestCase):
 
     @unittest.skipUnless(shutil.which("openspec"), "openspec CLI required")
     def test_final_import_complete_without_a_bundle_is_refused(self):
-        self._final_import_complete_without_a_bundle_is_refused(convert_draft=False)
+        self._final_import_complete_without_a_bundle_is_refused(issuance="legacy")
+
+    @unittest.skipUnless(shutil.which("openspec"), "openspec CLI required")
+    def test_direct_final_import_complete_without_a_bundle_is_refused(self):
+        self._final_import_complete_without_a_bundle_is_refused(issuance="direct")
 
     @unittest.skipUnless(shutil.which("openspec"), "openspec CLI required")
     def test_extension_final_import_complete_without_a_bundle_is_refused(self):
-        self._final_import_complete_without_a_bundle_is_refused(convert_draft=True)
+        self._final_import_complete_without_a_bundle_is_refused(issuance="convert")
 
-    def _final_import_complete_without_a_bundle_is_refused(self, *, convert_draft):
+    def _final_import_complete_without_a_bundle_is_refused(self, *, issuance):
         """`--final-import-complete` records a NotebookLM import for a support
         bundle. With no bundle it records nothing, so it is refused rather than
         silently ignored."""
@@ -1353,7 +1374,7 @@ class ProposalSupportTests(unittest.TestCase):
             (change / ".openspec.yaml").write_text(
                 "schema: spec-driven\n"
                 "created: 2026-07-09\n"
-                f"{'origin' if convert_draft else 'x-origin'}:\n"
+                f"{'origin' if issuance != 'direct' else 'x-origin'}:\n"
                 "  kind: ad_hoc\n"
                 "  id: fixture:adhoc:2026-07-09-change-c\n"
                 "  reason: fixture\n"
@@ -1363,9 +1384,13 @@ class ProposalSupportTests(unittest.TestCase):
             )
             git(root, "init", "-q")
             commit_all(root, "create the packet")
-            issued = self._archive_metadata(root, change, convert_draft)
+            self._archive_metadata(root, change, issuance)
             ratify(change / "proposal.md")
             commit_all(root, "record the ratification")
+            if issuance == "legacy" and self._legacy_archive_refused(
+                root, change, "2026-07-09", "origin", final_import=True
+            ):
+                return
             # assertRaisesRegex, NOT a bare assertRaises (F4): the PRE-fix
             # path also raised SupportError here — "supporting-docs folder not
             # found" — so a bare assertion passed against the very code this
