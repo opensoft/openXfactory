@@ -13,6 +13,8 @@ checker with only its own family's files:
 - **`scripts/hermes_runtime_validation/` is shared.** It also holds the file reader and the release
   tool for every contract. The council code, the intent checks and
   `scripts/validate-contract-release.py` import from it.
+- **The checkers expect one folder.** Each looks for contracts beside its own folder. In a component,
+  contracts are in one repository and checkers in another.
 - **The component repositories are not ready.** They ask for a code owner's review but name no code
   owner, need no approvals and have no required checks.
 
@@ -76,14 +78,15 @@ until the breaking release, and openXfactory's CI compares its results with the 
 | 1 | Separate the file reader, the release tool and the list of supported factories from the Hermes package. Register the shared code that checkers need. | Nothing |
 | 2 | Update the release rules. Protect the component repositories. Build the checks. | Step 1 |
 | 3 | Memory gateway, as the trial | Copies of the ontology contracts and their checker |
-| 4 | Learning records | Nothing more. Their checkers already run alone. |
+| 4 | Learning records | No copies. Their checkers already run alone. |
 | 5 | Omnigent contracts | Copies of the ontology package, the standards list and its reader |
 | 6 | Avatar | `qualify-avatar-live-voice` is still open and edits these specs. The checker also reads change history that stays here, and without it one check goes quiet. |
 | 7 | Intent checks | A copy of the file reader. Its spec is still in the open change `add-standing-policy-compliance-contract`. |
 | 8 | Review councils | Copies of the file reader and the signing code. The family is not in the manifest yet, and `renew-resolved-council-protocol` still holds its requirements inside the role rules. Requirements about record formats move, and requirements about who may decide stay. |
 | 9 | Hermes contracts | The most ties: 35 other files here name it |
 
-Review the result of the trial before step 4.
+Every move from step 3 on also changes how its checkers find contracts. The proposal lists that
+change, and the output must stay the same. Review the result of the trial before step 4.
 
 When a spec leaves, the list of files that no automated approval can clear still names it. That list
 is generated in another repository, so regenerate it as part of each move. Otherwise an advisory
@@ -95,6 +98,10 @@ check here turns red.
 | --- | --- | --- |
 | A normal release for each move | The component becomes the place to edit. Working copies stay at the old paths, marked as relocating. | Nothing |
 | A breaking release that the owner chooses | The old copies go, for every family that has had a full normal release at both places | Updates its paths and includes the components in its checkout |
+
+Each release that marks a family states a removal target, as the versioning policy requires. If that
+release comes and the owner is not ready, the changelog restates the target, as it already does for
+other old shapes.
 
 If openXfactory also becomes a Triad, its own contract paths change too. Landing both in the same
 breaking release means a consumer changes its paths once. This change names no version number,
@@ -111,8 +118,10 @@ Schema IDs do not change when a file moves. Anything that finds a schema by ID k
   may be edited.
 - **A long middle period.** Others are editing the same repository. Each step must leave everything
   working, so the work can stop after any of them.
-- **More for the owner to approve.** Every weaker rule needs a recorded decision. The list in each
-  selecting pull request is meant to keep that short.
+- **More for the owner to approve.** Every weaker rule needs a recorded decision. Most schemas here
+  refuse unknown fields, so even a new optional field counts, because its input was refused before.
+  Exempting such additions would mean fewer approvals, but a new field could then loosen a rule
+  without the owner seeing it.
 
 ## Alternatives
 

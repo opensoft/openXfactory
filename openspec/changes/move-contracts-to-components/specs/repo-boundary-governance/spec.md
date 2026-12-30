@@ -102,8 +102,8 @@ treated as aggregation admission.
 **Modified by `move-contracts-to-components`:** the text above is unchanged, and this
 paragraph is added. Moving the `contracts/omnigent/` family under
 `factory-component-assembly` is not one of the renames that this requirement refuses. The family,
-its two specifications and its schemas SHALL keep their names, identifiers and digests when they
-move. Every limit here on `Omnigent-Install` and `OmniWorker-Install` SHALL apply unchanged.
+its two specifications and its schemas SHALL keep their names and identifiers when they move, and
+every contract and example SHALL keep its digest. Every limit here on `Omnigent-Install` and `OmniWorker-Install` SHALL apply unchanged.
 
 #### Scenario: Worker-host install repository is created
 
@@ -140,6 +140,6 @@ move. Every limit here on `Omnigent-Install` and `OmniWorker-Install` SHALL appl
 - **THEN** repository-boundary validation MUST reject it and route the material to a `credential-contracts` record with declared custody
 
 #### Scenario: The Omnigent contracts move to their component
-- **WHEN** an approved move takes the `contracts/omnigent/` family to its owning component without renaming or changing a file
+- **WHEN** an approved move takes the `contracts/omnigent/` family to its owning component without renaming a file or changing a contract
 - **THEN** the proposal is not refused under this requirement
 - **AND** `Omnigent-Install` keeps its name, its scope and its services

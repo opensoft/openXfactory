@@ -74,6 +74,7 @@ None.
   include the components.
 - **Component repositories** need code owners and required checks. None of them has either today.
 - **Each contract change** takes one more step: release it in the component, then select it here.
+- **The owner** approves every weaker rule, and most new optional fields.
 
 This change does not turn openXfactory into a Triad. That needs its own proposal, and the
 [design](design.md#release-breaking-changes-together) explains why both should land in the same

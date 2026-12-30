@@ -14,6 +14,8 @@ paragraph is added. A shared contract family that has moved under
 `openxFactory` SHALL reference it through the component version it selects. A new shared contract
 SHALL start in `openxFactory` unless its family has already moved. A new contract in a moved family
 is part of that family, and every rule for the family SHALL apply to it before it is selected.
+Wherever a canonical requirement names openxFactory as the owner or home of the contracts of a family
+that has moved, it SHALL mean the owning component.
 
 #### Scenario: Shared schema is introduced
 - **WHEN** a schema or contract governs behavior between two or more factory subsystems or DomainxFactories
