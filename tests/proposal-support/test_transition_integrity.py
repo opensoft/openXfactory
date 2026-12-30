@@ -172,13 +172,19 @@ class TransitionIntegrityTests(unittest.TestCase):
             self.assertFalse((self.support / "manifest.yaml").exists())
 
     def test_writer_rechecks_the_original_before_appending(self):
+        for options, expected in (({}, b"origin:"), ({"extension_origin": True}, b"x-origin:")):
+            with self.subTest(key=expected):
+                self._check_concurrent_packet_edit(options, expected)
+
+    def _check_concurrent_packet_edit(self, options, expected):
         with TemporaryDirectory() as td:
             self.fixture(Path(td))
             self.packet.write_bytes(SCHEMA)
             render = support._render_origin_packet
 
-            def edit(*args):
-                result = render(*args)
+            def edit(*args, **kwargs):
+                result = render(*args, **kwargs)
+                self.assertTrue(result.startswith(SCHEMA + expected))
                 self.packet.write_bytes(SCHEMA + RELATED)
                 return result
 
@@ -186,8 +192,9 @@ class TransitionIntegrityTests(unittest.TestCase):
                 with self.assertRaisesRegex(support.SupportError, "metadata changed"):
                     support.write_origin_block(
                         self.change, support.read_packet(STAGED.decode())["origin"],
-                        "2026-07-09")
+                        "2026-07-09", **options)
             self.assertEqual(self.packet.read_bytes(), SCHEMA + RELATED)
+            self.assertFalse((self.change / ".openspec.yaml.lock").exists())
 
     def test_another_writer_lock_is_preserved(self):
         with TemporaryDirectory() as td:
