@@ -3874,10 +3874,14 @@ contracts:
   # ---- shared files that contract families need — separate-shared-contract-tools ----
   # A component that takes over a contract family may copy these files from
   # openxFactory, at the digest recorded here. `needed_by_families` names the
-  # families whose checkers need a file, with the names used in
-  # tests/shared_contract_tools/families.yaml. That test runs each family's
-  # checkers with only its own files and the registered shared files, and fails
-  # when a family that needs a file is not named. The row for
+  # families that take a copy of a file, because their checkers or their tests
+  # need it. scripts/contract_files/ and scripts/signed_execution_chain/ are
+  # copied whole, so their rows name every family that needs any file in the
+  # folder. The names are the ones in tests/shared_contract_tools/families.yaml.
+  # The test beside that list runs each family's checkers with only its own
+  # files and the registered shared files, and fails when a checker needs a
+  # file whose row does not name its family. It does not run the families' own
+  # tests; the proposal that moves a family does that. The row for
   # scripts/validate-domain-factory.py near the top has the same field.
   # These rows add no file to the release list. Some comments above say that
   # the ontology validator, its examples or the signed chain code have no

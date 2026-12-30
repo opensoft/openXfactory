@@ -869,9 +869,10 @@ retroactively invalidate an old pin.
   | `scripts.hermes_runtime_validation.release` | `scripts.contract_release.release` |
   | `scripts.hermes_runtime_validation.domain_regression` | `scripts.contract_release.domain_regression` |
 
-  An old name returns the same module and gives a `FutureWarning` with the new name. Loading an old
-  file by its path no longer gives its functions. Migration: change the import. Nothing else
-  changes.
+  An old name returns the same module and gives a `FutureWarning` with the new name. Two uses no
+  longer work: loading an old file by its path, and importing `hermes_runtime_validation` without
+  `scripts.` in front when only `scripts/` is on the import path. Migration: change the import, and
+  put the repository root on the import path. Nothing else changes.
 
   The release that first publishes the new names fills in "Warned since" here and in the changelog.
   The owner chooses the removal release, which must be a breaking one, when approving that release.
