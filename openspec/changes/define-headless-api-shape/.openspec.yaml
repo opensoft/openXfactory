@@ -1,0 +1,11 @@
+schema: spec-driven
+created: 2026-12-30
+origin:
+  kind: ad_hoc
+  id: openXfactory:adhoc:2026-12-30-define-headless-api-shape
+  reason: >-
+    Brett Heap asked to bring the lessons of the codeXfactory headless API back to openXfactory, so that every domain gets the same headless shape. Brett chose one fixed shape over a guide, with base error codes that each domain can extend.
+  approved_by: Brett Heap in session, recorded in review/ratification.md
+  approved_on: '2026-12-30'
+  proposed_by: Claude at Brett Heap's request
+  proposed_on: 2026-12-30
