@@ -631,6 +631,9 @@ Every DomainxFactory must validate against the canonical contract:
   · [Foundry mount merged](https://github.com/opensoft/openXmuscle/pull/1)
   · Reference stack adoption pending
 
+- [give-openxteams-its-own-triad](openspec/changes/give-openxteams-its-own-triad/proposal.md)
+  — draft [PR #1422](https://github.com/opensoft/openXfactory/pull/1422) that gives openXteams its own public repositories, selected by openXmind. Not ratified.
+
 - [give-omnigate-its-own-triad](openspec/changes/give-omnigate-its-own-triad/proposal.md)
   — [ratified 2026-12-29](openspec/changes/give-omnigate-its-own-triad/review/ratification.md). Gives omniGate its own public repositories, selected by openXfoundry ([PR #1414](https://github.com/opensoft/openXfactory/pull/1414)). The [three repositories](https://github.com/opensoft/omniGate) exist. No code has moved yet.
 
