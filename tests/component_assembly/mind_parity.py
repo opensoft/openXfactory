@@ -2,12 +2,15 @@
 
 from hashlib import sha256
 import json
+import operator
 from pathlib import Path
 import subprocess
 import sys
 
 import pytest
 
+from scripts.council_convening import predicates, resolution
+from scripts.factory_components import load
 from scripts.headless_profile import evaluate
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -22,9 +25,11 @@ SUITE = json.loads((DATA / "tracking-vectors.json").read_bytes())
 
 
 @pytest.fixture
-def mind(monkeypatch):
-    monkeypatch.syspath_prepend(str(MIND.parent))
-    import openxmind
+def mind():
+    openxmind = load("openxmind")
+    assert evaluate.engine("tracking") is openxmind.tracking
+    assert predicates.council is openxmind.council
+    assert resolution.expected_roster is openxmind.council.expected_roster
 
     assert Path(openxmind.__file__).resolve() == MIND / "__init__.py"
     return openxmind
@@ -55,7 +60,15 @@ def trace_for(fields):
     trace = []
     while node in TRACKING["nodes"]:
         row = TRACKING["nodes"][node]
-        held = evaluate.matches(row, fields)
+        # Reconstruct the trace independently. Different paths can yield
+        # exactly the same action and reason (lost key vs lost handle).
+        field, op, operand = row[:3]
+        if op == "fits":
+            elapsed, limit = operand
+            held = fields[field] + fields[elapsed] <= fields[limit]
+        else:
+            right = fields[operand[1:]] if str(operand).startswith("$") else operand
+            held = {"eq": operator.eq, "lt": operator.lt, "le": operator.le}[op](fields[field], right)
         trace.append(dict(node=node, field=row[0], held=held))
         node = row[3 if held else 4]
     return trace
@@ -106,9 +119,8 @@ def test_council_projections(mind):
         assert same_json(plan, expected), vector["case_id"]
 
 
-def test_evidence_is_not_verification(mind, monkeypatch):
-    monkeypatch.syspath_prepend(str(MESH.parent))
-    import openxmesh
+def test_evidence_is_not_verification(mind):
+    openxmesh = load("openxmesh")
 
     assert Path(openxmesh.__file__).resolve() == MESH / "__init__.py"
     # The host initiates a fixed offline simulation before routing its evidence.
@@ -150,3 +162,19 @@ def test_evidence_is_not_verification(mind, monkeypatch):
     assert (finishing["decision"], finishing["reason"]) == ("reconcile", "cleanup")
     done = mind.decide(request(dict(status=status, verified=True, cleanup=True)))
     assert (done["decision"], done["reason"], done["effects"]) == ("stop", "verified", 0)
+
+
+def test_tracking_requires_only_the_mind_selection(monkeypatch):
+    selected = []
+
+    def mind_only(name):
+        selected.append(name)
+        assert name == "openxmind"
+        return load(name)
+
+    monkeypatch.setattr(evaluate, "load", mind_only)
+    raw = json.dumps(request({})).encode()
+    assert evaluate.decide(evaluate.decode(raw))["decision"] == "poll"
+    assert selected
+    with pytest.raises(ValueError):
+        evaluate.decode(b'{"table":"tracking",' + raw[1:])

@@ -90,6 +90,25 @@ on:
           the sweep queue drains. Empty means incremental as usual.
         type: string
         default: ""
+      runner:
+        description: >-
+          Runner label both jobs ask for. Anyone who sets this chooses the
+          machine that receives the secrets the caller passes.
+        type: string
+        default: "ubuntu-latest"
+      workers:
+        description: >-
+          Set false to dispatch no worker run, even when the caller's
+          OMNIGENT_WORKER variable is true.
+        type: boolean
+        default: true
+      read-only-app:
+        description: >-
+          Set true when the App may only read. The job's own token then pushes
+          the report to doc-health/nightly and stops there: no pull request is
+          opened, and nothing is delivered to another repository.
+        type: boolean
+        default: false
     secrets:
       XFACTORY_APP_ID:
         description: App ID of the openxFactory GitHub App (factory identity).
@@ -117,7 +136,7 @@ on:
 
 jobs:
   prepare:
-    runs-on: ubuntu-latest
+    runs-on: ${{ inputs.runner }}
     permissions:
       actions: write
       contents: read
@@ -126,7 +145,7 @@ jobs:
     outputs:
       # vars resolves against the caller repo: set OMNIGENT_WORKER=true on
       # opensoft/xFactory only after readiness publication is operational.
-      omnigent: ${{ vars.OMNIGENT_WORKER == 'true' }}
+      omnigent: ${{ vars.OMNIGENT_WORKER == 'true' && inputs.workers }}
       dispatched: ${{ steps.dispatch.outputs.dispatched || 'false' }}
       worker_reason: ${{ steps.dispatch.outputs.reason || steps.readiness.outputs.reason }}
       correlation_id: ${{ steps.readiness.outputs.correlation_id }}
@@ -675,7 +694,7 @@ jobs:
       - name: Evaluate hosted worker readiness
         id: readiness
         env:
-          WORKER_ENABLED: ${{ vars.OMNIGENT_WORKER == 'true' }}
+          WORKER_ENABLED: ${{ vars.OMNIGENT_WORKER == 'true' && inputs.workers }}
           READINESS_ONLY: ${{ inputs.readiness-only == true }}
           HERMES_READINESS_URL: ${{ vars.HERMES_READINESS_URL }}
           HERMES_WORKER_ID: ${{ vars.OMNIGENT_WORKER_ID }}
@@ -882,7 +901,7 @@ jobs:
         # with the sweep readiness step's.
         id: catalog-readiness
         env:
-          WORKER_ENABLED: ${{ vars.OMNIGENT_WORKER == 'true' }}
+          WORKER_ENABLED: ${{ vars.OMNIGENT_WORKER == 'true' && inputs.workers }}
           READINESS_ONLY: ${{ inputs.readiness-only == true }}
           HERMES_READINESS_URL: ${{ vars.HERMES_READINESS_URL }}
           HERMES_WORKER_ID: ${{ vars.OMNIGENT_WORKER_ID }}
@@ -1119,7 +1138,7 @@ jobs:
         # with the sweep readiness step's.
         id: organizer-readiness
         env:
-          WORKER_ENABLED: ${{ vars.OMNIGENT_WORKER == 'true' }}
+          WORKER_ENABLED: ${{ vars.OMNIGENT_WORKER == 'true' && inputs.workers }}
           READINESS_ONLY: ${{ inputs.readiness-only == true }}
           HERMES_READINESS_URL: ${{ vars.HERMES_READINESS_URL }}
           HERMES_WORKER_ID: ${{ vars.OMNIGENT_WORKER_ID }}
@@ -1307,7 +1326,7 @@ jobs:
     # readiness-only produces no reports, no inline sweep, no side
     # effects — the readiness evaluation output is the whole result.
     if: always() && inputs.readiness-only != true
-    runs-on: ubuntu-latest
+    runs-on: ${{ inputs.runner }}
     permissions:
       actions: write
       contents: write
@@ -1340,7 +1359,9 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-          token: ${{ steps.app-token.outputs.token || github.token }}
+          # The report is pushed with this token, so a read-only App cannot
+          # supply it.
+          token: ${{ !inputs.read-only-app && steps.app-token.outputs.token || github.token }}
       # WHY A SECOND TOKEN, AND WHY IT IS DERIVED. An App INSTALLATION token is
       # scoped to exactly ONE installation, and the mint above asks for
       # `owner: ${{ github.repository_owner }}` — the caller's organization.
@@ -2545,7 +2566,7 @@ jobs:
         # or any contract (design D4). Dormant while no worker host
         # advertises the neutrality-scout profile (the merge records a
         # worker_unavailable skip and writes nothing).
-        if: always()
+        if: always() && !inputs.read-only-app
         continue-on-error: true
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token || github.token }}
@@ -3364,7 +3385,7 @@ jobs:
         # while its evidence record is silently orphaned on the runner disk
         # (the archived add-ideation-cross-reference-readiness design intent
         # was one shared commit-back covering both lanes, not a second one).
-        if: always()
+        if: always() && !inputs.read-only-app
         continue-on-error: true
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token || github.token }}
@@ -3509,7 +3530,8 @@ jobs:
       # byte-identical to main's health/, there is nothing to deliver.
       - name: Commit report (deliver via rolling PR — ruleset 18962101)
         env:
-          GH_TOKEN: ${{ steps.app-token.outputs.token || github.token }}
+          GH_TOKEN: ${{ !inputs.read-only-app && steps.app-token.outputs.token || github.token }}
+          BRANCH_ONLY: ${{ inputs.read-only-app }}
           # The content-App token above satisfies the branch-confinement
           # ruleset for the push, but its installation carries no `actions`
           # permission, so the approval-workflow dispatch at the end of this
@@ -3578,6 +3600,12 @@ jobs:
             NEW_TIP="$(git commit-tree "$DELIVERY_TREE" -p "$MAIN_TIP" -m "Doc-health report ${RUN_DATE}")"
             git update-ref refs/heads/doc-health/nightly "$NEW_TIP"
             git push origin doc-health/nightly            # branch creation, no --force
+          fi
+          if [ "$BRANCH_ONLY" = "true" ]; then
+            echo "::notice::Report ${RUN_DATE} is on branch doc-health/nightly. A person opens its pull request."
+            exit 0
+          fi
+          if [ -z "$OPEN_PR" ]; then
             printf '%s\n' \
               "Nightly doc-health report for ${RUN_DATE}." \
               "" \

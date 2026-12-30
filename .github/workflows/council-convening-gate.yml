@@ -25,8 +25,8 @@
 # same bytes. It carries `rfc3339-validator`, without which jsonschema skips the
 # date-time checker and the validator refuses to run rather than fail open.
 #
-# NO SUBMODULE, NO SECRET, NO TOKEN. The validator reads only this repository's
-# own tree, so nothing is initialized and nothing is minted.
+# Read the public xMind assembly and code leg anonymously. The factory still
+# owns the protocol, refusal vocabulary and all conformance expectations.
 #
 # THE ASSERTION STEP IS POSITIVE. On the happy path the validator emits no
 # finding, so "0 errors" is also what a run that opened nothing would print. The
@@ -56,6 +56,15 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Initialize the selected public xMind reader
+        env:
+          GIT_ALLOW_PROTOCOL: https
+          GIT_TERMINAL_PROMPT: "0"
+        run: |
+          git submodule update --init -- components/openXmind
+          git -C components/openXmind submodule update --init -- code
 
       - uses: actions/setup-python@v5
         with:

@@ -388,6 +388,9 @@ class PinMember:
     requires_value: str = ""
     # Bind a measured site to the exact committed bytes of a frozen record.
     record_sha256: str = ""
+    # Exact `(path, commit, repository)` rows for a pin whose own block names no
+    # repository. Consulted only then; every other pin keeps this member's locality.
+    foreign_pins: tuple[tuple[str, str, str], ...] = ()
 
     def line_re(self) -> re.Pattern:
         if self.pattern:
@@ -562,6 +565,14 @@ PIN_CLASS: tuple[PinMember, ...] = (
         note="Original immutable 043 source/output/control references. Local "
              "pins owe resolution; explicit foreign proof remains separately "
              "verified against its actual owner by the feature inventory.",
+        # T023's authenticated case records the package revision it expects as a
+        # bare value. The approved content digest covers it, so the owner is
+        # declared here instead of in the record.
+        foreign_pins=((
+            "specs/043-private-connectivity-production/evidence/commissioning.json",
+            "b2fe1eaf990238a76a029ca212dd5c43d582a2a8",
+            "opensoft/headscale-install",
+        ),) if key == "revision" else (),
     ) for key in ("commit", "revision", "source_revision")),
     # Feature 043's closed coordinator receipt set. Component-owned tasks keep
     # their receipts in the owner's tree. No bootstrap receipts or directory
@@ -1921,8 +1932,8 @@ def _block_range(lines: list[str], idx: int) -> range:
     return range(lo, hi + 1)
 
 
-def site_locality(member: PinMember, lines: list[str], idx: int
-                  ) -> tuple[str, str]:
+def site_locality(member: PinMember, lines: list[str], idx: int,
+                  path: str = "", pin: str = "") -> tuple[str, str]:
     """`(locality, why)` for one pin site.
 
     Most members are wholly repo-local or wholly cross-repository and say so.
@@ -1946,6 +1957,9 @@ def site_locality(member: PinMember, lines: list[str], idx: int
         own = value.lower() in OWN_REPOSITORY_SPELLINGS
         return ((REPO_LOCAL if own else CROSS_REPOSITORY),
                 f"the artifact declares {found.group('key')}: {value}")
+    for known_path, known_pin, owner in member.foreign_pins:
+        if (path, pin) == (known_path, known_pin):
+            return CROSS_REPOSITORY, f"the class member declares its owner: {owner}"
     return member.locality, (
         f"no {'/'.join(member.locality_from)} declared in this block; fell "
         f"back to the class member's own locality")
@@ -2291,7 +2305,7 @@ def _sites_in(text: str, member: PinMember, path: str) -> list[PinSite]:
     lines = text.splitlines()
     for n, line in enumerate(lines, start=1):
         for m in pat.finditer(line):
-            locality, why = site_locality(member, lines, n - 1)
+            locality, why = site_locality(member, lines, n - 1, path, m.group(1))
             found.append(PinSite(path, member.key, m.group(1), n, member.id,
                                  locality, why))
     return found

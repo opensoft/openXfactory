@@ -2802,6 +2802,30 @@ def test_private_connectivity_mixed_inventory_preserves_local_orphan_detection(t
     assert not pc.non_member_reason(path)
 
 
+def test_t023_bare_package_revision_is_foreign_at_one_exact_path(tmp_path):
+    import json
+    repo, _base, orphan = orphaned_pin_repo(tmp_path)
+    evidence = "specs/043-private-connectivity-production/evidence/"
+    package = "b2fe1eaf990238a76a029ca212dd5c43d582a2a8"
+    _write(repo, evidence + "commissioning.json", json.dumps({"cases": [
+        {"expected": {"revision": package}},
+        {"expected": {"revision": orphan}},
+        {"repository": "opensoft/openxfactory", "revision": package},
+    ]}, indent=2))
+    _write(repo, evidence + "T018.json", json.dumps({"revision": package}, indent=2))
+    _commit(repo, "one declared package revision and its neighbors")
+
+    rows = sorted((site.path.rsplit("/", 1)[1], site.pin, site.locality)
+                  for site in pc.member_sites(repo) if site.path.startswith(evidence))
+    assert rows == sorted([
+        ("commissioning.json", package, pc.CROSS_REPOSITORY),
+        ("commissioning.json", orphan, pc.REPO_LOCAL),
+        ("commissioning.json", package, pc.REPO_LOCAL),
+        ("T018.json", package, pc.REPO_LOCAL),
+    ])
+    assert any(result.site.pin == orphan for result in _verify(repo).orphans)
+
+
 def test_private_connectivity_inventory_does_not_cover_another_feature(tmp_path):
     repo, old = reachable_pin_repo(tmp_path)
     import json

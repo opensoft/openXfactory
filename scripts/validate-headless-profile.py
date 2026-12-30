@@ -4,8 +4,6 @@ import argparse
 import json
 from pathlib import Path
 
-from headless_profile.document import Finding, load_pair
-
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
@@ -14,6 +12,8 @@ def main():
     parser.add_argument("--json", action="store_true", required=True)
     args = parser.parse_args()
     try:
+        from headless_profile.document import Finding, load_pair
+
         from headless_profile.validation import validate
 
         declaration, inventory = load_pair(args.declaration, args.inventory)

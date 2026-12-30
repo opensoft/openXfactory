@@ -1,0 +1,8 @@
+5f741284644f423160e76e9c43a61d3cbd32c8689eb3df8b315c0164a43aa35d  openspec/changes/move-contracts-to-components/.openspec.yaml
+ede42f0528f6c4795a1d46ab3f756a34a7d106d864e4960f72216ef71fe79498  openspec/changes/move-contracts-to-components/design.md
+c4076d52001ff940bacf3b63a0c25a1fb5a0dacff822d1509f45bb404885b33e  openspec/changes/move-contracts-to-components/proposal.md
+6189210adf8837e00300d3e5fdb46be4e086c33dec1c2c616b8704d0d4ba9629  openspec/changes/move-contracts-to-components/specs/factory-component-assembly/spec.md
+e8bfda2ab83c80c01875a5e09345f97986311058301e80a6ec78f667a170fb64  openspec/changes/move-contracts-to-components/specs/neutral-product-pin/spec.md
+9412fbfa2be75b2dc2b52c6978f7436904a00492bb90a27a063046a14adcfae0  openspec/changes/move-contracts-to-components/specs/repo-boundary-governance/spec.md
+8da362ef0d4c40b251e85d5d92959954ed0dfdc80acbf185146f3b2a0fd59bf7  openspec/changes/move-contracts-to-components/specs/shared-contract-ownership/spec.md
+af8df52dc3c37ffd500e310c864fa1c8cd6ebdd596a0dd9adfb3f4c7115df549  openspec/changes/move-contracts-to-components/tasks.md

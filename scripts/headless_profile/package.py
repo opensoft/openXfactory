@@ -6,6 +6,36 @@ from pathlib import Path
 
 from .document import Finding, check, require
 
+if __package__ == "headless_profile":
+    from factory_components import MOUNTS
+else:
+    from ..factory_components import MOUNTS
+
+# Closed inventory of the imported packages, including eager __init__ dependencies.
+# Selection stays in the gitlinks. The job can withdraw an individual source digest.
+RUNTIME = {
+    "openxmuscle": (
+        "execution.py", "managed.py", "independent.py", "worker.py",
+        "provider_double.py", "evaluate.py", "data/worker.json",
+    ),
+    "openxmesh": (
+        "bindings.py", "catalog.py", "disclosure.py", "document.py",
+        "messages.py", "router.py", "data/inventory.schema.json", "data/declaration.schema.json",
+    ),
+    "openxmind": (
+        "planner.py", "council.py", "tracking.py", "data/tracking.json",
+    ),
+}
+LOADER = "scripts/factory_components.py"
+
+
+def runtime_files():
+    return {
+        f"{MOUNTS[name][0]}/code/src/{name}/{path}": name
+        for name, paths in RUNTIME.items() for path in ("__init__.py", *paths)
+    }
+
+
 BASE = "scripts/headless_profile/"
 CLI = "scripts/validate-headless-profile.py"
 EXAMPLES = (
@@ -73,8 +103,7 @@ def digest(raw):
     return hashlib.sha256(raw).hexdigest()
 
 
-def build(root):
-    root = Path(root).resolve()
+def check_membership(root):
     directory = root / BASE
     require(not (root / "scripts").is_symlink() and not directory.is_symlink(), "unsafe-root")
     found = set()
@@ -86,11 +115,22 @@ def build(root):
             continue
         found.add(p.relative_to(directory).as_posix())
     require(found == MEMBERS.keys(), "membership")
+
+
+def build(root):
+    root = Path(root).resolve()
+    check_membership(root)
     artifacts = {BASE + k: v for k, v in MEMBERS.items()} | {CLI: "validator"}
+    artifacts[LOADER] = "validator"
+    for name in runtime_files():
+        if name.endswith(".schema.json"):
+            artifacts[name] = "schema"
+        else:
+            artifacts[name] = "table" if name.endswith(".json") else "validator"
     files = []
     for path, kind in sorted(artifacts.items()):
         member = root / path
-        require(not member.is_symlink() and member.is_file(), "unsafe-member")
+        require(member.resolve() == member and member.is_file(), "unsafe-member")
         files.append(dict(path=path, artifact=kind, sha256=digest(member.read_bytes())))
     interfaces = [
         dict(

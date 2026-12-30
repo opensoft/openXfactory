@@ -81,6 +81,7 @@ from pathlib import Path
 
 from . import AUTO_FIXABLE, CONTESTED, ERROR, INFO, WARNING, Finding, Skip
 from . import catalog, catalog_baseline, inventory
+from .repo_renames import rename_entries, renames_for
 from .semantic import NEUTRAL_DISPOSER, NEUTRAL_REPO
 
 FAMILY = "document-catalog"
@@ -196,13 +197,21 @@ def _entries_of(doc) -> list:
 
 def _baseline_entries(ctx) -> list[dict]:
     baseline = catalog_baseline.load_baseline(ctx.catalog_root)
-    return _entries_of(baseline) if baseline else []
+    return rename_entries(_entries_of(baseline), ctx.repo_paths) \
+        if baseline else []
 
 
 def _persisted_snapshot_repos(ctx) -> dict:
     """{repo: snapshot_document} for the latest recorded run, or {}."""
     latest = catalog.load_snapshot(ctx.catalog_root)
-    return latest["repos"] if latest else {}
+    if not latest:
+        return {}
+    renames = renames_for(ctx.repo_paths, latest["repos"])
+    return {renames.get(repo, repo): (
+                {**doc, "entries": rename_entries(
+                    _entries_of(doc), ctx.repo_paths)}
+                if repo in renames else doc)
+            for repo, doc in latest["repos"].items()}
 
 
 def _all_raw_persisted_entries(ctx) -> list[dict]:

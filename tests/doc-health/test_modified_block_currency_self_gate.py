@@ -304,7 +304,7 @@ def _ctx(root: Path):
     `ctx.repo_paths` is the only `ctx.` access in
     `scripts/doc_health/modified_block_currency.py`, and the context is handed
     to exactly one collaborator, `promotion_fidelity.load_dispositions`, which
-    reads `agg_root` and nothing else. This is
+    reads those same two and nothing else. This is
     `test_family_enumeration.py::test_the_real_corpus_reads_zero_on_both_halves`'s
     pattern, and `test_the_family_reads_exactly_two_things_from_its_run_context`
     is what keeps it PROVABLY faithful rather than faithful-because-read-once.
@@ -3644,7 +3644,10 @@ def test_the_family_reads_exactly_two_things_from_its_run_context():
 
     reader = _code_only(
         inspect.getsource(promotion_fidelity.load_dispositions))
-    assert set(re.findall(r'getattr\(ctx,\s*"(\w+)"', reader)) == {"agg_root"}
+    # `repo_paths` tells the reader which renamed repositories this run covers.
+    # The stand-in already carries it, because the family itself reads it.
+    assert set(re.findall(r'getattr\(ctx,\s*"(\w+)"', reader)) == {
+        "agg_root", "repo_paths"}
     assert not re.search(r"\bctx\.\w+", reader), (
         "the disposition reader now reads a context attribute directly; "
         "`_ctx` must grow it")

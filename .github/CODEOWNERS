@@ -33,6 +33,11 @@
 # grant must be a reviewed human act rather than a one-line edit nobody is
 # obliged to see.
 /.github/merge-approval-envelope.yml @brettheap
+# This file. The branch rules ask for a code owner's review only on paths listed
+# here, so without this line a pull request could change who reviews every entry
+# without that review. `roles-authority-model` ("Structural parking in external
+# enforcement") requires that routine work cannot weaken its own gate.
+/.github/CODEOWNERS @brettheap
 
 # Apply the existing human pin review route to the component selections.
 /components/ @brettheap

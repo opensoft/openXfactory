@@ -84,6 +84,16 @@ OpsxFactory
 [Factory component assemblies](specs/054-factory-component-assembly/spec.md)
 and [checkout, verification and rollback](specs/054-factory-component-assembly/quickstart.md).
 Only assembly roots are direct dependencies. xMuscle selects the Foundry.
+Before running the headless profile, OmniGate Rings, council checks or the
+full test suite, initialize the selected public code from the repository root.
+
+```sh
+git submodule update --init --recursive -- components
+python3 -B scripts/verify-factory-components.py
+```
+
+The [runtime guide](specs/054-factory-component-assembly/quickstart.md)
+also covers exporting a single offline decision interpreter.
 
 Core domain-neutral docs:
 
@@ -119,6 +129,9 @@ Core domain-neutral docs:
   · [Offline profile verification](specs/050-headless-factory-profile/evidence/offline.md)
   · [Provisional review](specs/050-headless-factory-profile/evidence/provisional-review.md)
   · [Landed profile and rollback verification](specs/050-headless-factory-profile/evidence/provisional-release.md)
+
+- [One API shape for headless factories](openspec/changes/define-headless-api-shape/proposal.md)
+  — [ratified 2026-12-30](openspec/changes/define-headless-api-shape/review/ratification.md). Opt-in common routes, operation states and base error codes that each domain extends ([PR #1426](https://github.com/opensoft/openXfactory/pull/1426)). Not built yet.
 
 - [Remote lifecycle physical accounting proposal (draft)](openspec/changes/bound-remote-lifecycle-accounting/proposal.md): [design](openspec/changes/bound-remote-lifecycle-accounting/design.md), [requirements](openspec/changes/bound-remote-lifecycle-accounting/specs/remote-lifecycle-accounting/spec.md), [policy and call inventory](openspec/changes/bound-remote-lifecycle-accounting/supporting-docs/call-inventory.md), [source-only handoff](openspec/changes/bound-remote-lifecycle-accounting/tasks.md). Exact paired acceptance is pending.
 
@@ -628,6 +641,23 @@ Every DomainxFactory must validate against the canonical contract:
   · [Public assemblies and checks](openspec/changes/split-factory-components/review/qualification.md)
   · [Foundry mount merged](https://github.com/opensoft/openXmuscle/pull/1)
   · Reference stack adoption pending
+
+- [give-omnigate-its-own-triad](openspec/changes/give-omnigate-its-own-triad/proposal.md)
+  — [ratified 2026-12-29](openspec/changes/give-omnigate-its-own-triad/review/ratification.md). Gives omniGate its own public repositories, selected by openXfoundry ([PR #1414](https://github.com/opensoft/openXfactory/pull/1414)). The [three repositories](https://github.com/opensoft/omniGate) exist. No code has moved yet.
+
+- [move-contracts-to-components](openspec/changes/move-contracts-to-components/proposal.md)
+  — [ratified 2026-12-30](openspec/changes/move-contracts-to-components/review/ratification.md). Lets
+  contract families move to the components that own their subject, while
+  factories keep following one tested openXfactory release ([PR #1421](https://github.com/opensoft/openXfactory/pull/1421)).
+  No contract has moved yet. [Destination map](specs/055-shared-file-finder/destination-map.md)
+  and [Feature 055 plan](specs/055-shared-file-finder/plan.md).
+
+- [separate-shared-contract-tools](openspec/changes/separate-shared-contract-tools/proposal.md)
+  — [ratified 2026-12-30](openspec/changes/separate-shared-contract-tools/review/ratification.md).
+  First follow-up of the contract moves: gives the shared file reader and
+  the release tools their own folders, and registers the shared files that
+  components may copy ([PR #1424](https://github.com/opensoft/openXfactory/pull/1424)).
+  No code has changed yet.
 
 - [admit-read-only-station-preflight](openspec/changes/admit-read-only-station-preflight/proposal.md)
   — [ratified 2026-12-03](openspec/changes/admit-read-only-station-preflight/review/ratification-2026-12-03.md)
