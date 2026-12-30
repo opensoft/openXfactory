@@ -74,3 +74,34 @@ The script wrote both result files. Against the old files, three values changed 
 of the list, the digest of the files and their number, from 78 to 79. The new list names
 `scripts/contract_files/__init__.py` and `loader.py` in place of the old reader path.
 
+## Independent review (task T009)
+
+A reviewer who did not write the code checked it against the ratified change and found nothing that
+blocks it. The eight points and what happened to them:
+
+| Point | Result |
+| --- | --- |
+| The comparison of the published releases was not recorded yet | This file records it |
+| A manifest comment misstated what `needed_by_families` means | Corrected |
+| The boundary test missed family scripts reached by file path or started as a program | The test now reads the family list and also checks the files that are really loaded |
+| The search for old names skipped the workflows | The workflows are searched too |
+| A checker that failed the same way in both places passed the run-alone test | The run in the full repository must succeed |
+| The new subcommands gave no JSON for a folder that is not a Git repository | They report it as a finding, as the Hermes command does |
+| `hermes_runtime_validation` without `scripts.` in front can no longer be imported | The versioning policy says so |
+| SonarCloud may count the moved lines as new code | To watch on the pull request |
+
+Each test that was added or made stricter was shown to fail without its fix.
+
+## Full test suite (SC-003)
+
+Every test file except the PostgreSQL ones ran in its own process on the branch with `main` merged
+in: 11,833 tests passed, 43 failed and one file could not be loaded. The ten files concerned also ran
+on the old code on the same computer:
+
+- 42 of the failures and the file that could not be loaded are the same there. Several need a tool
+  that the computer does not have, such as `jq` or `openspec`.
+- One, `test_release_mode_field_is_preserved_on_the_real_repository` for a realization, has a limit
+  of 30 seconds. On both versions it takes about 26 seconds and passes when nothing else runs, and
+  it can run out of time when the computer is busy.
+
+The 15 skipped tests are the same on both versions, and this change adds none.
