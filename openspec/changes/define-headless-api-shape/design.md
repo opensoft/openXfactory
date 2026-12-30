@@ -1,6 +1,7 @@
 # Design: one API shape for headless factories
 
-Status: draft
+Status: ratified
+Ratified by: define-headless-api-shape
 
 ## Context
 
@@ -230,6 +231,8 @@ Any step can stop without affecting existing routes, because adoption is opt-in.
 | Another layer before anyone has adopted the first | It stays opt-in, and the shape isn't final until a real factory passes step 2 |
 
 ## Owner decisions
+
+Brett Heap accepted all four recommendations on 30 December 2026 ([record](review/ratification.md)).
 
 1. **One command route for every action?** Recommended. The alternative is a route per action.
 2. **Is openXfactory's control API the first new build?** Recommended, with codeXfactory as the proof on real use.

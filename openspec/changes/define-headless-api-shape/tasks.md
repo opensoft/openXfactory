@@ -3,7 +3,7 @@
 ## 1. Decision
 
 - [x] 1.1 Have a separate reviewer compare this change with the [ratified standard](../standardize-headless-api-first-factories/proposal.md) and with codeXfactory's API. Fix what they find. (30 December 2026: one critical, seven high, ten medium and four low findings on the first draft, all addressed. The reviewer has not checked the fixes.)
-- [ ] 1.2 Record Brett Heap's four [owner decisions](design.md#owner-decisions) and approval of an exact revision under `review/`. Start nothing below before this.
+- [x] 1.2 Record Brett Heap's four [owner decisions](design.md#owner-decisions) and approval of an exact revision under `review/`. Start nothing below before this. (30 December 2026, [record](review/ratification.md). Building needs a separate go-ahead.)
 - [ ] 1.3 When a pull request exists, add the `README.md` record and the sequencing ledger row with its real number. Require `scripts/validate-sequenced-after.py . --ledger-diff` to pass.
 
 ## 2. Hand off to one Spec Kit feature

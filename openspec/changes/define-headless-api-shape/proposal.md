@@ -1,5 +1,6 @@
 ---
-Status: draft
+Status: ratified
+Ratified: 2026-12-30 by Brett Heap at 7e1e4969e (review/ratification.md)
 Authored: 2026-12-30
 Kind: governance
 code_surface: openxFactory
@@ -51,4 +52,4 @@ Existing routes stay. A domain maps them to the shape and moves clients over whe
 - **opsXfactory** can adopt the read-only part first. Its report service would need the common read routes and error body.
 - **Other domains** can start from the starter.
 
-Nothing becomes mandatory. The [pause of 27 December 2026](https://github.com/opensoft/openXfactory/pull/1399) covers exemption, mandatory-edition and release work, and stays in force. Its reason, that no factory uses the profile yet, applies here too, so the owner decides whether to start now. This change needs its own approval, and each domain decides on its own adoption.
+Nothing becomes mandatory. The [pause of 27 December 2026](https://github.com/opensoft/openXfactory/pull/1399) covers exemption, mandatory-edition and release work, and stays in force. Its reason, that no factory uses the profile yet, applies here too, and the owner [decided to start anyway](review/ratification.md). Each domain decides on its own adoption.
