@@ -4,7 +4,7 @@
 
 - [x] 1.1 Get the owner's [decision](proposal.md#decided-by-the-owner) on when the supported factories list moves.
 - [ ] 1.2 Confirm the two folder names and the list of files to register.
-- [ ] 1.3 Validate the packet with the pinned OpenSpec tool. When a pull request exists, add the `README.md` record and generate the sequencing ledger row with its real number.
+- [x] 1.3 Validate the packet with the pinned OpenSpec tool. When a pull request exists, add the `README.md` record and generate the sequencing ledger row with its real number.
 - [ ] 1.4 Record the owner's decision on the exact revision. Then tick task 2.1 of `move-contracts-to-components` and note there when the supported factories list will be separated. Change no code before then.
 
 ## 2. Build
