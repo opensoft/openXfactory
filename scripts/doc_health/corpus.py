@@ -422,7 +422,7 @@ def change_ids(repo_path: Path) -> set[str]:
 
 
 # Same 30s bound as `carved_reach._git_run` (#1048 round 5) and
-# `hermes_runtime_validation/content.py`'s `_git`: a blocked promisor
+# `contract_files/content.py`'s `_git`: a blocked promisor
 # remote must answer within this window rather than hang the reader past
 # the point where the caller's existing None-means-skip handling runs
 # (#1098).

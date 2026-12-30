@@ -11,7 +11,7 @@ from typing import Any
 
 import pytest
 
-from scripts.hermes_runtime_validation.content import resolve_git_object
+from scripts.contract_files.content import resolve_git_object
 from tests.hermes_runtime_contracts.support import commit_files, init_git_repo, run_command
 
 

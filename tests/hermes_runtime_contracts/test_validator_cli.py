@@ -70,6 +70,8 @@ def repository_snapshot(tmp_path: Path) -> Path:
     for relative in (
         Path("contracts/hermes-runtime"),
         _governed_change_specs_path(REPOSITORY_ROOT),
+        Path("scripts/contract_files"),
+        Path("scripts/contract_release"),
         Path("scripts/hermes_runtime_validation"),
         Path("tests/hermes_runtime_contracts"),
     ):

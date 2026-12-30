@@ -1036,9 +1036,10 @@ cases:
     - contracts/hermes-runtime/traceability-edge.schema.yaml
     - contracts/schemas/hermes-operational-postgres.sql
     - scripts/apply-hermes-runtime-postgres-v2.py
+    - scripts/contract_files/__init__.py
+    - scripts/contract_files/loader.py
     - scripts/hermes-runtime-dataset-digest.py
     - scripts/hermes_runtime_validation/fixtures.py
-    - scripts/hermes_runtime_validation/loader.py
     - scripts/hermes_runtime_validation/migration.py
     - scripts/hermes_runtime_validation/semantics/authority.py
     - scripts/hermes_runtime_validation/semantics/evidence.py

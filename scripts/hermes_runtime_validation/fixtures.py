@@ -9,7 +9,7 @@ from datetime import datetime
 from pathlib import Path, PurePosixPath
 from typing import Iterable, Mapping, Sequence
 
-from .loader import YamlLoadError, load_yaml_document
+from scripts.contract_files.loader import YamlLoadError, load_yaml_document
 from .pytest_inventory import collect_static_pytest_nodes
 
 _CODE = re.compile(r"^[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)+$")

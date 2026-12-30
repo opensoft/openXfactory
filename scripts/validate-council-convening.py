@@ -8,7 +8,7 @@
 T021, per specs/035-renew-resolved-council-protocol/contracts/validator-cli.md.
 A THIN CLI over the reference implementation in `scripts/council_convening/`,
 on the house pattern of `scripts/validate-contract-release.py` over
-`scripts/hermes_runtime_validation/`. It derives nothing of its own: the digest
+`scripts/contract_release/`. It derives nothing of its own: the digest
 construction is `scripts/signed_execution_chain/canonical.py`, and every rule is
 the package's.
 

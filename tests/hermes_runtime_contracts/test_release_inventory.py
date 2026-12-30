@@ -22,10 +22,10 @@ import sys
 import pytest
 from jsonschema import Draft202012Validator, FormatChecker
 
-from scripts.hermes_runtime_validation import release
-from scripts.hermes_runtime_validation.content import ContentResolutionError
+from scripts.contract_release import release
+from scripts.contract_files.content import ContentResolutionError
 from scripts.hermes_runtime_validation.fixtures import evaluate_expected_findings
-from scripts.hermes_runtime_validation.loader import load_yaml_document
+from scripts.contract_files.loader import load_yaml_document
 from tests.hermes_runtime_contracts import support
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -2250,7 +2250,7 @@ def test_an_unsafe_release_surface_object_is_refused_not_read_as_absence(
 
 
 def test_the_distinction_is_carried_by_the_declared_code_not_by_the_message() -> None:
-    source = (ROOT / "scripts/hermes_runtime_validation/release.py").read_text(
+    source = (ROOT / "scripts/contract_release/release.py").read_text(
         encoding="utf-8"
     )
     assert "CONTENT_PATH_ABSENT" in source

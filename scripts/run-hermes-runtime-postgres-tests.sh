@@ -208,7 +208,7 @@ run_one() {
   if ! PYTHONPATH="$repo_root${PYTHONPATH:+:$PYTHONPATH}" \
     "$python_bin" -c 'import json, pathlib, sys
 from scripts.hermes_runtime_validation.fixtures import collect_database_test_nodes
-from scripts.hermes_runtime_validation.loader import load_yaml_document
+from scripts.contract_files.loader import load_yaml_document
 repo = pathlib.Path(sys.argv[1])
 index = load_yaml_document(sys.argv[2])
 major = int(sys.argv[3])
@@ -261,7 +261,7 @@ pathlib.Path(sys.argv[5]).write_text("".join(f"{module}\n" for module in databas
     PYTHONPATH="$repo_root${PYTHONPATH:+:$PYTHONPATH}" \
     "$python_bin" -c 'import json, pathlib, sys
 from scripts.hermes_runtime_validation.fixtures import database_matrix_identity, database_test_suite, repository_source_identity
-from scripts.hermes_runtime_validation.loader import load_yaml_document
+from scripts.contract_files.loader import load_yaml_document
 repo = pathlib.Path(sys.argv[1])
 index = load_yaml_document(sys.argv[2])
 major = int(sys.argv[3])

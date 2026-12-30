@@ -1973,7 +1973,7 @@ class GitUnavailable(RuntimeError):
 
 # The SAME 30 s bound every sibling git reader in this tree already binds:
 # `carved_reach._git_run` (#1048 round 5, PR #1051),
-# `hermes_runtime_validation/content.py`'s `_git`, and — since #1098/PR #1102 —
+# `contract_files/content.py`'s `_git`, and — since #1098/PR #1102 —
 # `corpus.py`'s `RealGit` at both of its call sites. Declared here rather than
 # imported from `corpus` because `pin_class` imports no sibling module and this
 # file's own tests turn the bound down to prove it is the bound that fired

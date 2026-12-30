@@ -28,8 +28,8 @@ _ENTRYPOINT_REPO = Path(__file__).resolve().parents[1]
 if str(_ENTRYPOINT_REPO) not in sys.path:
     sys.path.insert(0, str(_ENTRYPOINT_REPO))
 
-from scripts.hermes_runtime_validation import release  # noqa: E402
-from scripts.hermes_runtime_validation.content import (  # noqa: E402
+from scripts.contract_release import release  # noqa: E402
+from scripts.contract_files.content import (  # noqa: E402
     ContentResolutionError,
     _sanitized_git_environment,
 )

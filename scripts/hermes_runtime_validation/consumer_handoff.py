@@ -16,7 +16,7 @@ import re
 from pathlib import Path
 from typing import Callable, Iterable, Mapping
 
-from . import content
+from scripts.contract_files import content
 
 CONSUMER_REPOSITORY = "opensoft/xFactory-Hermes-Install"
 PROVIDER_REPOSITORY = "opensoft/openxFactory"

@@ -37,12 +37,12 @@ from scripts.hermes_runtime_validation.schema_registry import (  # noqa: E402
     SchemaRegistryError,
     build_offline_registry,
 )
-from scripts.hermes_runtime_validation import (  # noqa: E402
-    consumer_handoff,
+from scripts.hermes_runtime_validation import consumer_handoff  # noqa: E402
+from scripts.contract_release import (  # noqa: E402
     domain_regression,
     release,
 )
-from scripts.hermes_runtime_validation.loader import (  # noqa: E402
+from scripts.contract_files.loader import (  # noqa: E402
     YamlLoadError,
     load_yaml_document,
 )

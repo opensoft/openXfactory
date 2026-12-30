@@ -19,7 +19,7 @@ from scripts.hermes_runtime_validation.consumer_handoff import (
     build_consumer_resolver,
     validate_handoff_receipt,
 )
-from scripts.hermes_runtime_validation.loader import load_yaml_document
+from scripts.contract_files.loader import load_yaml_document
 from tests.hermes_runtime_contracts.support import commit_files, init_git_repo
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]

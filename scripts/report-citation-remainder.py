@@ -209,7 +209,7 @@ SCRUBBED_GIT_ENVIRONMENT = (
 INDEXED_GIT_CONFIG_ENVIRONMENT = re.compile(r"GIT_CONFIG_(?:KEY|VALUE)_[0-9]+")
 
 #: THE BOUND EVERY GIT THIS REPORT RUNS IS GIVEN, in seconds, and the estate's
-#: own number rather than a second one — `scripts/hermes_runtime_validation/
+#: own number rather than a second one — `scripts/contract_files/
 #: content.py:103-114` binds the identical `subprocess.run` to 30 and converts
 #: `TimeoutExpired` into its own "could not run" finding, and
 #: `fix/1098-realgit-subprocess-timeouts` is binding the same sink elsewhere.

@@ -16,7 +16,7 @@ META = "https://json-schema.org/draft/2020-12/schema"
 @pytest.fixture
 def api():
     return (
-        importlib.import_module("scripts.hermes_runtime_validation.loader"),
+        importlib.import_module("scripts.contract_files.loader"),
         importlib.import_module("scripts.hermes_runtime_validation.catalog"),
         importlib.import_module("scripts.hermes_runtime_validation.schema_registry"),
     )

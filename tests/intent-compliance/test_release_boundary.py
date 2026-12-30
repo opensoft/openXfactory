@@ -6,7 +6,7 @@ from typing import assert_never
 
 import pytest
 
-from scripts.hermes_runtime_validation.release import (
+from scripts.contract_release.release import (
     INTENT_REQUIRED_REGISTRATIONS,
     ReleaseDependencyError,
     build_release_inventory,

@@ -361,7 +361,7 @@ def test_a_git_that_never_returns_is_a_run_that_could_not_be_taken(
     A partial clone, a promisor remote or an unhealthy object store can make a
     git read BLOCK rather than fail, and an unbounded one hangs the scheduled
     nightly instead of taking the non-zero exit this capability has for exactly
-    that. The bound is the estate's own — `scripts/hermes_runtime_validation/
+    that. The bound is the estate's own — `scripts/contract_files/
     content.py` binds the identical `subprocess.run` to the same 30 seconds and
     converts `TimeoutExpired` the same way. (Copilot `PRRT_kwDOTAvnrs6jtgeK`.)
     """

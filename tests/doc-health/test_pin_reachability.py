@@ -2075,7 +2075,7 @@ def test_git_binds_the_timeout_and_answers_the_failed_read_shape(tmp_path,
     assert calls, "`_git` must still reach subprocess.run"
     assert calls[0][1].get("timeout") == 30, (
         "the call must bind the same 30s every sibling git reader binds "
-        "(carved_reach._git_run, hermes_runtime_validation content, "
+        "(carved_reach._git_run, contract_files content, "
         f"corpus.RealGit); saw {calls[0][1].get('timeout')!r}")
     assert calls[0][1]["timeout"] == pc._GIT_TIMEOUT_SECONDS, (
         "the bound must be the module's declared constant, so a reader who "

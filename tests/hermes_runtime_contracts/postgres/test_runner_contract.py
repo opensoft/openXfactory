@@ -19,7 +19,7 @@ from scripts.hermes_runtime_validation.fixtures import (
     database_test_suite,
     repository_source_identity,
 )
-from scripts.hermes_runtime_validation.loader import load_yaml_document
+from scripts.contract_files.loader import load_yaml_document
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[3]
 RUNNER = REPOSITORY_ROOT / "scripts/run-hermes-runtime-postgres-tests.sh"

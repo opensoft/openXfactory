@@ -17,7 +17,7 @@ from scripts.hermes_runtime_validation.fixtures import (
     repository_source_identity,
     validate_index,
 )
-from scripts.hermes_runtime_validation.loader import load_yaml_document
+from scripts.contract_files.loader import load_yaml_document
 from tests.hermes_runtime_contracts.support import finding_codes
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
