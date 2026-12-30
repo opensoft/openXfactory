@@ -36,7 +36,7 @@ factory, so they stay in openXfactory.
   independent of voice, memory and prompt instructions.
 - Require [behavioral qualification](design.md#behavioral-qualification-tests)
   alongside skill evidence for each agent configuration. Check the exact
-  match before reservation and again at permit redemption. The **Domain Foreman**
+  match before reservation and again at permit redemption. The **Domain Forman**
   accepts the evidence and the owner sees disputes and failures. Test each
   configuration once and approve each worker to use it. Safety cases allow no
   failures. Judgment and voice have pass rates. A fixed command has its own
@@ -44,11 +44,15 @@ factory, so they stay in openXfactory.
 - Name [two groups of workers](design.md#guilds-and-crews). A **guild** shares the same
   or similar skills. A **crew** comes together for one procedure.
 - Match [independent review](design.md#independent-review) to the risk of the
-  work. Important work needs another worker on a different model. The xFactory Foremen
-  coordinate reviews and a worker does them.
-- Sign a worker out to one node and [check in](design.md#check-out-and-check-in)
-  what it learned. Accepted changes become its next version. The factory's own
-  [worker record](design.md#where-the-worker-record-lives) decides each check-out.
+  work. Important work needs another worker on a different model. The Domain,
+  Tenant and Subject Formen coordinate reviews and a worker does them.
+- Let one worker have [several copies](design.md#check-out-and-check-in), on one node or on
+  several. Each has its own number and does one job at a time. The factory's own
+  [worker record](design.md#where-the-worker-record-lives) signs each copy out and in.
+- Keep what each copy learned apart for the owner to read. For now it changes neither the
+  worker nor another copy.
+- Record a worker's installation, team, role and subject, so that a job for a team reaches
+  exactly the right worker.
 - Define [what makes Atlas Atlas](design.md#what-makes-atlas-atlas).
   His factory ID remains stable. His approved memories, learned skills
   and history are part of the worker and develop over time.

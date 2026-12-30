@@ -39,7 +39,8 @@ A worker lane may choose one of two ways to use a model key.
   named machine may keep a trial key in a file that only the key broker's account and
   the machine's administrators can read. The key is made for the trial, expires at the
   provider and has a spending limit there. The trial uses no protected data. After that
-  the broker must use its own identity.
+  the broker must use its own identity, unless the owner approves a new trial and records
+  why the identity is still missing.
 - **One grant covers one job.** The factory's credential broker issues it after approval.
   If the machine loses contact, the last check counts until the grant or the job's offline
   limit ends.
@@ -85,12 +86,14 @@ hands a token to its caller, and a key broker never does. Their rules stay as th
 
 ## Settled Questions
 
-The owner settled this on December 27, 2026 (Pacific time). No questions remain open.
+The owner settled the first question on December 27, 2026 and the second on December 29,
+2026 (Pacific time). No questions remain open.
 
 | Question | Answer |
 | --- | --- |
 | May the trial key sit in a protected file? | Yes, on one named machine for at most 30 days, within the limits above. After that the key broker needs its own identity. |
+| May a second trial be approved? | Yes, with a new approval that says why the identity is still missing |
 
-This answer settles the rule. It approves no key, machine or trial, and each trial still
+These answers settle the rule. They approve no key, machine or trial, and each trial still
 needs its own approval. See the
 [review and delivery tasks](tasks.md).

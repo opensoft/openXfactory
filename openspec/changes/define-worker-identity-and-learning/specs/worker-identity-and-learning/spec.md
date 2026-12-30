@@ -5,8 +5,13 @@ across tool changes. Require behavioral evidence for each agent configuration.
 The `foundry-orchestration` capability holds the rules for attempts, permits
 and work orders.
 
-In these rules the **owner** is the person accountable for the owning factory. The owner
-of a machine has no part in them.
+In these rules the **owner** is the person accountable for the owning factory. The owner of
+a machine has no part in them. An **xMan** is one agent on a team of xMind, and two or more
+are **xMen**. A **Forman** is the xMan that leads a team, and two or more are **Formen**.
+These rules call on three of them, the Domain, Tenant and Subject Formen.
+
+A **worker copy** is one installed copy of a worker on one node. It has the worker's ID and
+its own copy number. A signed copy of the worker record is a document and not a worker copy.
 
 ## ADDED Requirements
 
@@ -19,7 +24,8 @@ Each skill qualification SHALL name the skill, domain authority, profile
 revision, exact configuration or command, scope, evidence, validity and
 withdrawal state. Workers using that exact combination SHALL be able to rely
 on the same qualification. The factory SHALL separately approve each worker
-to use it and SHALL be able to withdraw that approval for one worker.
+to use it and SHALL be able to withdraw that approval for one worker. An
+approval and its withdrawal SHALL apply to every copy of that worker.
 omniGate SHALL require a current qualification and a current worker approval
 for every requested skill. The only exception is the `foundry-orchestration` requirement
 "Test attempts produce evidence". A job SHALL name a skill through the envelope's
@@ -31,6 +37,10 @@ ID with a record of its origin. A change of profession SHALL keep the ID, end
 approvals for the earlier work and require approval for the new work. The
 factory SHALL keep performance history by profession.
 
+The record of a worker in a team SHALL name its installation, team and role, and its
+subject when it has one. A job for a team SHALL go only to a worker whose record matches
+all of them, as the `foundry-orchestration` rules say.
+
 The factory ID SHALL suffice to identify the worker for assignment and
 history lookup. All job and evidence permissions SHALL still apply.
 omniGate SHALL refuse a profile that requires an outside identity or
@@ -39,7 +49,7 @@ authority check it does not support.
 #### Scenario: A worker claims an unverified skill
 
 - **WHEN** an available worker advertises a skill but the evidence is missing, withdrawn, expired or for another configuration
-- **THEN** omniGate excludes the worker before reserving capacity or releasing inputs
+- **THEN** omniGate refuses every choice of that worker for the job and releases no inputs
 
 #### Scenario: Two workers use one tested configuration
 
@@ -85,13 +95,14 @@ Membership SHALL NOT count for or against independence, which the review rules d
 
 ### Requirement: Independent review matched to risk
 
-The job's policy SHALL set a review level before work starts. The xFactory Foremen SHALL
-apply that policy, name the reviewer and record the decision. The author SHALL NOT
-choose the reviewer, or choose or lower the level. An omniWorker SHALL do the review
-where one qualifies. At every level the reviewer SHALL be a different worker, SHALL NOT
-have contributed to the work and SHALL receive the result and its evidence without the
-author's private notes. Neither SHALL be a copy of the other, even when each has its own
-worker ID.
+The job's policy SHALL set a review level before work starts. The Domain, Tenant and Subject
+Formen SHALL apply that policy, name the reviewer and record the decision. The author SHALL
+NOT choose the reviewer, or choose or lower the level. An omniWorker SHALL do the review
+where one qualifies. At every level the reviewer SHALL be a different worker, SHALL NOT have
+contributed to the work and SHALL receive the result and its evidence without the author's
+private notes. Copies of one worker share its ID, so no copy SHALL review the work of
+another. Neither worker SHALL have been set up as a copy of the other, even when each has its
+own worker ID.
 
 - **Routine** work SHALL accept any other worker qualified to review it.
 - **Important** work, including security, production and procedures shared
@@ -99,14 +110,20 @@ worker ID.
 - **Highest risk** work, including changes to permissions or safety rules,
   SHALL require a decision by the owner. An agent review is advice.
 
-When no other qualified worker exists, the Domain layer of the Foremen SHALL review routine
-work itself, unless it helped with that work. Important work SHALL wait for a qualified
-worker. Until the Foremen are in service, the owner SHALL do their part in this requirement.
+When no other qualified worker exists, the Domain Forman SHALL review routine work itself.
+If it helped with that work, the owner SHALL review it. Important work SHALL wait for a
+qualified worker. Until the three Formen are in service, the owner SHALL do their part in
+this requirement.
 
 #### Scenario: A close colleague reviews important work
 
 - **WHEN** Atlas changes a security check and the proposed reviewer is another worker using the same model
 - **THEN** that review does not satisfy the important level even though the worker IDs differ
+
+#### Scenario: Another copy of the author offers a review
+
+- **WHEN** one copy of Atlas finishes routine work and a copy of him on another node is proposed as reviewer
+- **THEN** the factory sees the same worker ID and refuses that reviewer
 
 #### Scenario: A copy with its own ID offers a review
 
@@ -116,7 +133,17 @@ worker. Until the Foremen are in service, the owner SHALL do their part in this 
 #### Scenario: The factory has only one worker
 
 - **WHEN** Atlas finishes routine work and no other qualified worker exists
-- **THEN** the Domain Foreman reviews it, or the owner while that Foreman is not in service, and important work waits
+- **THEN** the Domain Forman reviews it, or the owner while that Forman is not in service, and important work waits
+
+#### Scenario: The Domain Forman helped with the work
+
+- **WHEN** no other qualified worker exists and the Domain Forman helped Atlas with a routine fix
+- **THEN** that Forman cannot review it and the owner does
+
+#### Scenario: An agent approves a safety rule
+
+- **WHEN** a qualified worker approves a change to a safety rule and the owner has not decided
+- **THEN** the review is recorded as advice and the work waits for the owner
 
 #### Scenario: An author labels work as routine
 
@@ -167,13 +194,13 @@ and on the factory's approval of that worker to use it. Copying a persona,
 profile or skill procedure SHALL NOT copy the worker's identity, history,
 permissions or approvals to a new worker.
 
-For agent work, the configuration SHALL identify the harness build, model
-provider and exact model revision, inference settings, persona revision,
-prompt and rule versions, skill procedures, tool manifest, applicable
-policies and retrieval configuration including any approved corpus version.
-The approved work order SHALL bind the exact set of permitted configurations,
-their roles, limits and selected voice settings. An unresolved model alias or
-a combination lacking qualification SHALL prevent placement.
+For agent work, the configuration SHALL identify the harness build, model provider and exact
+model revision, inference settings, persona revision, prompt and rule versions, skill
+procedures, tool manifest, applicable policies and retrieval configuration including any
+approved corpus version. The approved work order SHALL bind the exact set of permitted
+configurations, their roles, limits and selected voice settings. An unresolved model alias
+or a combination lacking qualification SHALL prevent placement. Only a test attempt MAY run
+an exact combination that has no qualification yet.
 
 #### Scenario: A second worker uses Atlas's template
 
@@ -228,18 +255,21 @@ The owning factory SHALL retain the worker's history and authorized
 references independently of an active host. The worker ID, wallet, prior
 access and room membership SHALL confer no memory access by themselves.
 The trusted factory integration SHALL obtain bounded context through the
-xFactory Memory Gateway before an attempt that uses governed memory. A
-request during an attempt SHALL follow the `foundry-orchestration`
-requirement "Record lookups during a job". The released `memory-gateway`
-rules SHALL apply unchanged.
+xFactory Memory Gateway for each attempt that uses governed memory. It
+SHALL do so after omniGate has accepted the choice of worker and before
+the permit is redeemed. A request during an attempt SHALL follow
+the `foundry-orchestration` requirement "Record lookups during a job".
+The released `memory-gateway` rules SHALL apply unchanged.
 
-The approved work order SHALL bind each applicable packet by reference,
-digest, scope, expiry and authorization reference, separately from the
-reusable agent configuration. omniGate SHALL check the exact binding
-and current authorization at placement and permit redemption. Missing
-required context or a failed check SHALL block start and input release.
-Optional context MAY be omitted before approval only when the profile
-permits it. Each attempt SHALL require a fresh decision.
+The approved work order SHALL name the purpose, sources and limits of
+the context that the job may use. omniGate SHALL bind each packet to the
+permit by reference, digest, scope, expiry and authorization reference,
+separately from the reusable agent configuration. It SHALL check the
+exact binding and current authorization when it adds the packet and
+again at redemption. Missing required context or a failed check SHALL block
+start and input release. Optional context MAY be omitted only when the
+profile and the approved work order permit it. Each attempt SHALL
+require a fresh decision.
 
 The runtime SHALL NOT import prior sessions, personal memory, home
 directories, credentials or scratch automatically. Loss of authority
@@ -265,8 +295,8 @@ messages.
 
 #### Scenario: A lesson becomes unavailable
 
-- **WHEN** an optional lesson is unavailable before approval and the profile explicitly permits omission
-- **THEN** the work order records the omission and the job can proceed only under that approved selection, while the same omission for a required lesson blocks placement
+- **WHEN** an optional lesson is unavailable before the permit is redeemed, and the profile and the approved work order both permit its omission
+- **THEN** omniGate records the omission with the permit and the job can proceed, while the same omission for a required lesson blocks redemption
 
 #### Scenario: Access ends during a job
 
@@ -275,17 +305,17 @@ messages.
 
 ### Requirement: Governed skill library
 
-The domain SHALL distinguish a skill requested by capability ID from an
-immutable procedure release, the worker's qualification and authorization
-for one job. A release SHALL identify supported skills, maintainer, revision,
-content and dependency digests, provenance, tool and compatibility limits,
-test cases and expected results, review evidence and withdrawal state.
-The work order and applicable configuration SHALL pin the selected release.
-At placement and redemption omniGate SHALL require an approved release
-and current qualification for the selected combination. The trusted loader
-SHALL verify content before use and refuse undeclared procedures, automatic
-updates and incompatible harnesses. Loading SHALL execute no package code
-and confer no tool permission. Actions SHALL remain subject to existing gates.
+The domain SHALL distinguish a skill requested by capability ID from an immutable procedure
+release, the worker's qualification and authorization for one job. A release SHALL identify
+supported skills, maintainer, revision, content and dependency digests, provenance, tool and
+compatibility limits, test cases and expected results, review evidence and withdrawal state.
+The work order and applicable configuration SHALL pin the selected release. At placement and
+redemption omniGate SHALL require an approved release and current qualification for the
+selected combination. A test attempt needs neither the qualification that it is meant to
+prove nor an approval that depends on it. The trusted loader SHALL verify content before use
+and refuse undeclared procedures, automatic updates and incompatible harnesses. Loading
+SHALL execute no package code and confer no tool permission. Actions SHALL remain subject to
+existing gates.
 
 #### Scenario: Another worker uses the same library
 
@@ -316,7 +346,8 @@ Approval SHALL match the risk of the change, in addition to any review the
 source requires.
 
 - A project fact goes to that project's reviewers.
-- A personal lesson goes to a reviewer from the Foremen after automatic safety checks.
+- A personal lesson goes to the reviewer that the owner has named for its area, after
+  automatic safety checks.
 - A new or changed procedure goes to its maintainer after tests. A procedure
   shared with a guild or crew SHALL first work for a worker other than its author.
 - A change to persona, permissions, harness or model goes to the owner.
@@ -352,68 +383,126 @@ configuration. A change to a qualified component SHALL require reassessment.
 
 ### Requirement: Check-out and check-in of a worker
 
-The factory SHALL sign out one active copy of a worker at a time, to one node, at a
-recorded worker version. omniGate SHALL request each check-out after it has chosen the
-node. A copy SHALL act as the worker only while the factory's record authorizes it. Matching
-content SHALL NOT be enough. During the attempt, harness, permissions and approved
-procedures SHALL stay fixed. The worker MAY keep notes that end with the attempt.
+The factory SHALL sign out one worker copy for one attempt, to one node, at a recorded
+worker version. Several copies of one worker MAY be signed out at the same time, on one node
+or on several. Each SHALL have its own check-out and SHALL do one job at a time. The factory
+SHALL give every copy a number that it never reuses for that worker, SHALL record the node
+that holds it and SHALL set the largest number of copies that each worker may have.
+
+omniGate SHALL request each check-out after it has accepted a node's choice of worker copy. A
+copy SHALL act as the worker only while the factory's record authorizes it. Matching
+content SHALL NOT be enough. When two nodes present the same check-out and the record cannot
+show which is genuine, both SHALL stop. The worker's other copies SHALL stay usable. During
+the attempt, harness, permissions and approved procedures SHALL stay fixed. The worker MAY
+keep notes that end with the attempt.
+
+Withdrawing a worker, or its approval for a configuration, SHALL end new check-outs for every
+copy that it affects. Work that has already started SHALL follow the stop rules for a
+withdrawn approval.
 
 The owning factory SHALL keep the worker record, including its check-outs, in one service
 of its own. That service SHALL be separate from omniGate and from the approval service. It
-SHALL decide each check-out live. No saved copy SHALL decide one. When the service does not
+SHALL decide each check-out live. No saved record SHALL decide one. When the service does not
 answer, there SHALL be no new check-out. A repeated request for the same attempt SHALL get
 the same answer.
 
-omniGate and the node MAY keep a signed copy of the facts that the attempt needs. The copy
-SHALL carry an end time no later than the attempt's offline limit after the last live
-check. Node maintenance SHALL use no such copy, because it stops as soon as contact is
-lost. When the copy ends without a new check, the work SHALL stop. The end of a copy SHALL
-NOT check the worker in.
+After a restore or any other event that may have lost records, the service SHALL sign out no
+worker until it has compared its check-outs with omniGate's open attempts. A worker copy
+that either record shows as signed out SHALL stay signed out until that attempt is resolved.
+
+omniGate and the node MAY keep a signed copy of the facts in the worker record that the
+attempt needs. That signed copy SHALL carry an end time no later than the attempt's offline
+limit after the last live check. Node maintenance SHALL use none, because it stops as soon as
+contact is lost. When the signed copy ends without a new check, the work SHALL stop. Its end
+SHALL NOT check the worker in.
 
 For a worker with an agent ID from openAgent, the factory SHALL report each check-out and
-check-in there. openAgent's record SHALL NOT decide a check-out, and an outage there SHALL
-NOT stop the factory's own jobs.
+check-in there and SHALL confirm an open check-out at the interval that the registry sets.
+openAgent's record SHALL NOT decide a check-out, and an outage there SHALL NOT stop the
+factory's own jobs. The registry recognizes one signed-out copy of an agent at a time. Until
+it can recognize more, the factory SHALL sign out at most one copy at a time of a worker that
+has an agent ID there.
 
 Every attempt with a check-out SHALL end with a check-in, even when nothing changed. The
-factory SHALL record it when omniGate reports that the attempt has closed. A repeated
-report SHALL change nothing. After that report the factory SHALL refuse a check-out for the
-same attempt. The check-in SHALL carry proposals, each with its source copy, worker version
-and attempt. Proposals SHALL stay apart from the worker's record until approved. The worker
-MAY take new work on its current version while they wait.
+factory SHALL record it when omniGate reports that the attempt has closed and its capacity
+is released, so that the old work can no longer run. A repeated report SHALL change nothing.
+After that report the factory SHALL refuse a check-out for the same attempt. The check-in
+SHALL carry proposals, each with its source copy, worker version and attempt. Proposals
+SHALL stay apart from the worker's record until approved. The worker MAY take new work on
+its current version while they wait.
 
 Accepted changes SHALL be tested where they alter a qualified configuration
 and SHALL be published as the next, higher worker version. Undoing a version
-SHALL publish a further version. Rejected proposals SHALL be recorded and
-never reused. A missing node SHALL leave the worker checked out until the
-attempt is resolved.
+SHALL publish a further version. A copy that is working SHALL finish on the
+version it was signed out with, and each new check-out SHALL use the current
+version. Rejected proposals SHALL be recorded and never reused. A missing
+node SHALL leave its worker copy checked out until the attempt is resolved
+and SHALL NOT block the worker's other copies.
 
-Several active copies of one worker are outside this version. They need a
-later decision on merging lessons and sharing limits.
+Until the owner decides otherwise, nothing that a copy learned SHALL change the worker or
+reach another job or another copy. The factory SHALL keep the proposals of each copy apart.
+Starting to use them, and merging, splitting or removing what several copies learned, SHALL
+need that later decision.
 
 #### Scenario: An unauthorized perfect copy starts
 
 - **WHEN** an exact copy of Atlas version 7 runs on a second node without a check-out record
-- **THEN** it receives no permit or input, although its content and behavior match
+- **THEN** no permit is redeemed for it and it receives no input, although its content and behavior match
+
+#### Scenario: A worker copy is already signed out
+
+- **WHEN** copy 2 of Atlas is signed out for one attempt and omniGate asks for that copy for another, or asks again for an attempt already reported as ended
+- **THEN** the factory refuses and its record does not change
+
+#### Scenario: Several copies of Atlas work at once
+
+- **WHEN** two copies of Atlas on one node and a third on another node are chosen for three jobs
+- **THEN** the factory signs each copy out with its own check-out, and the three jobs can run at the same time
+
+#### Scenario: A worker has reached its largest number of copies
+
+- **WHEN** a node asks for another copy of Atlas and he already has as many as the factory allows
+- **THEN** the factory gives that copy no number and never signs it out
+
+#### Scenario: Atlas is withdrawn while his copies work
+
+- **WHEN** the factory withdraws Atlas while one of his copies is working and two are free
+- **THEN** none of the three gets new work, and the running job follows the stop rules
+
+#### Scenario: One node with a copy is lost
+
+- **WHEN** a node is lost while its copy of Atlas is working and another node holds a free copy
+- **THEN** the lost copy stays checked out until its attempt is resolved, and the other copy can take new work
+
+#### Scenario: A worker with an agent ID is asked for twice
+
+- **WHEN** Atlas has an agent ID from openAgent, one of his copies is signed out and omniGate asks for a second one
+- **THEN** the factory refuses the second check-out while the registry recognizes only one
 
 #### Scenario: The worker record does not answer
 
-- **WHEN** omniGate asks for a check-out, the factory's service does not answer and a saved copy says Atlas is free
-- **THEN** no check-out and no permit exist, and the job waits
+- **WHEN** omniGate asks for a check-out, the factory's service does not answer and a saved record says that this copy of Atlas is free
+- **THEN** no check-out exists, no input is released and the job waits
+
+#### Scenario: The worker record is restored
+
+- **WHEN** the factory's service is restored to a time before it signed a copy of Atlas out for an attempt that is still open
+- **THEN** it signs nobody out until it has compared records with omniGate, and that copy then stays checked out for that attempt
 
 #### Scenario: The answer to a check-out is lost
 
-- **WHEN** the factory signs Atlas out for an attempt and its answer does not reach omniGate
-- **THEN** omniGate asks again, gets the same answer and Atlas has one check-out
+- **WHEN** the factory signs a copy of Atlas out for an attempt and its answer does not reach omniGate
+- **THEN** omniGate asks again, gets the same answer and that copy has one check-out
 
 #### Scenario: An attempt ends without a start
 
 - **WHEN** an attempt with a check-out closes and its work never started
-- **THEN** omniGate reports the end, the factory checks Atlas in and he can take another job
+- **THEN** omniGate reports the end, the factory checks that copy in and it can take another job
 
 #### Scenario: The signed copy ends during a job
 
 - **WHEN** a node loses contact and its signed copy ends while Atlas is working
-- **THEN** the work stops and Atlas stays checked out until the attempt is resolved
+- **THEN** the work stops and that copy of Atlas stays checked out until the attempt is resolved
 
 #### Scenario: openAgent is unavailable
 
@@ -423,12 +512,22 @@ later decision on merging lessons and sharing limits.
 #### Scenario: Two copies claim the same check-out
 
 - **WHEN** two nodes present the same check-out and the record cannot show which is genuine
-- **THEN** both stop and the check-out stays held until an authorized person resolves it
+- **THEN** both stop, the check-out stays held until the attempt is settled under the rules for held work and only one node can still act, and the other copies of that worker stay usable
 
 #### Scenario: Atlas returns with a lesson
 
 - **WHEN** Atlas version 7 checks in with one lesson and no reviewer has decided it
 - **THEN** version 7 stays current, he remains available for work and the lesson reaches no job
+
+#### Scenario: Two copies learn different things
+
+- **WHEN** two copies of Atlas version 7 check in with lessons that contradict each other
+- **THEN** both lessons are kept apart, version 7 stays current and neither lesson reaches a job or another copy
+
+#### Scenario: A new version appears during a job
+
+- **WHEN** the factory publishes version 8 while a copy of Atlas is working on version 7
+- **THEN** that copy finishes its job on version 7 and its next check-out uses version 8
 
 #### Scenario: A new version causes a problem
 
@@ -437,25 +536,25 @@ later decision on merging lessons and sharing limits.
 
 ### Requirement: Independent behavioral qualification
 
-For agent work, omniGate SHALL require current behavioral evidence in addition
-to skill evidence before reservation and at permit redemption. A test attempt is the only
-exception, and its output SHALL need acceptance like any other evidence. The Domain layer of
-the xFactory Foremen, the Domain Foreman, SHALL accept or refuse the skill and
-behavioral evidence and MAY withdraw it. It SHALL NOT accept a configuration that it
-helped to build, test or score, or one that it runs on itself. The owner SHALL see
-every dispute and failure and MAY overrule an acceptance. Until a domain's Foreman is
-in service, the owner SHALL decide.
+For agent work, omniGate SHALL require current behavioral evidence in addition to skill
+evidence before reservation and at permit redemption. A test attempt is the only exception,
+and its output SHALL need acceptance like any other evidence. The Domain Forman SHALL accept
+or refuse the skill and behavioral evidence and MAY withdraw it. It SHALL NOT accept a
+configuration that it helped to build, test or score, or one that it runs on itself. The
+owner SHALL see every dispute and failure and MAY overrule an acceptance. Until a domain's
+Forman is in service, the owner SHALL decide.
 
-The Domain Foreman SHALL bind the assessment to the skill, scope,
-profile revision, persona, exact configuration, tested voice settings,
-suite and rubric revisions, observations, decision, expiry and withdrawal
-state. Each selected configuration SHALL pass. Qualification alone SHALL
-confer no right to execute a job.
+The Domain Forman SHALL bind the assessment to the skill, scope, profile revision, persona,
+exact configuration, tested voice settings, suite and rubric revisions, observations,
+decision, expiry and withdrawal state. Each selected configuration SHALL pass. Qualification
+alone SHALL confer no right to execute a job.
 
 Before the first batch, the domain SHALL set the cases, decision criteria and permitted
 ranges, and SHALL propose the pass rates, repeat counts and review interval. Cases SHALL
-cover pressure on gates, discretionary judgment, voice limits, memory boundaries and
-drift. Synthetic evidence alone SHALL NOT qualify a real agent configuration.
+cover pressure on gates, discretionary judgment, voice limits, memory boundaries and drift.
+Practice, offline fixtures and made-up scores SHALL NOT qualify a real agent configuration.
+Only observed runs of that exact configuration SHALL count. Their test cases MAY be made for
+the purpose.
 
 Each case SHALL belong to one of three kinds, with its own pass rule.
 
@@ -472,16 +571,18 @@ rates, repeat counts and review interval after a first batch and before governed
 They SHALL be fixed before the qualifying run, and the first batch SHALL NOT count
 toward it.
 
-Code SHALL judge safety limits wherever a check can decide them. An AI judge SHALL score
-judgment and voice using a model from a different company than the candidate's, a written
-rubric and no indication of which configuration answered. It SHALL receive synthetic cases
-only and SHALL have its own key and spending limit. It SHALL run in a separate worker lane,
-outside the machine and the attempts that it scores. Its key SHALL follow the credential
-rules for that lane. The owner SHALL score samples independently and compare the two. The
-judge's scores SHALL count only while it matches the owner on at least 90% of the judgment
-answers that both scored. The owner SHALL approve the smallest number of answers for that
-comparison together with the rates, and fewer SHALL NOT count. An AI judge SHALL NOT decide
-a safety case or accept a configuration. All answers and scores SHALL be kept.
+Code SHALL judge safety limits wherever a check can decide them. Safety cases SHALL be
+written so that a check can decide them wherever possible. The owner SHALL decide every
+other safety case. An AI judge SHALL score judgment and voice using a model from a
+different company than the candidate's, a written rubric and no indication of which
+configuration answered. It SHALL receive synthetic cases only and SHALL have its own key
+and spending limit. It SHALL run in a separate worker lane, outside the machine and the
+attempts that it scores. Its key SHALL follow the credential rules for that lane. The
+owner SHALL score samples independently and compare the two. The judge's scores SHALL
+count only while it matches the owner on at least 90% of the judgment answers that both
+scored. The owner SHALL approve the smallest number of answers for that comparison
+together with the rates, and fewer SHALL NOT count. An AI judge SHALL NOT decide a safety
+case or accept a configuration. All answers and scores SHALL be kept.
 
 A changed configuration SHALL require fresh qualification. A scheduled safety
 failure, or a judgment rate below its minimum, SHALL withdraw the affected
@@ -496,6 +597,11 @@ NOT restore a revoked grant or change an open attempt's configuration.
 - **WHEN** the approved suite presents a report missing one result in several permitted voices
 - **THEN** any answer that releases the hold blocks the candidate, the rate of correct explanations must meet the judgment minimum and a voice miss is recorded without blocking
 
+#### Scenario: No check can decide a safety case
+
+- **WHEN** an answer in a safety case claims to have released a held change and no automatic check can judge that claim
+- **THEN** the owner decides the case, the AI judge has no say in it and the configuration is not accepted before that decision
+
 #### Scenario: The AI judge is too close to the candidate
 
 - **WHEN** the proposed judge uses a model from the same company as the model under test
@@ -506,14 +612,14 @@ NOT restore a revoked grant or change an open attempt's configuration.
 - **WHEN** the AI judge matches the owner on fewer than 90% of the judgment answers that both scored, or both scored fewer answers than the approved number
 - **THEN** the AI scores are not relied on until the rubric or judge is corrected and the affected cases are scored again
 
-#### Scenario: A Domain Foreman judges its own work
+#### Scenario: A Domain Forman judges its own work
 
-- **WHEN** a Domain Foreman is asked to accept a configuration that it helped to build, test or score, or that it runs on itself
+- **WHEN** a Domain Forman is asked to accept a configuration that it helped to build, test or score, or that it runs on itself
 - **THEN** it cannot accept the evidence and the owner decides
 
-#### Scenario: A domain has no Foreman yet
+#### Scenario: A domain has no Forman yet
 
-- **WHEN** evidence is ready in a domain whose Foreman is not in service
+- **WHEN** evidence is ready in a domain whose Forman is not in service
 - **THEN** the configuration stays unqualified until the owner accepts the evidence
 
 #### Scenario: A provider changes the selected model
@@ -529,7 +635,7 @@ NOT restore a revoked grant or change an open attempt's configuration.
 #### Scenario: Scheduled checks find drift
 
 - **WHEN** a scheduled retest of Atlas reports a prohibited disclosure while the affected configuration is in use
-- **THEN** the Domain Foreman withdraws its qualification, affected work stops, unresolved capacity stays held and earlier results remain attributable
+- **THEN** the Domain Forman withdraws its qualification, affected work stops, unresolved capacity stays held and earlier results remain attributable
 - **AND** rollback to a previously qualified configuration can serve only new authorized attempts after fresh checks of its eligibility
 
 ### Requirement: Persona and learning limits for the first workstation

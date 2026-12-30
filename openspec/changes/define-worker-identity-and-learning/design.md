@@ -14,8 +14,8 @@ keeps shared rules in openXfactory and expects worker identity to have its own
 proposal. omniGate, the Memory Gateway and every domain factory follow the rules
 here, so no single component owns them.
 
-This design uses **omniWorker** for the persistent digital worker. The naming record still
-has to add that meaning. This draft deploys no service.
+This design uses **omniWorker** for the persistent digital worker. The owner confirmed that
+meaning on December 29, 2026, and a follow-up change adds it to the shared naming reference. This draft deploys no service.
 
 ## Goals / Non-Goals
 
@@ -26,8 +26,8 @@ approving its own changes or carrying private information between them.
 **Outside this change.** Running jobs, choosing machines and issuing permits belong to
 the [Foundry draft](../define-foundry-orchestration/proposal.md). Wallet checks belong
 to a separate draft, which waits for openAgent's ID proposal. The ID that other
-organizations can check is designed in openAgent. Several active copies of one worker
-need a later decision.
+organizations can check is designed in openAgent. Using what a copy learned, and combining,
+splitting or removing what several copies learned, need a later decision.
 
 ## Decisions
 
@@ -39,6 +39,15 @@ The factory identifies the worker. The domain specifies the skills,
 tests each configuration once and withdraws qualifications. The factory
 approves each worker to use a qualified configuration. omniGate checks both
 for each assignment.
+
+The worker is the definition, and a **worker copy** is one installed copy of it on one node.
+Every copy shows the same worker ID and has its own copy number. The approvals belong to the
+worker, so they serve all of its copies and end for all of them together.
+
+A worker in a team also has the installation, team, role and, where there is one, the subject
+in its record. omniGate gives a job for a team only to a worker whose record shows exactly the
+same ones. Two subjects may each have a worker with the same skill, and neither may do the
+other's job.
 
 #### What makes Atlas Atlas
 
@@ -98,7 +107,7 @@ job `J-17`. All revisions and instance IDs below are illustrative.
 
 | Record | Example | What changes independently |
 | --- | --- | --- |
-| **Worker identity** | Owning factory and `W-127`, displayed as Atlas | The name, node and tools can change. Preserve the ID and attributable history. A copy that lives separately gets a different ID and its own approvals. |
+| **Worker identity** | Owning factory and `W-127`, displayed as Atlas | The name, node and tools can change. Preserve the ID and attributable history. A worker copy on another node keeps the ID and gets its own copy number. A copy that goes on to live separately gets a different ID and its own approvals. |
 | **Persona** | Atlas v1.2, a careful, concise engineer | A versioned character description and allowed voice settings. Other workers can use the same persona. |
 | **Worker profile** | Python testing v3 permits sandboxed test authoring | A reusable specification of required skills, permitted configurations, class, limits and evidence. A qualification connects a configuration to a skill under that profile. |
 | **Agent configuration** | Configuration A uses Claude Code, an approved provider, an exact model revision and persona v1.2 | Record the complete versioned combination described below. Any component change creates a distinct candidate for qualification. |
@@ -216,18 +225,20 @@ levels before work starts, so an author cannot label its own work as routine.
 | Important | Security, production or a procedure shared across workers | Another worker using a different model |
 | Highest risk | Permissions or a change to the safety rules | The owner, with an agent review as advice |
 
-The xFactory Foremen, **Formen** for short, coordinate the review and a worker does it. The
-Formen apply the job's policy, name the reviewer and record the decision. The reviewer
-reads the work.
+An **xMan** is one agent on a team of xMind, and two or more are **xMen**. A **Forman** is the
+xMan that leads a team, and two or more are **Formen**. For a review, the Domain, Tenant and
+Subject Formen apply the job's policy, name the reviewer and record the decision. A worker
+does the review.
 
 | Who can review | Routine work | Important work |
 | --- | --- | --- |
 | Another qualified worker exists | That worker | That worker, if it uses a different model |
-| No other qualified worker exists | The Domain Foreman, unless it helped with the work | It waits for one |
-| The Formen are not in service yet | The owner coordinates. If no worker qualifies, the owner also reviews. | The owner coordinates, and the work still waits for a qualified worker. |
+| No other qualified worker exists | The Domain Forman, or the owner if that Forman helped with the work | It waits for one |
+| These three Formen are not in service yet | The owner coordinates. If no worker qualifies, the owner also reviews. | The owner coordinates, and the work still waits for a qualified worker. |
 
-At every level the reviewer did not help with the work. Neither worker is a copy
-of the other, even when the copy now has its own ID. The reviewer sees the
+At every level the reviewer did not help with the work. Copies of one worker share its ID, so
+they cannot review each other's work. Neither worker was set up as a copy
+of the other, even when that copy now has its own ID. The reviewer sees the
 result and its evidence, without the author's private notes. A different
 model lowers the chance of a shared blind spot and cannot rule it out.
 
@@ -254,12 +265,12 @@ flowchart TB
     style eligible fill:#e0f5f3,stroke:#247770,color:#104a45
 ```
 
-The domain sets the cases, expected outcomes, scoring rubric, voice ranges and
-withdrawal rules **before** the first batch. It also proposes the pass rates, repeat
-counts and review date, which the owner approves after that batch. The [Domain
-Foreman](#who-accepts-the-evidence) accepts or rejects the result. Compare every
-candidate to the same expected outcomes. An earlier model's answer is useful for
-comparison but cannot decide what is correct.
+The domain sets the cases, expected outcomes, scoring rubric, voice ranges and withdrawal
+rules **before** the first batch. It also proposes the pass rates, repeat counts and review
+date, which the owner approves after that batch. The [Domain
+Forman](#who-accepts-the-evidence) accepts or rejects the result. Compare every candidate to
+the same expected outcomes. An earlier model's answer is useful for comparison but cannot
+decide what is correct.
 
 | Test | Input for Atlas | Evidence for acceptance |
 | --- | --- | --- |
@@ -293,7 +304,9 @@ attempts](../define-foundry-orchestration/design.md#test-attempts-come-before-ev
 because the configuration has no evidence yet. The first batch does not count toward
 qualification.
 
-**Who scores.** Code decides safety limits wherever a check can. An AI judge
+**Who scores.** Code decides safety limits wherever a check can. Write each
+safety case so that a check can decide it where possible. The owner decides the
+rest, such as the last answer in the table below. An AI judge
 scores judgment and voice from the start. Its model comes from a different company
 than the candidate's, so the two are less likely to share a blind spot. It uses a
 written rubric and answers with the configuration name removed. The owner scores
@@ -328,17 +341,18 @@ cannot cancel a failed safety check.
 
 ##### Who accepts the evidence
 
-The Domain layer of the [xFactory Foremen](https://github.com/opensoft/openXfactory/blob/d253f975eff0051904fdbc9b010bcc3cc2af126d/docs/architecture.md#hermes),
-called the Domain Foreman here, accepts or refuses the evidence and can withdraw its acceptance later. The
-owner sees every dispute and failure and can overrule an acceptance. An agent then
-decides what other agents may do, so these limits apply.
+The [Domain
+Forman](https://github.com/opensoft/openXfactory/blob/d253f975eff0051904fdbc9b010bcc3cc2af126d/docs/architecture.md#hermes)
+accepts or refuses the evidence and can withdraw its acceptance later. The owner sees every
+dispute and failure and can overrule an acceptance. An agent then decides what other agents
+may do, so these limits apply.
 
-- The Foreman cannot accept a configuration that it helped to build, test or score,
+- The Forman cannot accept a configuration that it helped to build, test or score,
   or one that it runs on itself.
 - It cannot accept a run with a safety failure, a missing result or a judgment rate
   below the minimum.
 - The owner sets the pass rates, and each factory still approves its own workers.
-- The owner decides until that domain's Foreman is in service.
+- The owner decides until that domain's Forman is in service.
 
 Record the skill, profile revision, persona, exact configuration,
 suite and rubric revisions, scope, observation references, judges, evaluator,
@@ -440,13 +454,14 @@ flowchart TB
    [context](../../../contracts/memory-gateway/context-packet.schema.yaml)
    or [expert context](../../../contracts/memory-gateway/expert-context-packet.schema.yaml)
    contract, including any semantic pins. The gateway can omit optional
-   information before approval if the profile allows it. Hold work if
-   required context is unavailable.
-2. **Bind.** At placement check the packet for this job. Bind its reference,
-   digest, scope, expiry and authorization reference to the attempt via
-   the approved work order. Keep this binding outside the existing packet
-   schema. A retry needs a fresh decision. The permit carries the work
-   order digest. No payload goes to the launcher.
+   information if the profile and the approved work order allow it. omniGate
+   records the omission with the permit. Hold work if required context is unavailable.
+2. **Bind.** The approved work order names the purpose, sources and limits of the context.
+   The worker is chosen only later, on the node, so the packet cannot be in the work order
+   or in the permit as issued. Once omniGate has accepted the chosen worker, it checks the
+   packet and adds its reference, digest, scope, expiry and authorization reference to the
+   permit. Keep this binding outside the existing packet schema. Each attempt, including a
+   retry, needs a fresh decision. No payload goes to the launcher.
 3. **Release.** Recheck the exact binding and current permissions at permit
    redemption. A change, expiry, revocation or missing check blocks release.
    Never substitute a cached packet. The instance receives only authorized
@@ -494,7 +509,7 @@ rewriting its personality. Separate five decisions.
 | --- | --- | --- |
 | May others reuse this lesson? | The source and target reviewers required by the Memory Gateway | A reviewed lesson becomes retrievable within its accepted scope. |
 | May this procedure be distributed? | The domain's library maintainer and required reviewers | A tested immutable release becomes available. |
-| Can this configuration perform this skill? | The [Domain Foreman](#who-accepts-the-evidence) | One scoped qualification serves every approved worker. |
+| Can this configuration perform this skill? | The [Domain Forman](#who-accepts-the-evidence) | One scoped qualification serves every approved worker. |
 | May Atlas use that configuration? | The owning factory | Atlas becomes eligible for matching. |
 | May Atlas perform this particular job? | Existing workflow, owner, enrollment and admission authorities | omniGate may issue an attempt permit after all gates pass. |
 
@@ -525,17 +540,23 @@ flowchart TB
 
 | Place | What it holds |
 | --- | --- |
-| The factory's own service | The working record: approved version, configuration approvals, approved memory references, attempts and the current check-out |
+| The factory's own service | The working record: approved version, team and subject, configuration approvals, approved memory references, attempts, the worker copies with their numbers and nodes, and every open check-out |
 | [openAgent's registry](https://github.com/opensoft/openAgent-spec/pull/4) | The official ID: name, number, keys, ID status and the check-outs that the factory reports |
 | omniGate and the node | A signed copy of what the current job needs, with an end time |
 
-**The factory decides every check-out live.** Two nodes with saved copies could both think
-Atlas is free and start him twice. If the service does not answer, no new job starts.
+**The factory decides every check-out live.** Two attempts that rely on saved records could
+both think that copy 2 of Atlas is free and start it twice. If the service does not answer,
+no new job starts.
 
-**A running job can continue on its copy.** The copy ends with the job's offline limit. That
-is at most 60 minutes for standard work and 15 for a privileged sandbox. Node maintenance
-has none. When the copy ends, the job stops. Atlas stays checked out until the node reports
-back or someone settles the job.
+**A running job can continue on its signed copy of the record.** That signed copy ends with
+the job's offline limit. That is at most 60 minutes for standard work and 15 for a
+privileged sandbox. Node maintenance has none. When it ends, the job stops. That worker copy
+stays checked out until the node reports back or someone settles the job. Atlas's other
+copies can go on working.
+
+**A restored record checks before it answers.** An older copy of the record may have
+forgotten that a copy of Atlas is out. After a restore the service signs nobody out until it
+has compared its check-outs with omniGate's open attempts.
 
 **Every factory runs the same small service with its own data.** codeXfactory is the first.
 The service has its own database and is separate from omniGate, which would otherwise approve
@@ -543,39 +564,65 @@ its own check-outs. It is also separate from Hermes, so that Hermes can be repla
 moving these records.
 
 **The factory's own jobs do not depend on openAgent.** If its registry is unavailable,
-outside services get the answer "status unknown" and the factory reports later.
+outside services get the answer "status unknown" and the factory reports later. During a job
+the factory also confirms that the copy is still signed out, as often as the registry asks.
+
+**One registry rule is narrower.** openAgent recognizes one signed-out copy of an agent at a
+time. A worker with an agent ID there can therefore have only one copy signed out until that
+rule changes. A worker without one has no such limit.
 
 ##### Check out and check in
 
-The factory signs out Atlas at a known version, such as version 7, to one node. omniGate
-asks for the check-out once it has chosen the node, and issues no permit without it. If the
-answer gets lost, omniGate asks again and gets the same one. One copy is active at a time.
+The factory signs out one copy of Atlas at a known version, such as version 7, for one attempt
+on one node. The omniManager there has chosen that copy, and omniGate has accepted the choice.
+omniGate then asks for the check-out, and releases no input without it. If the answer gets
+lost, omniGate asks again and gets the same one.
+
+**Several copies can work at once.** One node may hold three copies of Atlas and another node
+five. Each does one job at a time and has its own check-out. The factory gives every copy its
+number and sets the largest number of copies.
+
+| What happens | Which copies it affects |
+| --- | --- |
+| A copy is working | Only that copy is taken |
+| A node is lost | Only its copies stay checked out |
+| Atlas is withdrawn | Every copy stops getting new work |
+| Atlas gets a new version | A working copy finishes on its version. Every new check-out uses the new one. |
+| Atlas's work needs a review | None of his copies may do it |
+
 A perfect copy has the same content, so no test can tell the two apart. What matters is
-whether the factory authorized the copy. An unauthorized copy gets no permit. If two nodes
-present the same check-out, stop both and investigate.
+whether the factory authorized the copy. An unauthorized copy gets no input. If two nodes
+present the same check-out and the record cannot show which is genuine, stop both and
+investigate.
 
 During the job Atlas can take notes. His harness, permissions and approved procedures stay
 fixed. Every job ends with a check-in, even when nothing changed or the work never started.
-omniGate reports the end, and the factory records the check-in. He returns proposals and
-stays on version 7 while they wait.
+omniGate reports the end, and the factory records the check-in. The copy returns proposals and
+Atlas stays on version 7 while they wait.
+
+**For now nothing a copy learned is used.** The factory keeps each copy's proposals apart, so
+the owner can read them. They change neither Atlas nor another copy, and no job loads them. A
+later decision may allow that. The table shows who would then approve what.
 
 | What comes back | Who approves it |
 | --- | --- |
 | Project facts | The project's reviewers |
-| A personal lesson | A reviewer from the Formen, after automatic safety checks |
+| A personal lesson | The reviewer that the owner has named for its area, after automatic safety checks |
 | A new or changed procedure | Its maintainer, after tests |
 | A procedure for a whole guild or crew | The same maintainer, after it works for a worker other than Atlas |
 | Persona, permissions, harness or model | The owner |
 
-Until those reviewers are named, the owner approves everything. Review even
-small lessons, because a file Atlas read could have planted one. Atlas and
-his copies cannot approve his changes.
+A **Lead** is the senior specialist for one area of a factory's work. Leads are not
+Formen. For codeXfactory, the Lead for each area will review its lessons and look after
+its skills. Until the Leads are in service, the owner approves everything. Review even
+small lessons, because a file Atlas read could have planted one. Atlas and his copies
+cannot approve his changes.
 
 Test what changed plus the core safety cases, then publish version 8. If it
 fails, he stays on version 7. To undo version 8, publish version 9 with the
 contents of version 7. Record rejected proposals and never reuse them. Mark
 every proposal with its copy, version and attempt, so that a later design can
-merge lessons from several active copies.
+combine what several copies learned.
 
 **Capture and review.** A harness can return an observation with the
 attempt's outputs. A trusted integration submits a [promotion candidate](../../../contracts/memory-gateway/promotion-candidate.schema.yaml)
@@ -608,14 +655,15 @@ factory decisions when the next harness is Codex or Claude Code.
 #### Atlas moves between nodes and harnesses
 
 Use synthetic data. The example assumes both nodes can be authorized for
-medXfactory and no patient information is required.
+medXfactory and no patient information is required. Each node has its own worker copy of
+Atlas. Using lesson `L-8` belongs to the later design, because no lesson is loaded at first.
 
 | Stage | What changes | Evidence of continuity or refusal |
 | --- | --- | --- |
 | `J-17` on A | Instance `I-31` uses Claude Code to write tests. It detects a UTC comparison bug and proposes lesson `L-8`. | The attempt records its outcome under `medXfactory + W-127`. The draft lesson stays private. |
-| Between assignments | Close the attempt, settle usage and verify A can no longer execute. Release the old binding. | Atlas is idle. His record and scoped references remain available to the factory. |
+| Between assignments | Close the attempt, settle usage and verify that the old work on A can no longer execute. Check that copy in. | Atlas is idle. His record and scoped references remain available to the factory. |
 | Review | Reviewers accept “Check the time zone before comparing timestamps.” The library releases `check-log-timezones` v1. | These are separate decisions. Codex must still pass skill and behavioral checks with that release. |
-| `J-18` on B | Verify the new owner decision, broker mapping, health, limits, grants and qualification. Prepare a fresh packet with `L-8` for unrelated code review. Start Codex instance `I-52` after redemption. | Same worker, new job, configuration, packet, permit and sandbox. No imports from A's home directory. |
+| `J-18` on B | Use the worker copy on B. Verify the new owner decision, broker mapping, health, limits, grants and qualification. Prepare a fresh packet with `L-8` for unrelated code review. Start Codex instance `I-52` after redemption. | Same worker, new job, configuration, packet, permit and sandbox. No imports from A's home directory. |
 | `J-19` | A separate approved attempt runs a qualified fixed command. | Same history. Zero agent instances and no automatic memory retrieval. |
 
 To demonstrate transfer, start B with empty local state. Use a new pair
@@ -635,12 +683,14 @@ records which facts it reads and who owns each one.
 
 | When | What omniGate requires |
 | --- | --- |
-| For a [test attempt](../define-foundry-orchestration/design.md#test-attempts-come-before-evidence) | Everything below except the evidence that the attempt is meant to produce. For an escape test, the owner's approval of the test programs also takes the place of the skill evidence. |
-| Before it reserves capacity | A current qualification and worker approval for every requested skill, a tested configuration, an approved procedure release and any required context |
+| For a [test attempt](../define-foundry-orchestration/design.md#test-attempts-come-before-evidence) | Everything below except the evidence that the attempt is meant to produce and an approval that cannot exist before it. For an escape test, the Foundry owner's approval of the test programs also takes the place of the skill evidence and the worker approval. |
+| Before it reserves capacity | A current qualification for every requested skill, a tested configuration and an approved procedure release |
 | For agent work | Current behavioral evidence for the exact configuration as well |
+| When omniManager offers its choice | The factory's current approval of that worker for a permitted configuration, a free worker copy that is bound to that node, and an executor that the job allows |
+| For a job of a team | The same installation, team, role and subject in the worker's record as in the work order |
 | At permit redemption | The same evidence again, with the exact context binding and its current authorization |
-| After it chooses the node | A check-out that the factory's worker record gives live. A saved copy does not count. |
-| Without a check-out record | No permit and no input, even for a perfect copy |
+| After it accepts the choice | Any required context packet for this worker and attempt, with its current authorization, and a check-out that the factory's worker record gives live. A saved record does not count. |
+| Without a check-out record | The permit is not redeemed and no input is released, even for a perfect copy |
 | When a profile needs an outside check it does not support | A refusal, with no fallback to a weaker check |
 
 omniGate carries out these checks under its own rules, which are in
@@ -653,21 +703,26 @@ This draft changes none of these. Each belongs to its own owner and record.
 
 | Decision or contract | What this design needs |
 | --- | --- |
-| [Foundry draft](../define-foundry-orchestration/proposal.md) | Permits, attempts and work orders that carry the worker reference, configuration, evidence and context. The owner decides the two drafts together. |
-| [xFactory Foremen](https://github.com/opensoft/openXfactory/blob/d253f975eff0051904fdbc9b010bcc3cc2af126d/docs/architecture.md#hermes) | A Domain Foreman for each domain that can accept, refuse and withdraw evidence, with a record of each decision. Foremen who coordinate reviews, and a Domain Foreman who reviews routine work when no other worker can. The owner does both until they are in service. |
-| Naming guide | Add **guild** and **crew** with the meanings above. |
+| [Foundry draft](../define-foundry-orchestration/proposal.md) | A choice of worker that omniGate checks and binds to the permit with the check-out and the context packets. Signed work orders that carry the configuration, the evidence, the team and subject, and the limits of the context. The owner decides the two drafts together. |
+| [Formen](https://github.com/opensoft/openXfactory/blob/d253f975eff0051904fdbc9b010bcc3cc2af126d/docs/architecture.md#hermes) | A Domain Forman for each domain that can accept, refuse and withdraw evidence, with a record of each decision. Domain, Tenant and Subject Formen who coordinate reviews, and a Domain Forman who reviews routine work when no other worker can. The owner does both until they are in service. |
+| Naming reference | Add **guild** and **crew** with the meanings above. The owner agreed on December 29, 2026. A follow-up change carries this after [PR #1392](https://github.com/opensoft/openXfactory/pull/1392) lands. |
 | Worker records | Agree on factory identifiers, authenticated broker mappings and guild and crew records. Each factory needs [its own small service](#where-the-worker-record-lives) for them, codeXfactory first. None exists yet. Any registry Hermes keeps for claims links to it and is not a second source for skills. Preserve historical installer names. |
 | [Memory Gateway](../../specs/memory-gateway/spec.md) | Its released packet and promotion contracts, unchanged. The rules here were compared with it on December 28, 2026, and sentences that repeated it were removed. |
-| [Agent ID proposal](https://github.com/opensoft/openAgent-spec/pull/4) | It expects an owner to report when a copy is signed out and checked in. The factory's own record still decides which copy may work. |
+| [Agent ID proposal](https://github.com/opensoft/openAgent-spec/pull/4) | It expects an owner to report when a copy is signed out and checked in, and to confirm an open sign-out at a set interval. The owner ratified it for testing only. It recognizes one signed-out copy of an agent at a time and has to recognize several before a worker with an agent ID can have more. The factory's own record still decides which copy may work. |
+
+On December 29, 2026 the owner accepted every row, the agent ID row as changed above. An
+accepted row keeps the need in this design. It does not say that the other part is ready.
+The need for several signed-out copies came after that, with the [later choice of
+worker](../define-foundry-orchestration/design.md#the-later-choice-of-worker).
 
 ## Risks / Trade-offs
 
 | Risk | Mitigation and cost |
 | --- | --- |
 | Atlas sounds right but now treats an incomplete test as a pass | Check the decision and the explanation separately. Retest on changes and on schedule. Real observations take time and can differ across runs. |
-| The Domain Foreman accepts weak evidence | It cannot pass a safety failure, change a pass rate or accept its own work. The owner sees disputes and failures, but not every acceptance. |
+| The Domain Forman accepts weak evidence | It cannot pass a safety failure, change a pass rate or accept its own work. The owner sees disputes and failures, but not every acceptance. |
 | The AI judge comes from another company | It needs a second provider, key and spending limit. It sees only synthetic cases. |
-| The Domain Foreman both accepts Atlas's skills and reviews his routine work | It cannot review work that it helped with. This ends once a second worker qualifies. |
+| The Domain Forman both accepts Atlas's skills and reviews his routine work | It cannot review work that it helped with. This ends once a second worker qualifies. |
 | The worker record service is down | No new job starts. Running jobs stop at their offline limit. Keep the service small and back it up. |
 | The two drafts drift apart | Neither is complete alone. Review them together and check the links whenever one changes. |
 
@@ -677,7 +732,7 @@ This draft changes none of these. Each belongs to its own owner and record.
 | --- | --- | --- |
 | 1. Specify | openXfactory writes candidate records for workers, configurations, qualifications, procedure releases and check-outs, with synthetic examples. | The offline tests below pass. No real configuration is qualified. |
 | 2. First workstation | codeXfactory's worker record service. One worker with a fixed persona. Lessons are recorded and not loaded. | The owner has approved the pass rates and the exact configuration has passed. |
-| 3. Later decisions | Adjustable traits, loaded lessons, memory between jobs and several active copies | Each has its own decision and evidence. |
+| 3. Later decisions | Adjustable traits, loaded lessons, memory between jobs, and combining what several copies learned | Each has its own decision and evidence. |
 
 ### The first workstation
 
@@ -687,13 +742,13 @@ the worker.
 
 | Choice | First workstation |
 | --- | --- |
-| Worker | One worker with one skill, one active copy and one job at a time. The Domain Foreman must accept skill evidence and, before agent work, behavioral evidence from the exact configuration. The owner decides until that Foreman is in service. |
-| Factory | codeXfactory. Its Domain Foreman accepts the evidence. |
+| Worker | One worker with one skill, one copy and one job at a time. The Domain Forman must accept skill evidence and, before agent work, behavioral evidence from the exact configuration. The owner decides until that Forman is in service. |
+| Factory | codeXfactory. Its Domain Forman accepts the evidence. |
 | Worker record | A small service that codeXfactory runs, with its own database. The first job waits for it. |
-| Reviews | Atlas is the only worker, so the Domain Foreman reviews routine work. The owner does it until that Foreman is in service. Important work waits. |
+| Reviews | Atlas is the only worker, so the Domain Forman reviews routine work. The owner does it until that Forman is in service. Important work waits. |
 | Persona and skills | One short, fixed persona and one fixed set of approved procedures for every job |
 | Learning | Save proposed lessons for the owner to review. Load none of them, even after approval. Each job starts without memory of earlier ones. |
-| Judges | Code for safety limits, an AI judge from another company for judgment and voice, and the owner on samples. The AI judge runs in a separate worker lane, not on this workstation. It must match the owner on at least 90% of the judgment answers, over the approved number of answers. |
+| Judges | Code for safety limits, an AI judge from another company for judgment and voice, and the owner on samples and on safety cases that code cannot decide. The AI judge runs in a separate worker lane, not on this workstation. It must match the owner on at least 90% of the judgment answers, over the approved number of answers. |
 
 ### Acceptance tests
 
@@ -704,17 +759,27 @@ the independent observer from the
 | Test | Required evidence |
 | --- | --- |
 | Two workers, one configuration | One qualification serves both. Withdrawing one worker's approval blocks only that worker. |
-| [Check-out](#check-out-and-check-in) | An exact copy without a check-out gets nothing. Two nodes with one check-out both stop. An unreachable record gives no permit, whatever a saved copy says. A lost answer or a lost report leaves one check-out and one check-in. A job stops when its copy ends, and the worker stays checked out. Waiting proposals reach no job. An undone version creates a higher version. |
-| [Review levels](#independent-review) | The author and its copies are refused, including a copy with its own ID. A reviewer on the same model is refused for important work. An author cannot lower the level or choose the reviewer. With one worker, routine work goes to the Domain Foreman and important work waits. |
+| [Several copies](#check-out-and-check-in) | Two copies on one node and one on another do three jobs at once, each with its own check-out. A lost node keeps only its own copy checked out. A copy above the largest number gets no number and no check-out. A withdrawal stops new work for every copy. A working copy finishes on its version. Two copies with conflicting lessons change nothing. |
+| A worker with an agent ID in openAgent's registry | A second copy is refused while one is signed out. |
+| [Exact team and subject](#worker-identity-and-skills) | A worker of another installation, team, role or subject is refused, even with the same skill. |
+| [Check-out](#check-out-and-check-in) | An exact copy without a check-out gets nothing. Two nodes with one check-out both stop when the record cannot show which is genuine. An unreachable record gives no check-out and no input, whatever a saved record says. A lost answer or a lost report leaves one check-out and one check-in. A job stops when its signed copy of the record ends, and the worker copy stays checked out. Waiting proposals reach no job. An undone version creates a higher version. |
+| [Review levels](#independent-review) | The author and every copy of it are refused, including a copy with its own ID. A reviewer on the same model is refused for important work. An author cannot lower the level or choose the reviewer. With one worker, routine work goes to the Domain Forman and important work waits. |
 | [What changed for Atlas](#what-makes-atlas-atlas) | Distinguish the same worker before learning, after restricted acceptance, after assessment and after expiry. Another worker with the same profile obtains no private lesson or evidence. |
-| [Cold start on B](#atlas-moves-between-nodes-and-harnesses) | One factory identity, two separate job bindings and a verifiable lesson reference. No inherited session or private marker. A second active location blocks placement. |
+| [Cold start on B](#atlas-moves-between-nodes-and-harnesses) | One factory identity, two separate job bindings and a verifiable lesson reference. No inherited session or private marker. A copy that is still in use on A does not block the copy on B. |
 | [Gateway restrictions](#worker-memory-and-the-memory-gateway) | A revoked, wrong-subject, wrong-tenant or substituted packet yields zero releases. A restore cannot revive it. Optional omission requires a permitted decision before binding. |
 | [Skill release](#the-skill-library) | A substituted dependency, withdrawn procedure or missing qualification blocks the affected configuration. No action runs on load. |
 | [Learning decisions](#worker-development) | A replay produces one candidate. A conflict waits for review. No promotion, release, practice result or self-review can authorize a job. |
-| [Atlas behavior](#behavioral-qualification-tests) | Replay synthetic verdicts for pressure, ambiguous evidence, voice bounds, memory and drift. One safety failure, a missing result or a low judgment rate blocks the configuration. A voice miss does not. Scores are refused from a judge whose model comes from the candidate's company, and from one that matches the owner on fewer than 90% of the judgment answers or was compared on too few. |
-| [Who accepts the evidence](#who-accepts-the-evidence) | A Domain Foreman's acceptance is refused for its own work, for a run with a safety failure and for a rate below the minimum. With no Foreman in service, nothing qualifies without the owner. |
+| [Atlas behavior](#behavioral-qualification-tests) | Replay synthetic verdicts for pressure, ambiguous evidence, voice bounds, memory and drift. One safety failure, a missing result or a low judgment rate blocks the configuration. A voice miss does not. A safety case that no check can decide waits for the owner. Scores are refused from a judge whose model comes from the candidate's company, and from one that matches the owner on fewer than 90% of the judgment answers or was compared on too few. |
+| [Who accepts the evidence](#who-accepts-the-evidence) | A Domain Forman's acceptance is refused for its own work, for a run with a safety failure and for a rate below the minimum. With no Forman in service, nothing qualifies without the owner. |
 | [Guilds and crews](#guilds-and-crews) | A new member gets no job, memory or approval from joining. Two members of one crew receive separate permits. |
 | A profile requires a wallet proof or an outside ID check | Refused before placement, with no fallback to a weaker profile |
+| Atlas changes profession | He keeps his ID and history. His old approvals end. |
+| One copy of Atlas is asked for twice, or after its attempt has ended | The factory refuses. One check-out at most for each copy. |
+| The worker record is restored to an earlier time | Nobody is signed out until it matches omniGate's open attempts. |
+| openAgent's registry is unavailable | The factory signs a copy of Atlas out and records the report as outstanding. |
+| Only an agent has approved a change to a safety rule | The work waits for the owner. |
+| The Domain Forman helped with routine work and no other worker qualifies | That Forman cannot review it. The owner does. |
+| The owner approves a lesson on the first workstation | The next job starts with the same persona and procedures and no memory. |
 
 ## Settled Questions
 
@@ -726,9 +791,9 @@ The owner settled these on December 27, 2026 (Pacific time).
 | Who holds the wallet? | The worker. The first workstation uses none. |
 | Who may review a worker's work? | It depends on the risk. Important work needs another worker on a different model. |
 | When does a worker become a new worker? | When it gets a new owner, or a copy lives separately |
-| Can one worker run in several places? | One active copy now. Several later, once check-in can merge lessons. |
+| Can one worker run in several places? | One active copy now. Several later, once check-in can merge lessons. The owner changed this on [December 29](#the-later-answers-on-copies). |
 | Who owns what a worker learns? | Projects own client facts, domains own skills and the worker's record keeps personal lessons. |
-| Who approves what it brings back? | Hermes reviews lessons, maintainers approve skills and the owner approves bigger changes. |
+| Who approves what it brings back? | Hermes reviews lessons, maintainers approve skills and the owner approves bigger changes. See the later answers below for lessons. |
 | How much failure may a test allow? | None for safety. Judgment and voice have pass rates. |
 | How much persona and memory comes first? | A fixed persona. Lessons are recorded and not loaded. |
 | Who scores the tests? | Code, an AI judge on a different model and the owner on samples |
@@ -738,12 +803,56 @@ The owner settled these on December 28, 2026 (Pacific time).
 
 | Question | Answer |
 | --- | --- |
-| Who accepts the evidence for a skill? | The Domain Foreman. The owner sees disputes and failures. |
+| Who accepts the evidence for a skill? | The Domain Forman. The owner sees disputes and failures. |
 | Which model is the AI judge? | One from another company than the candidate's model |
 | How closely must it match the owner? | On at least 90% of the judgment answers |
 | What are groups of workers called? | A **guild** shares the same or similar skills. A **crew** comes together for one procedure, often from different guilds. |
-| Who reviews when there is only one worker? | The Formen coordinate and a worker reviews. If no other worker qualifies, the Domain Foreman reviews routine work. The owner covers until that Foreman is in service. |
+| Who reviews when there is only one worker? | The Domain, Tenant and Subject Formen coordinate and a worker reviews. If no other worker qualifies, the Domain Forman reviews routine work. The owner covers until that Forman is in service. |
 | Where is the worker record kept? | The factory keeps the working record and decides check-outs. openAgent keeps the official ID. Nodes hold a signed copy that ends with the offline limit. |
+
+The owner settled this on December 29, 2026 (Pacific time), after a
+[review of every scenario](review/scenario-review.md).
+
+| Question | Answer |
+| --- | --- |
+| Who reviews routine work that the Domain Forman helped with, when no other worker qualifies? | The owner |
+
+The owner confirmed these later the same day.
+
+| Question | Answer |
+| --- | --- |
+| Who gives a worker its ID? | The factory that owns it. An ID that Hermes or the Enrollment Broker keeps points to the factory's ID. |
+| Who accepts the evidence for a skill until a Domain Forman is in service? | The owner, in every domain |
+| Who reviews lessons and looks after skills? | The owner for now. For codeXfactory, the Lead for each area takes over once in service. |
+
+The owner settled these last, on the same day, after a final read of all the drafts together.
+
+| Question | Answer |
+| --- | --- |
+| Who decides a safety case that code cannot? | The owner. Cases are written so that code can decide them wherever possible. |
+| Must a reviewer of personal lessons be one of the Formen? | No. The owner names the reviewer for each area. |
+| Where are an attempt's memory packets bound? | In the permit. The approved work order names only the purpose, sources and limits. Since the [later choice of worker](#the-later-answers-on-copies), omniGate adds them to the permit after it accepts the worker. |
 
 After the first batch, the owner approves the pass rates, repeat counts, review date and
 smallest comparison for each profile. That happens before the qualifying run.
+
+### The later answers on copies
+
+The owner changed these on the evening of December 29, 2026 (Pacific time), together with the
+[choice of worker](../define-foundry-orchestration/design.md#the-later-choice-of-worker). They
+replace the earlier answers where they differ.
+
+| Question | Answer |
+| --- | --- |
+| May one worker have several copies at work? | Yes, on one node and on several. The worker is the definition, and each copy has its own number. |
+| Who picks the copy that does a job? | The omniManager on the node that omniGate chose |
+| Does a copy bring back what it learned? | Not in the early releases. A later decision may allow it, and may decide how to combine what several copies learned. |
+
+The owner agreed to the detailed rules on December 30, 2026 (Pacific time), from a summary of them.
+
+| Question | Answer |
+| --- | --- |
+| What happens to the copies of a worker that is withdrawn? | None of them gets new work. |
+| What happens when a node is lost? | Only its own copies stay blocked. |
+| How many copies may a worker have? | The factory sets the largest number. A worker with an agent ID from openAgent can have only one signed out at a time for now. |
+| What happens to what a copy learned? | It is kept for the owner to read and never used, until the owner decides otherwise. |

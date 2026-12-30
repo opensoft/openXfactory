@@ -16,5 +16,9 @@ origin:
     chose to keep the change to the lease rule in its own draft,
     add-temporary-host-record. On 2026-12-28 Brett Heap chose which rules move to
     openXfoundry's own specification, and Claude split the draft accordingly.
+    On 2026-12-29 Brett Heap moved the choice of worker from omniGate to the
+    omniManager on the chosen node, and allowed several copies of one worker.
+    On 2026-12-30 Brett Heap decided that every agent runs inside openBot until a
+    trial compares it with Claude Code alone.
   proposed_by: Codex at Brett Heap's request
   proposed_on: 2026-12-26

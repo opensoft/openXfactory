@@ -30,15 +30,23 @@ other, so one replaceable slot for both would not make either replaceable.
   sessions and routes notifications. **agentRooms** manages conversation
   access and history. A participant can discuss a job without gaining the
   right to submit it or see its results. See [the two paths](design.md#communication-and-execution).
-- Keep admission, worker choice, capacity and the record of every attempt in
-  omniGate. Existing authorities keep control of approval, enrollment, clearing
-  and enforcement.
+- Keep admission, the choice of machine, capacity and the record of every attempt in
+  omniGate, which has [its own
+  repositories](https://github.com/opensoft/openXfactory/pull/1414). Existing
+  authorities keep control of approval, enrollment, clearing and enforcement.
 - Take the rules for **omniWorkers**, the persistent digital workers, from the
   [worker draft](../define-worker-identity-and-learning/proposal.md). It covers
   identity, skills, persona, memory, learning, tests and review. omniGate refuses
   a worker or an agent configuration without current evidence.
 - Keep wallet checks in their own draft, which waits for openAgent's ID proposal.
   The ID that other organizations can check is designed in openAgent.
+- Let the machine [choose the worker](design.md#placement-and-evidence). omniGate sends a job
+  to one omniNode. The manager there picks a free worker copy and the program that does the
+  work. omniGate checks that choice before it releases any input.
+- Run every agent [inside openBot](design.md#every-agent-runs-inside-openbot) for now. A trial
+  compares it with Claude Code alone, and then the owner decides again.
+- Send a job for a team only to a worker with exactly that installation, team, role and
+  subject.
 - Call the local host manager **omniManager**. It manages the workers on
   an omniNode, checks local limits, requests lease renewal and reports evidence.
   Existing installer names and service identifiers remain unchanged.
@@ -49,16 +57,17 @@ other, so one replaceable slot for both would not make either replaceable.
   [openXfoundry's draft](https://github.com/opensoft/openXfoundry-spec/pull/2). It covers placement, worker location, the agent runtime,
   openBot, costs, sandbox records, recovery and replacing a part.
   See [where the rules live](design.md#context).
-- Bind each permit to the digest of the approved work order, so the machine
-  refuses any action the approval did not cover.
+- Bind each permit to the digest of the approved work order, which the approval
+  service signs. The machine then refuses any action the approval did not cover.
 - Let an approved job choose an agent and model from approved lists, with a
   spending cap and rules on which providers may see its data.
 - Require the machine to redeem a single-use **start permit** before it receives
   any input. Withdrawn authority then stops work at the machine, whichever
   launcher delivered it.
-- Allow at most one open attempt per job. Hold uncertain work for evidence and
-  never retry it blindly. The person who approved a job settles what evidence cannot.
-  The xFactory Foremen settle a job that only agents approved.
+- Allow at most one open attempt per job. Hold uncertain work for evidence and never
+  retry it blindly. The person who approved a job settles what evidence cannot, and the
+  Foundry owner steps in when that person is gone. The Domain, Tenant and Subject Formen
+  settle a job that only agents approved.
 - Limit how long a machine may work after it loses contact.
 - Start with [one owned workstation](design.md#the-first-workstation) for codeXfactory
   and a test repository. It waits for the signed installer. Governed lanes follow.
@@ -69,17 +78,19 @@ other, so one replaceable slot for both would not make either replaceable.
 - [Match the isolation to the risk](design.md#match-the-isolation-to-the-risk) of each
   job: a container, WSL under its own account or a virtual machine. Fixed rules in
   omniGate choose the level. A job with client data or the open internet always gets a
-  virtual machine. With client data its agent gets one too. The xFactory Foremen decide
-  when no rule fits. The job runs only on a node that supports its level.
+  virtual machine. With client data its agent gets one too. The Domain, Tenant and
+  Subject Formen decide when no rule fits. The job runs only on a node that supports its
+  level.
 - Add a **privileged sandbox** where an agent can have administrator rights without
   having them on the machine. Several jobs can build, verify, reuse and destroy it.
 - Let an agent [look up protected records](design.md#look-up-protected-records-during-a-job)
   during a job through the Memory Gateway, within an approved scope. The route stays
   closed until it has been built and tested.
 - Add **node maintenance** as a separate, rare job type for repairs that device
-  management cannot make. The Foremen review each repair and the named owner approves it
-  for at most two hours. No repair runs before the Foremen are in service. It needs an
-  emptied node, off-node records and an independent check before the node returns to work.
+  management cannot make. The Domain, Tenant and Subject Formen review each repair and
+  the named owner approves it for at most two hours. No repair runs before they are in
+  service. It needs an emptied node, off-node records and an independent check before
+  the node returns to work.
 
 ## Capabilities
 
@@ -87,7 +98,7 @@ other, so one replaceable slot for both would not make either replaceable.
 
 - [`foundry-orchestration`](specs/foundry-orchestration/spec.md) defines the
   separation of communication and execution, the caller API, rings, test attempts,
-  permits, offline limits, the launcher contract, agent and model choice, isolation
+  permits, the choice of worker, offline limits, the launcher contract, agent and model choice, isolation
   levels, privileged sandboxes, record lookups, the approval of node repairs, held jobs
   and who signs off a result.
 
@@ -131,9 +142,12 @@ The design depends on separate decisions.
   together, before either is ratified.
 - The [worker draft](../define-worker-identity-and-learning/proposal.md) supplies
   the worker IDs, qualifications and approvals that omniGate checks.
-- The ratified Connect design places participation in the Omnigent control plane.
-  Capacity and reservations need to move to omniGate.
-- Several workers on one node need the
+- [omniGate's own repositories](https://github.com/opensoft/openXfactory/pull/1414) decide where
+  omniGate is built. The owner ratified that change on December 29, 2026.
+- omniGate holds ring participation, capacity and reservations. The ratified Connect
+  design placed them in the Omnigent control plane, and the owner agreed to the move on
+  December 29, 2026.
+- Several workers on one node, or several copies of one worker, need the
   [enrollment successor](https://github.com/opensoft/openXfactory/pull/1389).
   Its local worker IDs need an explicit mapping to factory worker IDs.
 

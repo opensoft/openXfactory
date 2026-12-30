@@ -9,10 +9,20 @@ follow them or rely on them. The `foundry-operations` specification in
 [openXfoundry](https://github.com/opensoft/openXfoundry-spec) says how omniGate, omniManager
 and openBot carry them out.
 
-Three names are used throughout. The **Foundry owner** is the person accountable for this
-Foundry and its rules. A **node owner** owns a machine and chooses the rings it serves.
-The **approval service** is the part of xMind that records approvals, hands out claims and
-records outcomes. Hermes does this today.
+These names are used throughout. The **Foundry owner** is the person accountable for this
+Foundry and its rules. The **Foundry operator** is the person who runs it from day to day.
+The Foundry owner names that person and does the work until then. A **node owner** owns a
+machine and chooses the rings it serves. The **approval service** is the part of xMind that
+records approvals, hands out claims and records outcomes. Hermes does this today.
+
+An **xMan** is one agent on a team of xMind, and two or more are **xMen**. A **Forman** is the
+xMan that leads a team, and two or more are **Formen**. These rules call on three of them, the
+Domain, Tenant and Subject Formen.
+
+A **worker copy** is one installed copy of an omniWorker on one node. It has the worker's ID
+and its own copy number. An **executor** is the program on a node that runs the work of an
+attempt. For agent work it is openBot, and the agent runs inside it. The action executor is a
+smaller part inside the sandbox.
 
 Four parts are defined in `foundry-operations`. The **agent runtime** runs the agents of one
 attempt. The **action gate** checks and records every action an agent asks for. The **key
@@ -30,7 +40,8 @@ SHALL use the neutral job envelope and approved domain extensions. omniGate SHAL
 authenticate the caller, resolve scope and enforce authorization on each
 operation, including reads and repeat requests. Node, worker, launcher and
 runtime names, credentials and native task identifiers SHALL NOT be required
-inputs and SHALL NOT appear in caller discovery. Discovery MAY list the agents and
+inputs and SHALL NOT appear in caller discovery. A caller SHALL NOT choose a node, a
+worker, a worker copy or an executor. Discovery MAY list the agents and
 models a caller is allowed to request. A job identifier SHALL remain
 usable after a launcher or runtime change. Every unsuccessful answer SHALL state
 whether the request was refused, had no effect and may be retried, or has an
@@ -69,7 +80,9 @@ for a job. A shared reference SHALL NOT grant access to results. It SHALL be
 opaque and SHALL be resolved under the reader's own identity.
 
 A session registered for communication SHALL NOT hold a right to submit, approve
-or cancel a job. An agent or automated client SHALL NOT approve a job it requested.
+or cancel a job. An agent or automated client SHALL NOT approve a job it
+requested. When a session and a worker share a device, they SHALL use separate
+operating system accounts, agent profiles and credentials.
 
 #### Scenario: A conversation is replayed
 
@@ -90,6 +103,11 @@ or cancel a job. An agent or automated client SHALL NOT approve a job it request
 
 - **WHEN** one device hosts a communication session and an enrolled worker
 - **THEN** they use different operating system accounts, agent profiles and credentials and neither can read the other's files
+
+#### Scenario: An agent approves its own request
+
+- **WHEN** an agent requests a job and then tries to approve it
+- **THEN** the approval is refused and recorded and the job does not start
 
 ### Requirement: Every attempt belongs to one ring
 
@@ -159,27 +177,110 @@ of the level under test.
 - **WHEN** the digest of the test programs differs from the approved one, or a test needs an opening that the approval does not name
 - **THEN** omniGate refuses the attempt and nothing starts
 
+### Requirement: omniManager chooses the worker and omniGate checks the choice
+
+omniGate SHALL choose the node for each attempt and SHALL send the job to that node only.
+The omniManager of that node SHALL choose one free worker copy there and one executor. For
+agent work it SHALL also choose which of the permitted agent configurations to use. The
+choice SHALL stay within the permit. It SHALL NOT raise the execution class, lower the
+isolation level or avoid the action gate or the key broker. omniManager SHALL apply the
+job's safety limits to every executor.
+
+omniManager SHALL NOT approve its own choice. omniGate SHALL accept a choice only when all
+of these hold:
+
+- it comes from the host that the permit names, with the same proof as a redemption, before
+  the permit expires
+- the current binding places that worker copy on that node, and no other attempt holds it
+- the worker has a profile that the permit allows, and a current approval from the factory
+  for every chosen configuration or for the fixed command, each of them permitted and
+  currently qualified
+- the approved work order allows the executor by version and digest, and the node's isolation
+  evidence covers it where the job has an isolation level
+- for a job of a team, the worker's record shows exactly the installation, team, role and
+  subject that the approved work order names, and no subject when it names none
+- the worker is the one that a clearing operation, a review decision or a crew's record has
+  named, where one of these has named a worker
+
+For a test attempt omniGate SHALL skip only the evidence that the attempt is meant to
+produce. It SHALL record an accepted choice before it answers, and the choice SHALL NOT change
+during the attempt. omniGate SHALL then ask the factory to sign that worker copy out. A
+choice that omniGate refuses SHALL release no input. omniManager MAY offer another one until
+the permit expires, as often as `foundry-operations` allows. When the factory refuses the check-out of an accepted choice, the
+attempt SHALL close as never started.
+
+When no worker copy on the node fits, omniManager SHALL return the permit unused, with proof
+that nothing started. The job SHALL then wait, go to another node under a new attempt or be
+refused. A worker that is only similar SHALL NOT receive it.
+
+#### Scenario: A node has several copies of one worker
+
+- **WHEN** a node holds three copies of a qualified worker, one of them is free and omniManager chooses that one with an allowed executor
+- **THEN** omniGate accepts the choice and asks the factory to sign out that worker copy and no other
+
+#### Scenario: A choice fails a check
+
+- **WHEN** omniManager chooses a worker copy that is in use or bound to another node, or a worker without a current approval
+- **THEN** omniGate refuses the choice, releases no input and records the refusal
+
+#### Scenario: A choice goes beyond the permit
+
+- **WHEN** omniManager chooses dangerBot for a standard job, an executor that the approved work order does not allow, or an agent configuration that the permit does not allow
+- **THEN** omniGate refuses the choice and nothing starts
+
+#### Scenario: Only another subject's worker is free
+
+- **WHEN** a job names subject A's Forman and the node has only subject B's Forman, with the same skill
+- **THEN** omniGate refuses that worker, nothing of subject B's memory is opened and the job waits or is refused
+
+#### Scenario: No worker on the node fits
+
+- **WHEN** omniManager finds no fitting worker copy on its node and returns the permit unused
+- **THEN** the attempt closes as never started, its reservation is released once and another node may receive the job under a new attempt
+
 ### Requirement: Host-redeemed start permit
 
-omniGate SHALL issue one expiring, single-use permit per attempt. It SHALL bind the
-recovery number, job, attempt number, factory worker reference, node, lease and binding
-revision, qualified skill and profile references, policy, input digests, runtime
-capability grant reference, check-out and worker version, launcher, ring, class,
+omniGate SHALL issue one expiring, single-use permit per attempt, once it has chosen the
+node and reserved capacity. The permit SHALL bind the recovery number, job, attempt number,
+node, lease, qualified skill and profile references, permitted configurations or fixed
+command, policy, input digests, runtime capability grant reference, launcher, ring, class,
 isolation level, sandbox if any, remaining allowance, start deadline, run deadline and
-offline limit. It SHALL bind the digest of the approved work order. That work order
-SHALL name every allowed action and network address and SHALL identify the fixed command
-or the approved openBot, runtime and agent configurations as applicable. For agent work
-it SHALL bind the persona and applicable behavioral evidence references. It SHALL also
-bind any selected procedure releases and context decisions for this attempt.
+offline limit. For a job of a team it SHALL bind the installation, team, role and subject.
+It SHALL name the mode that omniGate runs in, as the `factory-component-assembly` rules
+define it. It SHALL bind the digest of the approved work order. Only a key grant, a
+remaining allowance, an isolation level or the fields of a team MAY be marked as not
+applicable, when the job has no use for them. omniGate SHALL check that marking against the
+approved work order.
+
+The permit SHALL name no worker and SHALL say that the worker is still open. The one
+exception is a worker that a clearing operation, a review decision or a crew's record has
+already named. The permit SHALL then carry that name as a limit on the choice. After
+omniGate has accepted a choice, it SHALL add to its record of the permit the worker and its
+version, the worker copy and its binding revision, the executor, any chosen agent
+configurations, the check-out, and any context packets and access decisions for this attempt.
+From then on these SHALL bind the attempt as the permit's own fields do.
+
+The **approved work order** SHALL be a separate record that the approval service signs when
+the job is approved. It SHALL hold only what is known by then and SHALL NOT change
+afterward. It SHALL name every allowed action and network address, and every executor that
+the job may use by version and digest. For agent work it SHALL list only releases of openBot
+as executors, because no agent runs outside it. It SHALL identify the fixed command or the
+approved runtime and agent configurations as applicable. For agent work it SHALL bind the
+persona and applicable behavioral evidence references. It SHALL also bind any selected
+procedure releases. omniGate SHALL issue no permit for a work order that lacks that signature
+or lists another executor for agent work. Work whose digest differs from the permit's SHALL
+NOT start.
 
 omniManager SHALL check the local worker mapping and redeem the permit before receiving
 usable inputs or starting work. It SHALL authenticate as the bound host with a
 short-lived host proof, issued by the Enrollment Broker, that names the host, lease and
 permit. At redemption omniGate SHALL recheck approval, any required clearing admission
-record, ring membership and selection, consent, lease revision, isolation evidence,
-check-out, capability grant, qualifications and reservation. A lease renewal that
-changes neither host, worker nor profile SHALL NOT invalidate a permit. A failed check
-SHALL release no input.
+record, ring membership and selection, consent, lease revision, isolation evidence, the
+accepted choice, check-out, context packets, capability grant, qualifications and
+reservation. Only then SHALL it count the permit as redeemed and release the input. An
+accepted choice alone SHALL NOT redeem a permit, and the permit of a closed attempt SHALL NOT
+be redeemed. A lease renewal that changes neither the host, the profile nor the binding of
+the chosen worker copy SHALL NOT invalidate a permit. A failed check SHALL release no input.
 
 omniManager SHALL journal its intent before redemption and the attempt number
 before a start. It SHALL refuse a number equal to or lower than the highest it has
@@ -197,6 +298,11 @@ input arrived, and only host evidence or a recorded decision SHALL close the att
 - **WHEN** the node owner withdraws consent, the approval is withdrawn or the broker revokes the lease after launch but before redemption
 - **THEN** redemption fails, no input is released, nothing starts and the refusal is recorded
 
+#### Scenario: The chosen worker is not signed out
+
+- **WHEN** omniGate has accepted a choice and the factory refuses the check-out or does not answer
+- **THEN** the permit is not redeemed, no input is released and nothing starts, and a refusal closes the attempt as never started
+
 #### Scenario: A permit is misused
 
 - **WHEN** a permit is replayed, has expired or is presented by a different host
@@ -212,6 +318,16 @@ input arrived, and only host evidence or a recorded decision SHALL close the att
 - **WHEN** one allowed action or address in a work order differs from the approved digest
 - **THEN** openBot refuses the work order, or omniManager refuses it for a fixed command, and nothing starts
 
+#### Scenario: A work order was not signed
+
+- **WHEN** a work order reaches omniGate without the approval service's signature
+- **THEN** omniGate issues no permit and records the refusal
+
+#### Scenario: A work order lets an agent run outside openBot
+
+- **WHEN** the approved work order of an agent job lists Claude Code itself, or any other program than openBot, as an executor
+- **THEN** omniGate issues no permit, records the refusal and nothing starts
+
 #### Scenario: A launch arrives without a valid permit
 
 - **WHEN** a launcher contacts a node with a missing, superseded or already redeemed permit
@@ -225,7 +341,7 @@ input arrived, and only host evidence or a recorded decision SHALL close the att
 #### Scenario: A permit expires unredeemed
 
 - **WHEN** a permit passes its expiry with no redemption recorded, even though the launcher is unreachable
-- **THEN** omniGate closes the attempt as never started and releases its reservation once, unless the permit was issued before a recovery or the inputs were readable before redemption
+- **THEN** omniGate closes the attempt as never started, releases its reservation once and reports the end of any check-out, unless the permit was issued before a recovery or the inputs were readable before redemption
 
 ### Requirement: Time limit for a host that loses contact
 
@@ -235,6 +351,11 @@ contact is lost. Work SHALL stop at the earliest of the offline limit, the run d
 the lease expiry and the end of the signed copy of the worker record. The host SHALL
 measure these limits with a clock that keeps counting during sleep and SHALL check them on
 waking before any new action.
+
+#### Scenario: A running host loses contact
+
+- **WHEN** a host that stays awake loses contact with omniGate during a job
+- **THEN** standard work stops within 60 minutes, a privileged sandbox within 15 and node maintenance at once
 
 #### Scenario: A laptop sleeps past its limit
 
@@ -248,18 +369,22 @@ Enrollment Broker cannot issue that host a lease that covers its ring. The host 
 workstation, or a host in the managed fleet that the Foundry owner names for its own
 first tests. The Foundry owner SHALL approve each record by hand.
 
-The record SHALL name the host, the fingerprint of the host's own key, one factory
-worker with its local ID on that host, the factory instance's private ring, one test
+The record SHALL name the host, the fingerprint of the host's own key, one copy of one
+factory worker with its local ID on that host, the factory instance's private ring, one test
 repository, the omniManager version, its start and end, and the reason no lease is
-available. It SHALL end within 30 days and SHALL NOT renew itself. omniGate SHALL read
-the record and SHALL NOT create, change or extend one.
+available. It SHALL end within 30 days and SHALL NOT renew itself. omniGate SHALL store
+the record and SHALL NOT create, change or extend one. Only the Foundry owner SHALL
+create, change or withdraw it.
 
 Wherever this specification or openXfoundry's `foundry-operations` specification checks a
 lease or the broker's binding of a worker to a host, omniGate and omniManager SHALL check
-the record instead. The permit SHALL bind the
-record's revision. The host SHALL sign each redemption with the record's key in place of
-the host proof. The record's end SHALL count as the lease expiry. The Foundry owner MAY
-withdraw a record at any time, with the same effect as revoking a lease.
+the record instead. The permit SHALL bind the record's revision. The host SHALL sign each
+redemption with the record's key in place of the host proof. While the record is current, it
+and its key SHALL prove the host to an omniGate that runs real work. This SHALL be the only
+exception to the rule that such a proof comes from the approved enrollment service. The
+record's end SHALL count as the lease expiry. The Foundry owner MAY withdraw a record at any
+time, with the same effect as revoking a lease. A record SHALL end when the host holds a
+lease that covers its ring.
 
 The record SHALL allow only test attempts and work on the named test repository, with no
 protected data. The host SHALL run one automated job at a time, counting jobs from every
@@ -273,7 +398,7 @@ the approval names that decision and says why it no longer applies.
 #### Scenario: The temporary record expires
 
 - **WHEN** a host asks for work or redeems a permit after its record has expired
-- **THEN** omniGate refuses it and no job starts until the Foundry owner approves a new record or the host holds a lease
+- **THEN** omniGate refuses it and no job starts until the Foundry owner approves a new record or the host holds a lease that covers its ring
 
 #### Scenario: The record is withdrawn during a job
 
@@ -282,7 +407,7 @@ the approval names that decision and says why it no longer applies.
 
 #### Scenario: A record is used outside its limits
 
-- **WHEN** a permit is redeemed by another host, with another key or omniManager version, or for another worker, repository or ring
+- **WHEN** a permit is redeemed by another host, with another key or omniManager version, or for another worker, worker copy, repository or ring
 - **THEN** omniGate refuses it, releases no input and records the attempt
 
 #### Scenario: Another automated job is running
@@ -294,6 +419,11 @@ the approval names that decision and says why it no longer applies.
 
 - **WHEN** a host that the clearing boundary governs holds a current record but the boundary does not admit the job
 - **THEN** the job does not start, because the record replaces only the lease
+
+#### Scenario: A lease was revoked earlier
+
+- **WHEN** a record is approved for a host whose last lease was revoked and the approval does not name that decision
+- **THEN** omniGate refuses the record and no job starts
 
 #### Scenario: A lease becomes available
 
@@ -325,13 +455,14 @@ without falling back to another launcher.
 #### Scenario: A launcher cannot list what it holds
 
 - **WHEN** an operator tries to retire a launcher that reports an incomplete list of held attempts
-- **THEN** the launcher cannot be retired until every open attempt has a verified end or a recorded owner decision
+- **THEN** the launcher cannot be retired until every open attempt has a verified end or a recorded decision under the rules for held work
 
 ### Requirement: Approved agent, model and spending choices
 
 An approved job MAY request an agent, model and provider. omniGate SHALL accept only
 choices allowed by the worker profile, the job's policy and its data rules, and SHALL
-record them before launch. They SHALL NOT change during an attempt. A job SHALL carry a
+record them before launch. They SHALL NOT change during an attempt, and omniManager SHALL
+choose only among them. A job SHALL carry a
 reference to a key and SHALL NOT carry the key. A key broker outside the sandbox SHALL
 use the key without revealing it to the agent. A job using a paid model SHALL have a
 spending cap. The cap SHALL cover every attempt of the job. A subscription login SHALL
@@ -345,24 +476,36 @@ successful check until the grant expires or the offline limit ends, whichever is
 omniGate SHALL refuse a profile that needs a key other than a model key until a released
 rule lets the key broker hold it.
 
-The ring, agent, model, provider, key reference and spending cap SHALL travel in fields
-that the job's approval covers. They SHALL NOT travel in extensions that are only
-descriptive.
+The ring, agent, model, provider, key reference and spending cap SHALL travel in the
+approved work order. So SHALL the installation, team and role of a job for a team, and its
+subject when it has one. They SHALL NOT travel in extensions that are only descriptive. When
+the job envelope also names an installation or a subject, omniGate SHALL refuse a job in
+which the two differ.
 
 #### Scenario: A job chooses an approved agent and model
 
 - **WHEN** a job requests an allowed agent and model with current skill and behavioral evidence for the exact combination and all other checks pass
 - **THEN** the attempt records and uses exactly those choices
 
+#### Scenario: A team job names two subjects
+
+- **WHEN** the approved work order of a job for a team names another subject than the job envelope
+- **THEN** omniGate refuses the job before it reserves capacity
+
 #### Scenario: A provider may not see the data
 
 - **WHEN** a job requests a provider that is not approved for its data
 - **THEN** it is refused before placement and no other provider is substituted
 
+#### Scenario: A paid job has no cap or an unreviewed login
+
+- **WHEN** a job selects a paid model without a spending cap, or a subscription login that nobody has reviewed
+- **THEN** omniGate refuses it before placement
+
 #### Scenario: Contact is lost during agent work
 
 - **WHEN** a host loses contact after its grant was checked at redemption
-- **THEN** model calls may continue until the grant expires or the offline limit ends, and then the broker refuses them
+- **THEN** model calls may continue until the grant expires or the offline limit ends, and then the key broker refuses them
 
 #### Scenario: A profile needs a service key
 
@@ -421,11 +564,10 @@ bound to the permit. It is the lowest level at which the job may run. Level 1 is
 container. Level 2 is WSL under its own Windows account. Level 3 is a disposable virtual
 machine.
 
-omniGate SHALL set the level with fixed rules that the Foundry owner has approved. When
-no rule fits or a fact is missing, the job SHALL wait. The Domain, Tenant and Subject
-layers of the xFactory Foremen SHALL then each return a level and a reason, and the
-highest level SHALL apply. When a layer is unsure, does not answer or is not yet in
-service, the Foundry owner SHALL decide.
+omniGate SHALL set the level with fixed rules that the Foundry owner has approved. When no
+rule fits or a fact is missing, the job SHALL wait. The Domain, Tenant and Subject Formen
+SHALL then each return a level and a reason, and the highest level SHALL apply. When a layer
+is unsure, does not answer or is not yet in service, the Foundry owner SHALL decide.
 
 A job SHALL use level 1 only when it has no administrator rights, no client or other
 protected data and no open internet. It MAY run outside code there. A job with
@@ -435,15 +577,14 @@ internet SHALL use level 3. So SHALL every other job with administrator rights. 
 has protected data, its agent SHALL run in a disposable virtual machine of its own, apart
 from the one that runs its actions.
 
-An **approved package** is outside code on a list that names its exact version and
-digest. Everything it installs SHALL be on the list too. The xFactory Foremen SHALL
+An **approved package** is outside code on a list that names its exact version and digest.
+Everything it installs SHALL be on the list too. The Domain, Tenant and Subject Formen SHALL
 approve each addition, or the Foundry owner while they are not in service.
 
-A decision by the Foremen or the owner on a level SHALL be recorded, SHALL bind the
-job's digest and SHALL cover only that job. It SHALL NOT grant any right. An approver
-MAY raise a level. An agent, a runtime and a launcher SHALL NOT lower it. The Foremen
-MAY propose a new rule, which SHALL take effect only after the Foundry owner approves
-it.
+A decision by the three Formen or the owner on a level SHALL be recorded, SHALL bind the job's
+digest and SHALL cover only that job. It SHALL NOT grant any right. An approver MAY raise a
+level. An agent, a runtime and a launcher SHALL NOT lower it. The three Formen MAY propose a
+new rule, which SHALL take effect only after the Foundry owner approves it.
 
 omniGate SHALL place a job only on an omniNode with current evidence for the job's level or
 a higher one. The job SHALL run at a level that the node has evidence for, and the permit
@@ -471,12 +612,12 @@ tested, which includes whether the sandbox could use a network. It SHALL count f
 
 #### Scenario: No rule fits the job
 
-- **WHEN** no approved rule fits a job and the Domain, Tenant and Subject Foremen answer with levels 1, 3 and 2
+- **WHEN** no approved rule fits a job and the Domain, Tenant and Subject Formen answer with levels 1, 3 and 2
 - **THEN** level 3 applies to that job alone, the three answers are recorded and the approved rules stay unchanged
 
-#### Scenario: A Foreman does not answer
+#### Scenario: A Forman does not answer
 
-- **WHEN** no rule fits a job and one Foreman is unsure or does not answer
+- **WHEN** no rule fits a job and one Forman is unsure or does not answer
 - **THEN** the job stays unplaced until the Foundry owner decides the level
 
 #### Scenario: Only a weaker node is free
@@ -527,32 +668,34 @@ using a sandbox SHALL have its own approval, permit and attempt.
 
 ### Requirement: Controlled node maintenance
 
-Administrator work on an omniNode SHALL use the node maintenance class and SHALL be
-limited to nodes the organization owns and manages. A read-only diagnosis SHALL produce
-the proposed repair. The xFactory Foremen SHALL review it first, and no repair SHALL be
+Administrator work on an omniNode SHALL use the node maintenance class and SHALL be limited
+to nodes the organization owns and manages. A read-only diagnosis SHALL produce the proposed
+repair. The Domain, Tenant and Subject Formen SHALL review it first, and no repair SHALL be
 approved until they are in service. The named owner of that group of nodes SHALL then
-approve the repair's digest, node, allowed actions and a time window of at most two
-hours. A Foreman's objection SHALL reach the owner with the proposal, and the owner
-SHALL record a reason for approving over it. The proposing agent and the Foremen SHALL
-NOT approve it. For a device that an operations factory administers, that factory's
-named owner SHALL approve it within the same limit. Rights SHALL end with the job or
-window, whichever is earlier. Allowed actions SHALL NOT include omniManager, enrollment
-identity, security tools or device management. A governed host SHALL also require a
-registered clearing operation for the maintenance.
+approve the repair's digest, node, allowed actions and a time window of at most two hours. A
+Forman's objection SHALL reach that named owner with the proposal, and that person SHALL
+record a reason for approving over it. The proposing agent and the three Formen SHALL NOT
+approve it. For a device that an operations factory administers, that factory's named owner
+SHALL approve it within the same limit. Rights SHALL end with the job or window, whichever
+is earlier. Allowed actions SHALL NOT include omniManager, enrollment identity, security
+tools or device management. A governed host SHALL also require a registered clearing
+operation for the maintenance.
 
-Diagnosis and repair SHALL run on the node itself and SHALL have no isolation level. The
-node SHALL be emptied before either one starts. The diagnosis SHALL hold no administrator
-rights. The emptied node, approved actions, time window, off-node records and independent
-check SHALL take the place of a sandbox for the repair.
+A diagnosis SHALL also use the node maintenance class and need the approval of the same
+named owner. It SHALL NOT need a review by the three Formen, because it changes nothing. Diagnosis
+and repair SHALL run on the node itself and SHALL have no isolation level. The node SHALL be
+emptied before either one starts. The diagnosis SHALL hold no administrator rights. The
+emptied node, approved actions, time window, off-node records and independent check SHALL
+take the place of a sandbox for the repair.
 
 #### Scenario: The repair changes after approval
 
 - **WHEN** a repair's digest or requested actions differ from the approval
-- **THEN** no administrator rights are granted for the difference until a person approves it
+- **THEN** no administrator rights are granted for the difference until the changed repair has been reviewed and approved again
 
 #### Scenario: A repair skips a step
 
-- **WHEN** a repair was not reviewed by the Foremen, even because they are not in service yet, was approved only by a Foreman or asks for more than two hours
+- **WHEN** a repair was not reviewed by the three Formen, even because they are not in service yet, was approved only by a Forman or asks for more than two hours
 - **THEN** no administrator rights are granted
 
 #### Scenario: The node is not eligible
@@ -562,15 +705,24 @@ check SHALL take the place of a sandbox for the repair.
 
 ### Requirement: Independent admission and clearing
 
-The Foundry SHALL preserve the applicable workflow gates, enrollment policy,
-owner choices, isolation rules and operation register. Current authority SHALL be
-rechecked at admission, permit redemption and acceptance of results. On a
-governed estate only the designated clearing authority SHALL originate execution,
-and omniGate SHALL reach such a host only through the clearing launcher. omniGate,
-launchers and runtimes SHALL NOT mint a lease, approve a job, widen a profile,
-bypass clearing or take a final external action. Approval to enroll or install
-SHALL NOT authorize any job. In this version an attempt SHALL NOT change an external
-service. It SHALL return its proposed change for a later approved step.
+The Foundry SHALL preserve the applicable workflow gates, enrollment policy, owner choices,
+isolation rules and operation register. Current authority SHALL be rechecked at admission,
+permit redemption and acceptance of results. When an approval, consent, lease, qualification
+or key grant that an attempt depends on is withdrawn while it runs, omniGate SHALL release
+no further input and SHALL request a stop. Once the host has that request, no further action
+or model call SHALL run. Without contact, the offline limit SHALL end the work. The attempt
+SHALL stay open under the rules for held work until the host proves the stop. On a governed
+estate only the designated clearing authority SHALL originate execution, and omniGate SHALL
+reach such a host only through the clearing launcher. omniGate, launchers and runtimes SHALL
+NOT mint a lease, approve a job, widen a profile, bypass clearing or take a final external
+action. Approval to enroll or install SHALL NOT authorize any job. In this version an
+attempt SHALL NOT change an external service. It SHALL return its proposed change for a
+later approved step.
+
+#### Scenario: An approval is withdrawn during a job
+
+- **WHEN** the approver withdraws a job's approval while the job is running on a connected host
+- **THEN** no further input is released, further actions and model calls are refused, the work stops and its capacity stays reserved until the host proves the stop
 
 #### Scenario: Another launcher targets a governed host
 
@@ -586,19 +738,20 @@ service. It SHALL return its proposed change for a later approved step.
 
 omniGate SHALL hold the approval service's single claim on a job. A job SHALL have at most
 one open attempt, whatever launcher or runtime created it. An attempt SHALL stay open until
-host evidence, a refused check-out, a cancellation before any permit was issued, an expired
-permit that proves no input arrived or a recorded decision closes it. A further attempt
-SHALL require proof that the earlier one never received its inputs or a fresh approval.
+host evidence or a recorded decision closes it. While it is proven that no input arrived, a
+refused check-out, a cancellation, a failed check or an expired permit SHALL also close it. A
+further attempt SHALL require proof that the earlier one never received its inputs or a
+fresh approval.
 
-An attempt is **held** when its outcome is uncertain. When a person approved the job,
-only that person, or a deputy that person has named, SHALL decide whether it may close
-or run again. When only agents or services approved the job, the Domain, Tenant and
-Subject layers of the xFactory Foremen SHALL decide together. When they disagree, or one
-is unsure, does not answer or is not yet in service, the Foundry owner SHALL decide. An
-agent that requested the job or worked on it SHALL NOT take part. No other agent,
-automated client, omniGate or requester's session SHALL decide a held job. Passing time
-SHALL raise an alert and SHALL NOT release capacity, close the job or start another
-attempt. A deputy SHALL be named before a governed lane opens.
+An attempt is **held** when its outcome is uncertain. When a person approved the job, only
+that person, or a deputy that person has named, SHALL decide whether it may close or run
+again. When neither is available any more, the Foundry owner SHALL decide and SHALL record
+why. When only agents or services approved the job, the Domain, Tenant and Subject Formen
+SHALL decide together. When they disagree, or one is unsure, does not answer or is not yet
+in service, the Foundry owner SHALL decide. An agent that requested the job or worked on it
+SHALL NOT take part. No other agent, automated client, omniGate or requester's session SHALL
+decide a held job. Passing time SHALL raise an alert and SHALL NOT release capacity, close
+the job or start another attempt. A deputy SHALL be named before a governed lane opens.
 
 #### Scenario: The node is cut off after redemption
 
@@ -610,10 +763,15 @@ attempt. A deputy SHALL be named before a governed lane opens.
 - **WHEN** evidence cannot settle a held attempt and the approver or named deputy records a decision and reason
 - **THEN** the attempt closes with its uncertainty preserved, its capacity stays held until the host question is settled and any later result from it is refused and recorded
 
+#### Scenario: The approver of a held job has left
+
+- **WHEN** evidence cannot settle a held attempt and the person who approved the job has left without naming a deputy
+- **THEN** the Foundry owner decides and records why the approver could not, and nobody else settles it
+
 #### Scenario: Only agents approved a held job
 
 - **WHEN** evidence cannot settle a held attempt whose job was approved only by agents
-- **THEN** the three Foremen layers decide with a recorded reason, a disagreement goes to the Foundry owner and another attempt still needs a fresh approval
+- **THEN** the three Formen decide with a recorded reason, a disagreement goes to the Foundry owner and another attempt still needs a fresh approval
 
 #### Scenario: Nobody answers a held job
 
@@ -626,6 +784,11 @@ omniGate SHALL verify an outcome, the approval service SHALL record it and the o
 domain SHALL approve its use. The three SHALL be separate records. A completed execution
 SHALL NOT constitute domain approval or final enforcement. On a governed host, output
 SHALL pass clearing's hosted check before omniGate uses it.
+
+#### Scenario: A job finishes and nobody has approved its result
+
+- **WHEN** omniGate has verified an outcome and the approval service has recorded it
+- **THEN** the result stays unused until the owning domain approves its use
 
 #### Scenario: A governed host reports directly
 

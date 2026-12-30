@@ -47,10 +47,13 @@ the only exception to needing a lease, in the enrollment rule and in the Rings r
 - **A record is not a lease.** The broker refuses it for enrollment, renewal and
   runner tokens.
 - **A record cannot undo a refusal.** It does not restore a refused, expired or revoked
-  lease.
+  lease. Its approval must name that decision and say why it no longer applies.
 - **The Foundry draft sets the details.** Its
   [temporary host record](../define-foundry-orchestration/design.md#the-temporary-host-record)
   covers approval, contents, withdrawal and repeats.
+- **A record also proves the host to omniGate.** [omniGate's own change, PR
+  #1414](https://github.com/opensoft/openXfactory/pull/1414), wants that proof from the
+  enrollment service. A current record is the one exception.
 - **The record replaces only the lease check.** That includes the lease's link between a
   worker and its host. Ring membership, the node owner's selection
   and limits, consent, isolation and data checks all still apply. A record never serves
@@ -73,10 +76,10 @@ None.
 ## Impact
 
 - **No schema changes.** The released lease, request and grant stay as they are, and
-  none of them can carry a temporary host record. omniGate keeps
-  the record itself and creates no Rings binding from it. The candidate Rings examples
-  refuse a machine without a binding, so their owner needs to add a way to show a
-  temporary host record. That work stays with the Rings owner.
+  none of them can carry a temporary host record. omniGate stores the record and creates
+  no Rings binding from it. Only the Foundry owner can create, change or withdraw it.
+  The candidate Rings examples refuse a machine without a binding, so their owner needs
+  to add a way to show a temporary host record. That work stays with the Rings owner.
 - **omniGate and omniManager** check the record in place of a lease. That work and its
   tests belong to the Foundry.
 - **The Enrollment Broker** keeps refusing anything that is not an enrollment. It will

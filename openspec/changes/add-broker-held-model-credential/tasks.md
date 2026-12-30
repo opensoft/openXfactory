@@ -1,8 +1,8 @@
 ## 1. Review the proposal
 
-- [ ] 1.1 Review the [requirements](specs/credential-contracts/spec.md) with the owners of the worker lanes, openBot and enrollment. Confirm that no existing lane has to change.
-- [ ] 1.2 Check that the [trial requirement](specs/credential-contracts/spec.md) still matches the owner's [answer](proposal.md#settled-questions). Verify that each trial has its own approval, naming the machine, the key reference and the end date.
-- [ ] 1.3 Compare the modified requirement with the released one again. Confirm that all released text and scenarios are still there.
+- [x] 1.1 Review the [requirements](specs/credential-contracts/spec.md) with the owners of the worker lanes, openBot and enrollment. Confirm that no existing lane has to change. The owner agreed for all three on December 29, 2026.
+- [x] 1.2 Check that the [trial requirement](specs/credential-contracts/spec.md) still matches the owner's [answer](proposal.md#settled-questions). Verify that each trial has its own approval, naming the machine, the key reference and the end date. Checked on December 29, 2026. It matches.
+- [x] 1.3 Compare the modified requirement with the released one again. Confirm that all released text and scenarios are still there. Compared again on December 29, 2026 with the main branch at `8669fb599`. Nothing is missing.
 - [x] 1.4 When a PR exists, generate its sequencing ledger rows with the real PR number, inspect the diff and require `scripts/validate-sequenced-after.py . --ledger-diff` to pass. Add the `README.md` record. Verify strict validation with the pinned CLI on that revision.
 - [ ] 1.5 Record the owner's decision on that exact revision.
 
