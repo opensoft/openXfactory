@@ -19,6 +19,8 @@ them in its published contract, and the profile SHALL NOT require a neutral erro
 vocabulary of a domain that has not adopted the API shape. A domain that has adopted it SHALL use
 the base codes of `factory-api-shape` and MAY extend them with its own.
 
+**Modified over `standardize-headless-api-first-factories`'s addition by define-headless-api-shape (2026-12-30):** — that ratified change adds this requirement and has not been archived. This block keeps its rules for domains that have not adopted the API shape and adds the base codes for those that have.
+
 #### Scenario: A new client discovers a bounded action
 
 - **WHEN** a client without UI assets or a Dashboard session presents a valid scoped machine identity

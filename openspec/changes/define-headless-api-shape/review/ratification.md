@@ -38,3 +38,5 @@ Four tests of the sequencing ledger failed, because its row for this change need
 ## Edits made with this record
 
 The status lines of the proposal and design, the design's list of owner decisions, the origin entry and task 1.2 now show this decision. The requirements are unchanged.
+
+Later the same day, the modified requirement in `factory-api-first` gained the line that this repository's checks expect. It names the open change that the requirement comes from. No rule or scenario changed.
