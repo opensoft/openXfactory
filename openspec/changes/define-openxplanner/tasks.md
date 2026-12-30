@@ -13,7 +13,7 @@
 - [x] 1.9 Have a separate reviewer check that rule and the latest fixes. It found nothing that blocks, and this version answers its smaller points.
 - [ ] 1.10 Have the owner read it, including the split of standing orders between domain and clinic.
 - [ ] 1.11 Settle the order with the drafts that this depends on, then add each to `sequenced_after` once it is on `main`.
-- [ ] 1.12 Add this change to the README's OpenSpec records and to the ordering ledger when its pull request opens.
+- [x] 1.12 Add this change to the README's OpenSpec records and to the ordering ledger when its pull request opens.
 - [ ] 1.13 Record the owner's ratification.
 
 ## 2. Prepare
