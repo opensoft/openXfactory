@@ -10,12 +10,13 @@ three subcommands that need no contract family's code:
 | `verify-factories`   | `--domain-repo` or `--domain-repo-root` alone      |
 
 Both commands run here on the same synthetic Git repositories, built with the
-helpers of the Hermes release and supported factories tests. The Hermes command
-also checks its own contracts there, and on these repositories it always
-reports exactly one finding about them, `HRC-CATALOG-INVALID`, which is not a
-dependency failure. So the comparison keeps only the release and factory
-findings, chosen by code prefix, and compares the meaning of the exit code:
-pass, findings or a dependency failure.
+helpers of the Hermes release and supported factories tests, and on a folder
+that is not a Git repository. The Hermes command also checks its own contracts
+there, and on these repositories it always reports exactly one finding about
+them, `HRC-CATALOG-INVALID`, which is not a dependency failure. Outside Git it
+stops before them. So the comparison keeps only the release, factory and
+repository findings, chosen by code prefix, and compares the meaning of the
+exit code: pass, findings or a dependency failure.
 
 Every invocation runs once, side by side, before the first test reads it.
 """
@@ -43,22 +44,29 @@ from tests.hermes_runtime_contracts.test_release_inventory import (
     _repo_with_committed_inventory,
     _synthetic_repo,
 )
-from tests.shared_contract_tools.test_boundaries import _is_family
+from tests.shared_contract_tools.test_boundaries import (
+    FILE_RECORDER,
+    _is_family,
+    is_family_file,
+    repository_files,
+)
 
 ROOT = Path(__file__).resolve().parents[2]
 RELEASE_COMMAND = ROOT / "scripts/validate-contract-release.py"
 HERMES_COMMAND = ROOT / "scripts/validate-hermes-runtime-contracts.py"
 TAG = "contract-v2.0"
 
-# The release and factory findings. Everything else the Hermes command reports
-# is about its own contracts.
+# The release, factory and repository findings. Everything else the Hermes
+# command reports is about its own contracts.
 SHARED_PREFIXES = (
     "HGR-RELEASE-",
     "HGR-REGRESSION-",
     "HRC-DOMAIN-RESOLVER-",
     "HRC-RESOLVER-MAPPING-",
+    "HRC-REPO-NOT-AVAILABLE",
 )
 HERMES_ONLY = ["HRC-CATALOG-INVALID"]
+NOT_A_REPOSITORY = "not-a-repository"  # a plain folder, outside any Git repository
 MEANING = {0: "pass", 1: "findings", 2: "dependency"}
 
 # Stand-ins for paths that exist only once the repositories are built.
@@ -160,6 +168,13 @@ def _dependency_cases() -> dict[str, tuple]:
             ["HGR-REGRESSION-DEPENDENCY"],
             "dependency",
         )
+        cases[f"{check} outside a Git repository"] = (
+            NOT_A_REPOSITORY,
+            [*hermes, "--domain-repo-root", FACTORIES],
+            [subcommand, "--domain-repo-root", FACTORIES],
+            ["HRC-REPO-NOT-AVAILABLE"],
+            "dependency",
+        )
     return cases
 
 
@@ -181,7 +196,17 @@ RELEASE_ONLY = {
     ),
 }
 
-_PROBE = textwrap.dedent(
+# The older subcommands keep reporting a folder outside Git on standard error.
+OLDER_OUTSIDE_GIT = {
+    "build": ["build", "--tag", TAG, "--output", "inventory.yaml"],
+    "verify-commit": ["verify-commit", "--commit", "HEAD"],
+    "verify-promotion": [
+        "verify-promotion", "--commit", "HEAD", "--remote", "origin", "--tag", TAG
+    ],
+    "verify-tag": ["verify-tag", "--remote", "origin", "--tag", TAG],
+}
+
+_PROBE = FILE_RECORDER + textwrap.dedent(
     """
     import contextlib, importlib.util, io, json, sys
     from pathlib import Path
@@ -196,7 +221,7 @@ _PROBE = textwrap.dedent(
     with contextlib.redirect_stdout(output):
         exit_code = command.main(sys.argv[2:])
     print(json.dumps({"exit_code": exit_code, "output": output.getvalue(),
-                      "modules": sorted(sys.modules)}))
+                      "modules": sorted(sys.modules), "files": ran_files()}))
     """
 )
 
@@ -256,6 +281,8 @@ def _build(work: Path) -> tuple[dict[str, Path], dict[str, list[str]]]:
 
     nowhere = work / "nowhere"
     nowhere.mkdir()
+    outside = work / NOT_A_REPOSITORY
+    outside.mkdir()
     mapped = []
     for repository, checkout in sorted(repos.items()):
         mapped += ["--domain-repo", f"{repository}={checkout}"]
@@ -264,6 +291,7 @@ def _build(work: Path) -> tuple[dict[str, Path], dict[str, list[str]]]:
         "failing": failing,
         "unrealized": unrealized,
         "member-absent": absent,
+        NOT_A_REPOSITORY: outside,
     }
     stand_ins = {FACTORIES: [str(checkouts)], NOWHERE: [str(nowhere)], MAPPED: mapped}
     return repositories, stand_ins
@@ -303,6 +331,10 @@ def runs(tmp_path_factory: pytest.TempPathFactory) -> dict[tuple, subprocess.Com
         ]
         planned[("help", check)] = [str(RELEASE_COMMAND), f"verify-{check}", "--help"]
     planned[("help",)] = [str(RELEASE_COMMAND), "--help"]
+    for name, options in OLDER_OUTSIDE_GIT.items():
+        planned[("older", name)] = [
+            str(RELEASE_COMMAND), "--repo", str(repositories[NOT_A_REPOSITORY]), *options, "--json"
+        ]
 
     with ThreadPoolExecutor(max_workers=min(16, os.cpu_count() or 2)) as pool:
         futures = {key: pool.submit(_run, arguments, work) for key, arguments in planned.items()}
@@ -332,7 +364,7 @@ def _shared_lines(result: subprocess.CompletedProcess[str]) -> list[str]:
 
 def _hermes_meaning(returncode: int, shared: list) -> str:
     # The Hermes command's own finding is always an error, so it never exits 0
-    # here, and its exit code 2 can only come from the release or factories.
+    # here, and its exit code 2 can only come from the shared findings.
     assert returncode in (1, 2), returncode
     return "dependency" if returncode == 2 else "findings" if shared else "pass"
 
@@ -341,14 +373,14 @@ def _hermes_meaning(returncode: int, shared: list) -> str:
 def test_both_commands_give_the_same_release_and_factory_findings(
     runs: dict, name: str
 ) -> None:
-    _, _, release_options, codes, meaning = COMPARED[name]
+    repository, _, release_options, codes, meaning = COMPARED[name]
     hermes = _payload(runs[("hermes", name, "json")])
     release = _payload(runs[("release", name, "json")])
 
     hermes_only = [
         item["code"] for item in hermes["findings"] if not item["code"].startswith(SHARED_PREFIXES)
     ]
-    assert hermes_only == HERMES_ONLY
+    assert hermes_only == ([] if repository == NOT_A_REPOSITORY else HERMES_ONLY)
     assert all(item["case_id"] == "" for item in hermes["findings"])
     assert release["command"] == release_options[0]
 
@@ -381,6 +413,13 @@ def test_a_dependency_failure_is_a_finding_with_exit_two(runs: dict, name: str) 
     assert text.stdout.startswith(f"{code} error path=mode: ")
 
 
+@pytest.mark.parametrize("name", sorted(OLDER_OUTSIDE_GIT))
+def test_an_older_subcommand_keeps_its_error_outside_git(runs: dict, name: str) -> None:
+    result = runs[("older", name)]
+    assert (result.returncode, result.stdout) == (2, "")
+    assert result.stderr == "validate-contract-release: repository is not an available Git root\n"
+
+
 @pytest.mark.parametrize("check", sorted(CHECKS))
 def test_a_new_subcommand_loads_no_family_code(runs: dict, check: str) -> None:
     result = runs[("probe", check)]
@@ -392,6 +431,10 @@ def test_a_new_subcommand_loads_no_family_code(runs: dict, check: str) -> None:
     tools = {"scripts.contract_release.release", "scripts.contract_release.domain_regression"}
     assert tools <= loaded
     assert sorted(name for name in loaded if _is_family(name)) == []
+    # The files of the modules that ran, also those loaded by path.
+    files = repository_files(report["files"])
+    assert "scripts/contract_release/release.py" in files
+    assert [path for path in files if is_family_file(path)] == []
 
 
 def test_help_names_the_new_subcommands_and_their_options(runs: dict) -> None:

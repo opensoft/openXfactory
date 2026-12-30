@@ -211,17 +211,25 @@ def main(argv: list[str] | None = None) -> int:
     arguments = _parser().parse_args(argv)
     command = str(arguments.command)
     repo_root = _git_root(arguments.repo or _ENTRYPOINT_REPO)
-    if repo_root is None:
-        print(
-            "validate-contract-release: repository is not an available Git root",
-            file=sys.stderr,
-        )
-        return 2
 
     if command in FACTORY_CHECKS:
         # Unlike the subcommands below, a dependency failure here is a
         # finding, so it reaches the text and JSON output alike.
-        reported, dependency = _check_with_factories(command, arguments, repo_root)
+        if repo_root is None:
+            # The same finding as the Hermes command gives.
+            reported = [
+                {
+                    "code": "HRC-REPO-NOT-AVAILABLE",
+                    "severity": "error",
+                    "path": "",
+                    "message": "the selected repository is not an available Git root",
+                }
+            ]
+            dependency = True
+        else:
+            reported, dependency = _check_with_factories(
+                command, arguments, repo_root
+            )
         reported_exit = 2 if dependency else 1 if reported else 0
         _render(
             reported,
@@ -231,6 +239,13 @@ def main(argv: list[str] | None = None) -> int:
             summary={},
         )
         return reported_exit
+
+    if repo_root is None:
+        print(
+            "validate-contract-release: repository is not an available Git root",
+            file=sys.stderr,
+        )
+        return 2
 
     try:
         findings: list[dict[str, str]] = []

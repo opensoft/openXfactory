@@ -2,10 +2,11 @@
 
 Three checks from `separate-shared-contract-tools` (FR-003, FR-004):
 
-* no tracked Python file or shell script uses an old name of the four moved
-  modules, other than the test of the old names;
-* neither new folder, nor the release command, imports family code, and the
-  reader imports nothing from this repository outside its own folder;
+* no tracked Python file, shell script or workflow uses an old name of the
+  four moved modules, other than the test of the old names;
+* neither new folder, nor the release command, imports, loads or runs family
+  code, and the reader imports nothing from this repository outside its own
+  folder;
 * the reader works when it is copied alone.
 
 The old names are built from parts below, so this file does not use them and
@@ -15,6 +16,7 @@ needs no exception of its own.
 from __future__ import annotations
 
 import ast
+import functools
 import json
 import os
 import re
@@ -25,16 +27,21 @@ import textwrap
 from pathlib import Path, PurePosixPath
 
 import pytest
+import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
 
 OLD_PACKAGE = "hermes_runtime" + "_validation"
 OLD_MODULES = ("loader", "content", "release", "domain_regression")
 OLD_NAMES_TEST = "tests/shared_contract_tools/test_old_names.py"
+# Workflows are searched as text only.
+OLD_NAME_FILES = ("*.py", "*.sh", ".github/workflows/*.yml", ".github/workflows/*.yaml")
 
 READER = "scripts/contract_files"
 RELEASE_TOOLS = "scripts/contract_release"
 RELEASE_COMMAND = "scripts/validate-contract-release.py"
+# The files of each contract family: exact paths, or folders ending in `/`.
+FAMILY_LIST = ROOT / "tests/shared_contract_tools/families.yaml"
 
 # Script and test packages of the seven contract families. The validators of
 # the learning records, omnigent and memory gateway families are standalone
@@ -53,24 +60,14 @@ FAMILY_MODULES = (
 # `scripts/`, `tests/` and `xfactory/` are each put on `sys.path` somewhere,
 # so a family package can also be imported by its bare name.
 FAMILY_NAMES = FAMILY_MODULES + tuple(name.split(".", 1)[1] for name in FAMILY_MODULES)
-FAMILY_FOLDERS = (
-    "scripts/hermes_runtime_validation/",
-    "scripts/intent_compliance/",
-    "scripts/council_convening/",
-    "xfactory/avatar_runtime/",
-    "xfactory/memory_gateway.py",
-    "tests/hermes_runtime_contracts/",
-    "tests/intent-compliance/",
-    "tests/council_convening/",
-    "tests/avatar_runtime/",
-    "tests/avatar_client_validator/",
-)
 
 _OLD_TEXT = re.compile(rf"{OLD_PACKAGE}[./](?:{'|'.join(OLD_MODULES)})\b")
 _LINE_LEAD = re.compile(r"^\s*(?:#:?|\*)?\s*")
 _HEREDOC = re.compile(r"<<-?\s*(['\"]?)(\w+)\1")
 _IMPORT_CALLS = {"import_module", "__import__"}
 _LOADER_CALLS = {"spec_from_file_location", "SourceFileLoader", "run_path", "run_module"}
+_SUBPROCESS_CALLS = {"run", "Popen", "check_output", "check_call", "call"}
+_JOIN_CALLS = {"join", "joinpath", "Path", "PurePath", "PurePosixPath"}
 
 
 # --- what a file names and imports ------------------------------------------
@@ -225,7 +222,8 @@ def old_name_uses(relative: str, text: str) -> list[tuple[int, str]]:
                     uses.add((number, f"names {match.group(0)} across a line break"))
     # Parsing every file is slow. An import the resolver can see either spells
     # the package name or is a relative import inside the package itself.
-    if OLD_PACKAGE in text or relative.startswith(f"scripts/{OLD_PACKAGE}/"):
+    parsed = relative.endswith((".py", ".sh"))
+    if parsed and (OLD_PACKAGE in text or relative.startswith(f"scripts/{OLD_PACKAGE}/")):
         for offset, tree in _python_trees(relative, text):
             for line, module in imported_names(tree, relative):
                 old = _old_module(module)
@@ -234,9 +232,9 @@ def old_name_uses(relative: str, text: str) -> list[tuple[int, str]]:
     return sorted(uses)
 
 
-def _tracked(*patterns: str) -> list[str]:
+def _tracked(*patterns: str, root: Path = ROOT) -> list[str]:
     listed = subprocess.run(
-        ["git", "-C", str(ROOT), "ls-files", "-z", "--", *patterns],
+        ["git", "-C", str(root), "ls-files", "-z", "--", *patterns],
         capture_output=True,
         check=True,
     ).stdout.decode("utf-8")
@@ -246,14 +244,20 @@ def _tracked(*patterns: str) -> list[str]:
 # --- old names ---------------------------------------------------------------
 
 
-def test_no_tracked_code_uses_an_old_name() -> None:
+def old_name_findings(root: Path = ROOT) -> list[str]:
+    """`file:line: what` for every use of an old name in the tracked code."""
     found = []
-    for relative in _tracked("*.py", "*.sh"):
-        path = ROOT / relative
+    for relative in _tracked(*OLD_NAME_FILES, root=root):
+        path = root / relative
         if relative == OLD_NAMES_TEST or not path.is_file():
             continue
         text = path.read_text(encoding="utf-8", errors="replace")
         found += [f"{relative}:{line}: {what}" for line, what in old_name_uses(relative, text)]
+    return found
+
+
+def test_no_tracked_code_uses_an_old_name() -> None:
+    found = old_name_findings()
     assert not found, (
         "use the new names in scripts.contract_files and scripts.contract_release:\n"
         + "\n".join(found)
@@ -311,6 +315,10 @@ PLANTED = {
         "scripts/x.sh",
         f"#!/bin/sh\npython3 - <<'PY'\nfrom {_OLD} import (\n    release,\n)\nPY\n",
     ),
+    "workflow step": (
+        ".github/workflows/x.yml",
+        f"    steps:\n      - run: python3 -m {_OLD}.release --help\n",
+    ),
 }
 NOT_PLANTED = {
     "another module of the package": ("scripts/x.py", f"from {_OLD} import fixtures, catalog\n"),
@@ -346,6 +354,20 @@ def test_a_name_that_is_not_old_is_not_found(form: str) -> None:
     assert old_name_uses(relative, text) == []
 
 
+def test_an_old_name_in_a_workflow_is_found(tmp_path: Path) -> None:
+    workflows = tmp_path / ".github/workflows"
+    workflows.mkdir(parents=True)
+    (workflows / "check.yml").write_text(f"steps:\n  - run: python3 -m {_OLD}.release\n")
+    (workflows / "other.yaml").write_text(f"# reads {_OLD_PATH}/loader.py\n")
+    (tmp_path / "notes.txt").write_text(f"{_OLD}.content\n")
+    _git(tmp_path, "init", "--quiet")
+    _git(tmp_path, "add", ".")
+    assert old_name_findings(tmp_path) == [
+        f".github/workflows/check.yml:2: names {OLD_PACKAGE}.release",
+        f".github/workflows/other.yaml:1: names {OLD_PACKAGE}/loader",
+    ]
+
+
 def test_the_search_names_the_line() -> None:
     relative, text = PLANTED["shell -c program"]
     assert old_name_uses(relative, text) == [(4, f"imports {_OLD}.loader")]
@@ -374,6 +396,130 @@ def _is_family(module: str) -> bool:
     return any(module == name or module.startswith(name + ".") for name in FAMILY_NAMES)
 
 
+@functools.lru_cache(maxsize=None)
+def _family_index() -> tuple[dict[str, str], tuple[tuple[str, str], ...]]:
+    """Exact family files and family folders, each with its family."""
+    families = yaml.safe_load(FAMILY_LIST.read_text(encoding="utf-8"))["families"]
+    files, folders = {}, []
+    for name, spec in families.items():
+        for entry in spec["files"]:
+            if entry.endswith("/"):
+                folders.append((entry, name))
+            else:
+                files[entry] = name
+    return files, tuple(folders)
+
+
+def family_of(relative: str) -> str | None:
+    """The family that a repository path belongs to, if any."""
+    files, folders = _family_index()
+    if relative in files:
+        return files[relative]
+    return next((name for folder, name in folders if relative.startswith(folder)), None)
+
+
+def is_family_file(relative: str) -> bool:
+    return family_of(relative) is not None
+
+
+@functools.lru_cache(maxsize=None)
+def _family_path_pattern() -> re.Pattern[str]:
+    """A family file or folder inside a longer string."""
+    files, folders = _family_index()
+    paths = sorted({*files, *(folder.rstrip("/") for folder, _ in folders)}, key=len, reverse=True)
+    return re.compile(rf"(?<![\w.-])(?:{'|'.join(map(re.escape, paths))})(?![\w.-])")
+
+
+@functools.lru_cache(maxsize=None)
+def _family_file_names() -> frozenset[str]:
+    """File names that only one family's files carry."""
+    owners: dict[str, set[str | None]] = {}
+    for relative in _tracked():
+        owners.setdefault(PurePosixPath(relative).name, set()).add(family_of(relative))
+    return frozenset(
+        name for name, found in owners.items() if len(found) == 1 and None not in found
+    )
+
+
+def _names_family_code(value: str) -> bool:
+    if _is_family(value) or _family_path_pattern().search(value):
+        return True
+    return any(part in _family_file_names() for part in re.split(r"[\s/\\:=]+", value))
+
+
+def _module_values(tree: ast.AST) -> dict[str, list[ast.AST]]:
+    """The values of the names bound at the top of a module."""
+    values: dict[str, list[ast.AST]] = {}
+    for node in getattr(tree, "body", []):
+        if isinstance(node, ast.Assign):
+            targets, value = node.targets, node.value
+        elif isinstance(node, ast.AnnAssign) and node.value is not None:
+            targets, value = [node.target], node.value
+        else:
+            continue
+        for target in targets:
+            if isinstance(target, ast.Name):
+                values.setdefault(target.id, []).append(value)
+    return values
+
+
+def _path_parts(node: ast.AST) -> list[ast.AST]:
+    """The parts of a path joined with `/`, `os.path.join`, `Path(...)` or `.joinpath(...)`."""
+    if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Div):
+        return _path_parts(node.left) + _path_parts(node.right)
+    if isinstance(node, ast.Call) and _call_name(node) in _JOIN_CALLS:
+        parts = []
+        if _call_name(node) == "joinpath" and isinstance(node.func, ast.Attribute):
+            parts = _path_parts(node.func.value)
+        for argument in node.args:
+            parts += _path_parts(argument)
+        return parts
+    return [node]
+
+
+def _path_texts(
+    node: ast.AST, names: dict[str, list[ast.AST]], seen: frozenset[str] = frozenset()
+):
+    """The strings that an argument may name a file or module with.
+
+    Joined parts are put back together, and a name bound at the top of the
+    module stands for its value.
+    """
+    parts = _path_parts(node)
+    if len(parts) == 1 and parts[0] is node:
+        if isinstance(node, ast.Constant):
+            if isinstance(node.value, str):
+                yield node.value
+        elif isinstance(node, ast.Name):
+            if node.id not in seen:
+                for value in names.get(node.id, []):
+                    yield from _path_texts(value, names, seen | {node.id})
+        else:
+            for child in ast.iter_child_nodes(node):
+                yield from _path_texts(child, names, seen)
+        return
+    joined: list[str] = []
+    for part in parts:
+        if isinstance(part, ast.Constant) and isinstance(part.value, str):
+            joined.append(part.value)
+            continue
+        if joined:
+            yield "/".join(joined)
+            joined = []
+        yield from _path_texts(part, names, seen)
+    if joined:
+        yield "/".join(joined)
+
+
+def _runs_git(node: ast.Call) -> bool:
+    """Git only reads the files it is given, as data."""
+    program = node.args[0] if node.args else None
+    if not isinstance(program, (ast.List, ast.Tuple)) or not program.elts:
+        return False
+    first = program.elts[0]
+    return isinstance(first, ast.Constant) and first.value == "git"
+
+
 def _shared_tool_files() -> list[str]:
     files = [RELEASE_COMMAND]
     for folder in (READER, RELEASE_TOOLS):
@@ -382,19 +528,38 @@ def _shared_tool_files() -> list[str]:
 
 
 def family_imports(relative: str, text: str) -> list[str]:
-    """Each import of family code, or load of a family file, as `file:line: what`."""
+    """Each import, load or run of family code, as `file:line: what`.
+
+    Family modules are found by name. Family files, from `families.yaml`, are
+    found by path in the arguments of loader and subprocess calls: in strings,
+    in paths joined with `/`, `os.path.join` or `Path(...)`, in names bound at
+    the top of the module, and by a file name that only one family's files
+    carry. A path that is only data, such as a release member or an argument
+    of Git, is no load. Names computed at run time, such as with f-strings or
+    `exec`, are out of scope here: the runtime check covers what is really
+    loaded.
+    """
     tree = ast.parse(text, filename=relative)
     found = {
-        f"{relative}:{line}: imports {module}"
+        (line, f"imports {module}")
         for line, module in imported_names(tree, relative)
         if _is_family(module)
     }
+    names = _module_values(tree)
     for node in ast.walk(tree):
-        if isinstance(node, ast.Call) and _call_name(node) in _LOADER_CALLS:
-            for value in _constant_strings(node):
-                if _is_family(value) or any(folder in value for folder in FAMILY_FOLDERS):
-                    found.add(f"{relative}:{node.lineno}: loads {value}")
-    return sorted(found)
+        if not isinstance(node, ast.Call):
+            continue
+        if _call_name(node) in _LOADER_CALLS:
+            verb = "loads"
+        elif _call_name(node) in _SUBPROCESS_CALLS and not _runs_git(node):
+            verb = "runs"
+        else:
+            continue
+        for argument in [*node.args, *(keyword.value for keyword in node.keywords)]:
+            for value in _path_texts(argument, names):
+                if _names_family_code(value):
+                    found.add((node.lineno, f"{verb} {value}"))
+    return [f"{relative}:{line}: {what}" for line, what in sorted(found)]
 
 
 def outside_reader_imports(relative: str, text: str, names: set[str]) -> list[str]:
@@ -417,6 +582,16 @@ def test_the_shared_tools_import_no_family_code() -> None:
     assert not found, "the shared tools must not import family code:\n" + "\n".join(found)
 
 
+def test_the_family_files_come_from_the_family_list() -> None:
+    assert family_of("scripts/validate-omnigent-contracts.py") == "omnigent"
+    assert family_of("scripts/hermes_runtime_validation/catalog.py") == "hermes"
+    assert family_of("tests/intent-compliance/test_x.py") == "intent-checks"
+    assert not is_family_file(f"{RELEASE_TOOLS}/release.py")
+    assert not is_family_file("tests/hermes_runtime_contracts/test_domain_regression.py")
+    assert {"validate-pattern-ledger.py", "support.py"} <= _family_file_names()
+    assert not {"__init__.py", "conftest.py", "release.py"} & _family_file_names()
+
+
 def test_the_reader_imports_nothing_else_from_this_repository() -> None:
     names = _repository_names()
     assert {"scripts", "xfactory", "carved_reach"} <= names
@@ -430,6 +605,8 @@ def test_the_reader_imports_nothing_else_from_this_repository() -> None:
 
 def test_a_planted_family_import_is_found() -> None:
     planted = (
+        "VALIDATOR = ROOT / 'scripts' / 'validate-crystallizer-contracts.py'\n"
+        "MEMBERS = ['scripts/validate-intent-compliance.py', 'contracts/omnigent/']\n"
         "def check():\n"
         f"    from {_OLD} import catalog\n"
         "    import intent_compliance.authority_repository\n"
@@ -437,6 +614,18 @@ def test_a_planted_family_import_is_found() -> None:
         "    importlib.import_module('xfactory.memory_gateway')\n"
         "    spec_from_file_location('x', ROOT / 'tests/hermes_runtime_contracts/support.py')\n"
         "    runpy.run_module('tests.avatar_runtime.helpers')\n"
+        "    subprocess.run([sys.executable, 'scripts/validate-omnigent-contracts.py'])\n"
+        "    subprocess.Popen([sys.executable, ROOT / 'scripts' / 'validate-pattern-ledger.py'])\n"
+        "    subprocess.check_output([sys.executable, HERE / 'validate-derived-models.py'])\n"
+        "    subprocess.check_call([sys.executable, '-m', 'pytest', 'tests/avatar_runtime'])\n"
+        "    subprocess.call('python3 scripts/validate-avatar-client.py --json', shell=True)\n"
+        "    subprocess.run([sys.executable, '-m', 'scripts.intent_compliance'])\n"
+        "    subprocess.run([sys.executable, VALIDATOR])\n"
+        "    runpy.run_path(os.path.join(ROOT, 'scripts', 'validate-memory-gateway.py'))\n"
+        "    SourceFileLoader('x', str(Path('scripts', 'test-omnigent-semantic-wiring.py')))\n"
+        "    spec_from_file_location('x', ROOT.joinpath('xfactory', 'avatar_runtime', 'x.py'))\n"
+        "    subprocess.run(['git', 'show', 'HEAD:scripts/validate-intent-compliance.py'])\n"
+        "    return sorted(MEMBERS)\n"
     )
     found = family_imports(f"{RELEASE_TOOLS}/release.py", planted)
     assert [entry.split(": ", 1)[1] for entry in found] == [
@@ -448,6 +637,16 @@ def test_a_planted_family_import_is_found() -> None:
         "imports xfactory.memory_gateway",
         "loads tests/hermes_runtime_contracts/support.py",
         "loads tests.avatar_runtime.helpers",
+        "runs scripts/validate-omnigent-contracts.py",
+        "runs scripts/validate-pattern-ledger.py",
+        "runs validate-derived-models.py",
+        "runs tests/avatar_runtime",
+        "runs python3 scripts/validate-avatar-client.py --json",
+        "runs scripts.intent_compliance",
+        "runs scripts/validate-crystallizer-contracts.py",
+        "loads scripts/validate-memory-gateway.py",
+        "loads scripts/test-omnigent-semantic-wiring.py",
+        "loads xfactory/avatar_runtime/x.py",
     ]
     reader = (
         "import yaml\n"
@@ -462,45 +661,105 @@ def test_a_planted_family_import_is_found() -> None:
     ]
 
 
-_RUNTIME_PROBE = textwrap.dedent(
+# Put at the top of a probe. It records the file of every module that runs,
+# also one loaded by path that never enters `sys.modules`.
+FILE_RECORDER = textwrap.dedent(
     """
-    import importlib, importlib.util, json, sys
+    import sys
+
+    _ran = set()
+
+    def _record(event, arguments):
+        if event == "exec" and hasattr(arguments[0], "co_filename"):
+            _ran.add(arguments[0].co_filename)
+
+    sys.addaudithook(_record)
+
+    def ran_files():
+        files = {getattr(module, "__file__", None) for module in list(sys.modules.values())}
+        return sorted(name for name in files | _ran if isinstance(name, str))
+    """
+)
+
+
+def repository_files(locations: list[str]) -> list[str]:
+    """The files among `locations` that are in this repository, relative to it."""
+    found = set()
+    for location in locations:
+        if location.startswith("<"):
+            continue  # frozen modules and code from strings
+        path = Path(location).resolve()
+        if path.is_relative_to(ROOT):
+            found.add(path.relative_to(ROOT).as_posix())
+    return sorted(found)
+
+
+_RUNTIME_PROBE = FILE_RECORDER + textwrap.dedent(
+    """
+    import importlib, importlib.util, json
     from pathlib import Path
 
     root = Path(sys.argv[1])
     # As the release command runs: its own folder first, then the root.
     sys.path[:0] = [str(root / "scripts"), str(root)]
+
+    def load(name, relative):
+        spec = importlib.util.spec_from_file_location(name, root / relative)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        return module
+
     for name in sys.argv[2:]:
-        importlib.import_module(name)
-    spec = importlib.util.spec_from_file_location(
-        "release_command", root / "scripts/validate-contract-release.py")
-    command = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(command)
+        if "/" in name:
+            load("planted", name)  # under another name, outside `sys.modules`
+        else:
+            importlib.import_module(name)
+    command = load("release_command", "scripts/validate-contract-release.py")
     # Building the list also runs the release tool's lazy imports.
     command.release.release_membership(root)
-    print(json.dumps(sorted(sys.modules)))
+    print(json.dumps({"modules": sorted(sys.modules), "files": ran_files()}))
     """
+)
+SHARED_TOOL_MODULES = (
+    "scripts.contract_files.loader",
+    "scripts.contract_files.content",
+    "scripts.contract_release.release",
+    "scripts.contract_release.domain_regression",
 )
 
 
-def test_loading_the_shared_tools_loads_no_family_code() -> None:
-    modules = (
-        "scripts.contract_files.loader",
-        "scripts.contract_files.content",
-        "scripts.contract_release.release",
-        "scripts.contract_release.domain_regression",
-    )
+def _probe(*loads: str) -> tuple[set[str], list[str]]:
+    """The modules that the probe loads, and their files in this repository."""
     completed = subprocess.run(
-        [sys.executable, "-c", _RUNTIME_PROBE, str(ROOT), *modules],
+        [sys.executable, "-c", _RUNTIME_PROBE, str(ROOT), *loads],
         capture_output=True,
         text=True,
         timeout=120,
         check=False,
     )
     assert completed.returncode == 0, completed.stderr
-    loaded = set(json.loads(completed.stdout))
-    assert set(modules) <= loaded and "carved_reach" in loaded
-    assert sorted(name for name in loaded if _is_family(name)) == []
+    report = json.loads(completed.stdout)
+    return set(report["modules"]), repository_files(report["files"])
+
+
+def loaded_family_code(modules: set[str], files: list[str]) -> list[str]:
+    return sorted(name for name in modules if _is_family(name)) + [
+        path for path in files if is_family_file(path)
+    ]
+
+
+def test_loading_the_shared_tools_loads_no_family_code() -> None:
+    modules, files = _probe(*SHARED_TOOL_MODULES)
+    assert set(SHARED_TOOL_MODULES) <= modules and "carved_reach" in modules
+    # The command is loaded by path, so only its file shows that it ran.
+    assert {RELEASE_COMMAND, f"{RELEASE_TOOLS}/release.py"} <= set(files)
+    assert loaded_family_code(modules, files) == []
+
+
+def test_a_family_file_loaded_by_path_is_found() -> None:
+    planted = "tests/hermes_runtime_contracts/__init__.py"
+    modules, files = _probe(planted)
+    assert loaded_family_code(modules, files) == [planted]
 
 
 # --- the reader alone --------------------------------------------------------

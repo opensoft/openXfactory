@@ -13,7 +13,8 @@ it" (`separate-shared-contract-tools`) asks for this test. For each family in
 
 The folder, and each submodule in it that holds a copied file, is a Git
 repository with the copied files committed. Each command of the family runs
-there and in the full repository. Standard output, standard error and the exit
+there and in the full repository. It must pass in the full repository, since a
+failure there proves nothing. Standard output, standard error and the exit
 code must be the same, apart from folder names and temporary paths. Then, for
 each exception, the commands run once more without that file, and at least one
 of them must give a different result. Otherwise the exception is no longer
@@ -66,6 +67,7 @@ REGISTERED_FOR_FAMILIES = (
 )
 FAMILY_KEYS = {"files", "commands", "exceptions", "stand_ins"}
 COMMAND_TIMEOUT = 240
+OUTPUT_TAIL = 20  # lines shown of a command that fails in the full repository
 
 # Git runs here without the user's or the system's configuration, with a fixed
 # identity and date, so the folders are the same on every computer.
@@ -370,9 +372,21 @@ def describe_difference(command: list[str], full: Result, alone: Result) -> str:
     return "\n".join(lines)
 
 
+def describe_failure(command: list[str], full: Result) -> str:
+    lines = [
+        f"command {' '.join(command)}: exit {full.returncode} in the full repository, "
+        "where it must pass. The end of its output:"
+    ]
+    for label, text in (("stdout", full.stdout), ("stderr", full.stderr)):
+        tail = text.splitlines()[-OUTPUT_TAIL:]
+        lines += [f"{label}:", *(f"  {line}" for line in tail)] if tail else [f"{label}: (empty)"]
+    return "\n".join(lines)
+
+
 @dataclass
 class FamilyResult:
     copied: list[str] = field(default_factory=list)
+    failing: list[str] = field(default_factory=list)
     differences: list[str] = field(default_factory=list)
     unneeded: list[str] = field(default_factory=list)
 
@@ -398,6 +412,9 @@ def check_families(plan: Plan, names: list[str], workdir: Path, workers: int | N
             def compare(index: int) -> None:
                 alone = run_command(base, commands[index])
                 expected = full[(name, index)].result()
+                if expected.returncode:
+                    with lock:
+                        results[name].failing.append(describe_failure(commands[index], expected))
                 if alone != expected:
                     with lock:
                         results[name].differences.append(describe_difference(commands[index], expected, alone))
@@ -446,10 +463,13 @@ def _family_names() -> list[str]:
     return list(yaml.safe_load(FAMILY_LIST.read_text(encoding="utf-8"))["families"])
 
 
-@pytest.mark.parametrize("name", _family_names())
-def test_family_runs_alone(name: str, outcome) -> None:
-    result = outcome[name]
+def family_problems(name: str, result: FamilyResult) -> list[str]:
     problems = []
+    if result.failing:
+        problems.append(
+            f"family {name}: a command fails in the full repository, so its result "
+            "alone proves nothing. Make it pass first.\n\n" + "\n\n".join(sorted(result.failing))
+        )
     if result.differences:
         problems.append(
             f"family {name} gives a different result with only its own files, the "
@@ -462,6 +482,12 @@ def test_family_runs_alone(name: str, outcome) -> None:
             f"family {name}: these exceptions are no longer needed, so remove them "
             "from families.yaml:\n  " + "\n  ".join(sorted(result.unneeded))
         )
+    return problems
+
+
+@pytest.mark.parametrize("name", _family_names())
+def test_family_runs_alone(name: str, outcome) -> None:
+    problems = family_problems(name, outcome[name])
     if problems:
         pytest.fail("\n\n".join(problems), pytrace=False)
 
@@ -603,10 +629,19 @@ def test_a_missing_file_that_only_adds_a_note_fails(tmp_path: Path) -> None:
     assert "shared/data.yaml" in result.copied and "docs/note.md" not in result.copied
 
 
+def test_a_checker_that_fails_in_both_places_fails(tmp_path: Path) -> None:
+    result = _scenario(tmp_path, 'raise RuntimeError("planted crash")\n', [])
+    assert not result.differences and not result.unneeded
+    problems = family_problems("fake", result)
+    assert len(problems) == 1
+    assert "command scripts/check-fake.py: exit 1 in the full repository" in problems[0]
+    assert problems[0].endswith("  RuntimeError: planted crash")
+
+
 def test_an_exception_that_is_not_needed_fails(tmp_path: Path) -> None:
     needed = {"path": "docs/note.md", "reason": "the checker reads it"}
     result = _scenario(tmp_path / "first", CHECKER, [needed])
-    assert not result.differences and not result.unneeded
+    assert family_problems("fake", result) == []
     unneeded = {"path": "docs/unused.md", "reason": "planted"}
     result = _scenario(tmp_path / "second", CHECKER, [needed, unneeded])
     assert not result.differences
