@@ -1028,7 +1028,15 @@ class ProposalSupportTests(unittest.TestCase):
     def test_archive_wrapper_retries_after_packaging_a_partial_move(self):
         self._archive_wrapper_preserves_bundle(extension=True, prepackaged=True)
 
-    def _archive_wrapper_preserves_bundle(self, *, extension, prepackaged=False):
+    @unittest.skipUnless(shutil.which("openspec"), "openspec CLI required")
+    def test_archive_wrapper_retries_a_move_with_legacy_history(self):
+        self._archive_wrapper_preserves_bundle(
+            extension=True, prepackaged=True, history_key="former_ids"
+        )
+
+    def _archive_wrapper_preserves_bundle(
+        self, *, extension, prepackaged=False, history_key="x-former_ids",
+    ):
         npm = serve_a_fictional_registry(self)
         with TemporaryDirectory() as td:
             root = Path(td)
@@ -1120,10 +1128,23 @@ class ProposalSupportTests(unittest.TestCase):
             if prepackaged:
                 change = change.rename(change.with_name("change-b"))
                 with (change / ".openspec.yaml").open("a") as stream:
-                    stream.write("\nx-former_ids: [change-a]\n")
+                    stream.write(f"\n{history_key}: [change-a]\n")
                 commit_all(root, "declare the move before packaging")
                 support.package(root, change.name, archive_date, False, False, True)
                 self.assertEqual(support.verify(root, change.name), [])
+                if history_key == "former_ids" and subprocess.check_output(
+                    ["openspec", "--version"], text=True
+                ).strip() == "2.5.0":
+                    # The factory reader accepts this history. This upstream CLI
+                    # separately refuses a legacy key under strict validation.
+                    before = {f: f.read_bytes() for f in change.rglob("*") if f.is_file()}
+                    with self.assertRaisesRegex(
+                        support.SupportError, r"Unrecognized key name.*: former_ids\."
+                    ):
+                        support.archive_change(root, change.name, archive_date, False, True)
+                    self.assertEqual(before, {f: f.read_bytes() for f in change.rglob("*") if f.is_file()})
+                    self.assertFalse(list((root / "openspec/changes/archive").glob("*-change-b")))
+                    return
             support.archive_change(
                 root, change.name, archive_date, False, True
             )
@@ -4698,10 +4719,15 @@ class DeclaredFormerIdTests(unittest.TestCase):
                                                  f"{key}: [change-r, change-s]\n")
                     path = directory / ".openspec.yaml"
                     text = path.read_text(encoding="utf-8").replace("origin:", origin + ":", 1)
-                    path.write_text(text, encoding="utf-8")
-                    self.assertEqual(support.declared_former_ids_in_tree(root, "change-t"),
-                                     ["change-r", "change-s"])
-                    self.assertEqual(path.read_bytes(), text.encode("utf-8"))
+                    for newline in ("\n", "\r\n"):
+                        with self.subTest(newline=newline):
+                            path.write_bytes(text.replace("\n", newline).encode("utf-8"))
+                            before = path.read_bytes()
+                            self.assertEqual(
+                                support.declared_former_ids_in_tree(root, "change-t"),
+                                ["change-r", "change-s"],
+                            )
+                            self.assertEqual(path.read_bytes(), before)
 
     def test_history_alias_rejects_duplicate_or_both_declarations(self):
         for first in ("former_ids", "x-former_ids"):
