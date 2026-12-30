@@ -7,12 +7,16 @@ check reads only exact ``commit:path`` Git objects through
 is never consulted, and the real domain repositories are never modified. For
 each conformant entry a duplicate-Customer negative is derived purely in memory
 to prove the static-conformance check has teeth.
+
+The release command and the Hermes command both run the check through
+``run_domain_regression`` and read their ``REPO=CHECKOUT`` options through
+``parse_repository_mappings``, so the two give the same findings.
 """
 
 from __future__ import annotations
 
 from collections import Counter
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 from copy import deepcopy
 import os
 from pathlib import Path
@@ -24,9 +28,14 @@ from scripts.contract_files.content import (
     ContentResolutionError,
     resolve_git_object,
 )
+from scripts.contract_files.loader import load_yaml_document
 
 Finding = dict[str, str]
 RepositoryResolver = Callable[[str], Path]
+
+# The supported factories list. It keeps its Hermes path until it is separated,
+# before the Hermes family moves.
+INVENTORY_PATH = "contracts/hermes-runtime/fixtures/domain-regression-inventory.yaml"
 
 _CANONICAL_REPOSITORY = re.compile(
     r"^[A-Za-z0-9](?:[A-Za-z0-9_.-]*[A-Za-z0-9])?/"
@@ -57,6 +66,70 @@ def _sorted(findings: list[Finding]) -> list[Finding]:
     return sorted(
         unique.values(), key=lambda finding: (finding["path"], finding["code"])
     )
+
+
+def parse_repository_mappings(
+    pairs: Sequence[str],
+) -> tuple[dict[str, Path], list[Finding]]:
+    """Parse repeated ``REPO=CHECKOUT`` options into a mapping and findings."""
+
+    mappings: dict[str, Path] = {}
+    findings: list[Finding] = []
+    for pair in pairs or []:
+        key, separator, value = str(pair).partition("=")
+        if not separator or not key or not value:
+            findings.append(
+                _finding(
+                    "HRC-RESOLVER-MAPPING-INVALID",
+                    "mode",
+                    f"repository mapping must be REPO=CHECKOUT: {pair!r}",
+                )
+            )
+            continue
+        mappings[key] = Path(value)
+    return mappings, findings
+
+
+def resolver_required(mode: str) -> Finding:
+    """The finding for a check that was given no way to find the factories."""
+
+    return _finding(
+        "HRC-DOMAIN-RESOLVER-REQUIRED",
+        "mode",
+        f"{mode} mode requires --domain-repo or --domain-repo-root for "
+        "live domain-regression resolution",
+    )
+
+
+def run_domain_regression(
+    repo_root: Path,
+    mappings: Mapping[str, Path],
+    mirror_root: Path | None,
+) -> tuple[list[Finding], bool]:
+    """Check the supported factories list of ``repo_root`` against live repositories.
+
+    Returns the findings and whether a dependency failed (exit code 2).
+    """
+
+    try:
+        inventory = load_yaml_document(repo_root / INVENTORY_PATH)
+    except (OSError, ValueError) as error:
+        return (
+            [
+                _finding(
+                    "HGR-REGRESSION-DEPENDENCY",
+                    INVENTORY_PATH,
+                    f"domain regression inventory is unavailable: {error}",
+                )
+            ],
+            True,
+        )
+    try:
+        resolver = build_repository_resolver(mappings or None, mirror_root)
+        findings = validate_domain_regression(inventory, resolver=resolver)
+    except DomainRegressionDependencyError as error:
+        return [_finding(error.code, "domain-regression", str(error))], True
+    return findings, False
 
 
 def build_repository_resolver(

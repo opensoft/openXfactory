@@ -8,7 +8,8 @@ mode and blob bytes from an exact commit through
 ``content.resolve_git_object`` and never trusts the working tree
 (research Decision 11).  Findings use the ``HGR-RELEASE-*`` namespace; an
 unavailable or unsafe dependency raises :class:`ReleaseDependencyError`
-(CLI exit code 2).
+(CLI exit code 2).  ``run_release_mode`` adds the supported factories check
+for the candidate and realization checks of both release commands.
 """
 
 from __future__ import annotations
@@ -29,6 +30,8 @@ from scripts.contract_files.content import (
     _sanitized_git_environment,
     resolve_git_object,
 )
+from scripts.contract_files.loader import load_yaml_document
+from scripts.contract_release import domain_regression
 
 RELEASE_INVENTORY_KIND = "openxfactory-contract-release-digest-inventory"
 RELEASE_REPOSITORY = "opensoft/openxFactory"
@@ -160,6 +163,10 @@ RELEASE_SURFACE_PATHS = (
     "contracts/README.md",
     "contracts/hermes-runtime/README.md",
     "docs/contract-versioning-policy.md",
+)
+# Findings that mean no realized inventory exists to check any further.
+UNREALIZED_CODES = frozenset(
+    {"HGR-RELEASE-INVENTORY-MISSING", "HGR-RELEASE-INVENTORY-SHAPE"}
 )
 
 
@@ -1619,11 +1626,7 @@ def validate_realization(
     """Validate the realized inventory plus the published annotated tag."""
 
     findings = validate_candidate(repo_root, catalog=catalog)
-    if any(
-        finding["code"]
-        in {"HGR-RELEASE-INVENTORY-MISSING", "HGR-RELEASE-INVENTORY-SHAPE"}
-        for finding in findings
-    ):
+    if any(finding["code"] in UNREALIZED_CODES for finding in findings):
         return findings
     bundle_tag = _manifest_bundle_tag(_WorkingTreeSource(repo_root))
     if not isinstance(bundle_tag, str):
@@ -1639,3 +1642,66 @@ def validate_realization(
         )
     findings.extend(verify_tag(repo_root, remote=remote, tag=bundle_tag))
     return _sorted(findings)
+
+
+def run_release_mode(
+    repo_root: Path,
+    *,
+    mode: str,
+    domain_supplied: bool,
+    domain_mappings: Mapping[str, Path],
+    domain_repo_root: Path | None,
+    base_dependency: bool,
+) -> tuple[list[dict[str, str]], bool]:
+    """Check a release, then the supported factories.
+
+    ``mode`` is ``candidate`` or ``realization``. Returns the findings and
+    whether a dependency failed (exit code 2). Both the release command and
+    the Hermes command call this, so the order and the stops below are theirs:
+
+    * without a way to find the factory repositories nothing is checked;
+    * an unrealized inventory stops before the factories, and so does a
+      dependency failure that the caller already found (``base_dependency``).
+    """
+
+    if not domain_supplied:
+        return [domain_regression.resolver_required(mode)], True
+    try:
+        catalog = load_yaml_document(repo_root / CATALOG_PATH)
+    except (OSError, ValueError) as error:
+        return (
+            [
+                _finding(
+                    "HGR-RELEASE-DEPENDENCY",
+                    CATALOG_PATH,
+                    f"contract catalog is unavailable: {error}",
+                )
+            ],
+            True,
+        )
+    if not isinstance(catalog, Mapping):
+        return (
+            [
+                _finding(
+                    "HGR-RELEASE-DEPENDENCY",
+                    CATALOG_PATH,
+                    "contract catalog is not a mapping",
+                )
+            ],
+            True,
+        )
+    try:
+        if mode == "candidate":
+            findings = validate_candidate(repo_root, catalog=catalog)
+        else:
+            findings = validate_realization(repo_root, catalog=catalog)
+    except ReleaseDependencyError as error:
+        return [_finding(error.code, "mode", str(error))], True
+
+    unrealized = any(str(item.get("code")) in UNREALIZED_CODES for item in findings)
+    if unrealized or base_dependency:
+        return findings, False
+    factory_findings, dependency = domain_regression.run_domain_regression(
+        repo_root, domain_mappings, domain_repo_root
+    )
+    return [*findings, *factory_findings], dependency
