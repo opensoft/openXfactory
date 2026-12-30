@@ -62,8 +62,10 @@ def test_finalizer_checkout_persists_content_app_token_for_delivery():
         if item.get("uses") == "actions/checkout@v4"
     )
     assert mint_index < checkout_index
-    assert checkout["with"]["token"] == \
-        "${{ steps.app-token.outputs.token || github.token }}"
+    # A read-only App never supplies it: this token pushes the report.
+    assert checkout["with"]["token"] == (
+        "${{ !inputs.read-only-app && steps.app-token.outputs.token "
+        "|| github.token }}")
 
 
 def test_approval_dispatch_runs_on_job_token_not_app_token():
