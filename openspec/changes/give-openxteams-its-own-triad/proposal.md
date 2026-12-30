@@ -11,13 +11,14 @@ sequenced_after: [give-omnigate-its-own-triad]
 
 ## Why
 
-xMind's management teams decide who may approve work and when a question goes to a person.
-**Hermes** is the engine that runs them today. The teams are ours, and Hermes should be
-replaceable, but nothing keeps the two apart. Role files, contracts and callers all use the
-Hermes name or its interfaces.
+xMind's teams run almost entirely on **Hermes Agent** today, and little of what makes them ours
+is kept apart from it. If Hermes is replaced, the teams' roles, memory and rules should stay.
 
-A separate repository makes the boundary hard to cross by accident. If Hermes is replaced,
-the new code goes in one place.
+A separate repository makes that boundary hard to cross by accident. It holds our teams, and the
+one adapter that lets Hermes run them.
+
+An **xMan** is one agent on a team, and two or more are **xMen**. The xMan who leads a team is its
+**Forman**, and two or more leaders are **Formen**.
 
 ## What Changes
 
@@ -25,14 +26,17 @@ the new code goes in one place.
   `openXteams-spec` and `openXteams-code` inside it. Creating them needs the owner's
   separate go-ahead.
 - **Let openXmind select it,** at an exact tested version. Nothing else selects it directly.
-- **Keep all new Hermes code there.** Other parts use shared operations and never call Hermes.
-- **Make each Foreman a real agent.** The Domain, Tenant and Subject Foremen each lead one
-  team. Today the name covers only the layer.
-- **Keep approval apart from the teams it judges.**
+- **Make every xMan an omniXworker,** a lasting agent with its own ID, role, limits and approved
+  memory. That record is the master.
+- **Run xMen on Hermes Agent first.** An adapter builds a Hermes profile from the worker's
+  record. Another adapter could run the same xMan on a different agent program.
+- **Keep Hermes behind adapters.** Nothing else calls it directly. The approval service, which is
+  also called Hermes, gets its own adapter in openXapproval.
+- **Give each team one Forman,** a title that an existing role holds, with clear limits.
 - **Let each assembly wire its parts together.** The main repository of xMind, xMesh or xMuscle
   records which API version each part offers and needs, and how the parts connect.
 - **Name the first five services:** openXteams, openXapproval with openXrecord inside,
-  openXagent, openXmem and omniXgate. Every other part starts as a package.
+  openXagent, openXmem and omniXgate. Other shared parts start as packages.
 - **Set the pattern for other parts.** xMind, xMesh and xMuscle become assemblies that select
   their parts. Each part gets its own Triad when it has something of its own to release.
 
@@ -45,20 +49,30 @@ None.
 ### Modified Capabilities
 
 - [`factory-component-assembly`](specs/factory-component-assembly/spec.md) gains openXteams
-  as a component that openXmind selects, the rule for giving other parts a Triad, and the
-  wiring that each assembly records.
+  as a component that openXmind selects, the rule for giving other parts a Triad, the wiring
+  that each assembly records, and the rules for services and for Hermes.
+- [`roles-authority-model`](specs/roles-authority-model/spec.md) gains the Forman: who holds the
+  title, what a Forman may settle and what stays out of reach.
 
 ## Impact
 
 - **openXmind, then openXfactory,** each need a reviewed change. Their checks refuse an extra
   component today, so each must learn this one.
-- **The approval service** draft, `make-approval-service-replaceable`, keeps its rules. The
-  Hermes side of its adapter would live in openXteams.
-- **Published contracts keep their Hermes names** until a major release. New ones use neutral
-  names.
-- **Domain factories** keep their role files where they are. Each moves to the neutral format
-  when its owner chooses.
-- **The `Foreman` role** needs a definition for each of the three teams.
+- **Domain factories** that check the whole chain need the same update before they select a
+  version with openXteams in it. Until then they keep their current selection. Their Hermes role
+  files stay where they are and become a source for the worker records.
+- **Published contracts keep their Hermes names** until a major release.
+- **The tenant team keeps its ten decision makers.** The Company Policy Lead holds the title of
+  Tenant Forman.
+
+### Drafts this depends on
+
+| Draft | What this needs from it |
+| --- | --- |
+| [Foundry and worker rules](https://github.com/opensoft/openXfactory/pull/1404) | The omniWorker record, its check-out and its check-in |
+| `make-approval-service-replaceable`, on the branch `spec/xmind-adapters` | The approval operations and the approval service's adapter |
+| [Shared naming](https://github.com/opensoft/openXfactory/pull/1392) | "Forman" and "Formen". It uses "Formen" for the three leaders together. Here it means any two or more, so that text needs a small change. |
+| [Names for the parts](https://github.com/opensoft/openXfactory/pull/1420) | The names of the parts, which are not agreed yet |
 
 This change creates no repository, moves no file and changes no running service. The
 [design](design.md) explains the choices, and the [tasks](tasks.md) list the steps.

@@ -4,8 +4,8 @@ origin:
   kind: ad_hoc
   id: openXfactory:adhoc:2026-12-29-give-openxteams-its-own-triad
   reason: >-
-    Hermes runs xMind's management teams today, and its name and interfaces reach
-    into many places. Brett Heap asked on 2026-12-29 for a separate repository, so
+    xMind's teams run almost entirely on Hermes today, and little of ours is kept
+    apart from it. Brett Heap asked on 2026-12-29 for a separate repository, so
     that replacing Hermes means changing one place.
   proposed_by: Claude at Brett Heap's request
   proposed_on: 2026-12-29
