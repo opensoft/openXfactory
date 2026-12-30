@@ -81,6 +81,20 @@ OpsxFactory
 
 ## Documentation
 
+[Factory component assemblies](specs/054-factory-component-assembly/spec.md)
+and [checkout, verification and rollback](specs/054-factory-component-assembly/quickstart.md).
+Only assembly roots are direct dependencies. xMuscle selects the Foundry.
+Before running the headless profile, OmniGate Rings, council checks or the
+full test suite, initialize the selected public code from the repository root.
+
+```sh
+git submodule update --init --recursive -- components
+python3 -B scripts/verify-factory-components.py
+```
+
+The [runtime guide](specs/054-factory-component-assembly/quickstart.md)
+also covers exporting a single offline decision interpreter.
+
 Core domain-neutral docs:
 
 - [Omnigate Rings](openspec/changes/add-omnigate-rings/proposal.md)
@@ -602,17 +616,23 @@ Every DomainxFactory must validate against the canonical contract:
 
 ## OpenSpec Records
 
+- [OpenSpec migration assurance](openspec/changes/add-openspec-migration-assurance/proposal.md)
+  — [Feature 053](specs/053-openspec-migration-assurance/spec.md) is a draft.
+  Use the [comparison procedure](docs/openspec-migration-assurance.md) to check committed
+  corpus changes and rehearse both verified CLIs before any upgrade decision.
+
+- [Read provenance extensions](openspec/changes/read-openspec-provenance-extensions/proposal.md)
+  — [Feature 052](specs/052-openspec-provenance-readers/spec.md) is a draft.
+  It adds compatible readers while retaining the current CLI pin and writer format.
+
 - [Independent factory components](openspec/changes/split-factory-components/proposal.md)
   · [Ratified 2026-12-27](openspec/changes/split-factory-components/review/ratification.md)
   · [Public assemblies and checks](openspec/changes/split-factory-components/review/qualification.md)
   · [Foundry mount merged](https://github.com/opensoft/openXmuscle/pull/1)
   · Reference stack adoption pending
 
-- [add-omninode-classification](openspec/changes/add-omninode-classification/proposal.md)
-  — draft, not ratified. Names capacity machines omniNode and records owner, use and
-  administrator for each. [Design](openspec/changes/add-omninode-classification/design.md) ·
-  [Requirements](openspec/changes/add-omninode-classification/specs/omninode-classification/spec.md) ·
-  [Tasks](openspec/changes/add-omninode-classification/tasks.md).
+- [give-omnigate-its-own-triad](openspec/changes/give-omnigate-its-own-triad/proposal.md)
+  — [ratified 2026-12-29](openspec/changes/give-omnigate-its-own-triad/review/ratification.md). Gives omniGate its own public repositories, selected by openXfoundry ([PR #1414](https://github.com/opensoft/openXfactory/pull/1414)). The [three repositories](https://github.com/opensoft/omniGate) exist. No code has moved yet.
 
 - [admit-read-only-station-preflight](openspec/changes/admit-read-only-station-preflight/proposal.md)
   — [ratified 2026-12-03](openspec/changes/admit-read-only-station-preflight/review/ratification-2026-12-03.md)
@@ -649,6 +669,12 @@ Every DomainxFactory must validate against the canonical contract:
   The sole implementation list remains openXwallet feature017; setup/dispatch remain unauthorized.
 
 - [register-private-connectivity-release-members](openspec/changes/register-private-connectivity-release-members/proposal.md) — source scope ratified 2026-11-15 by Brett Heap in draft [PR #1327](https://github.com/opensoft/openXfactory/pull/1327); for the exact T018 release-builder/test additions and evidence-safe definition refinement. Preserves the current T020 actual packet until its distinct authentication/default verification; allocates no release version or tag.
+- [add-omninode-classification](openspec/changes/add-omninode-classification/proposal.md)
+  — draft, not ratified. Names capacity machines omniNode and records owner, use and
+  administrator for each. [Design](openspec/changes/add-omninode-classification/design.md) ·
+  [Requirements](openspec/changes/add-omninode-classification/specs/omninode-classification/spec.md) ·
+  [Tasks](openspec/changes/add-omninode-classification/tasks.md).
+
 - [remediate-p1-security-boundaries](openspec/changes/remediate-p1-security-boundaries/proposal.md)
   — draft implementation packet for Brett Heap's 2026-11-15 direction to fix
   legacy P1 security boundaries. [Feature 045](specs/045-p1-security-boundaries/spec.md)

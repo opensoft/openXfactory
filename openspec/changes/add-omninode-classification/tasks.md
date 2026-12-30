@@ -2,7 +2,7 @@
 
 ## 1. Decide
 
-- [ ] 1.1 Brett Heap answers OQ-1 to OQ-3 and ratifies or amends this proposal.
+- [ ] 1.1 Brett Heap answers OQ-1 to OQ-4 and ratifies or amends this proposal.
 
 ## 2. Realize after ratification
 

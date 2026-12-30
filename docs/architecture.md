@@ -2,6 +2,8 @@
 
 Status: draft
 
+For the big picture, start with the [architecture diagrams](architecture/README.md).
+
 This project defines the open reference stack for the xFactory family and the
 domain-neutral xFactory layer inside that stack.
 

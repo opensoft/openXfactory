@@ -433,6 +433,12 @@ jobs:
           git -C openXwallet/openWallet submodule update --init code
           git submodule update --init --recursive openXdox openDox
 
+      - name: Initialize the public runtime components
+        env:
+          GIT_ALLOW_PROTOCOL: https
+          GIT_TERMINAL_PROMPT: "0"
+        run: git submodule update --init --recursive -- components
+
       # THE PINNED DECISION CORE, FETCHED SO A REQUIRED CHECK CAN VERIFY A
       # VENDORED COPY — CSC-C6's required-check home, ruled BOTH-LAYERED at the
       # (b′) record §6.1 and proved feasible on 2026-09-01.

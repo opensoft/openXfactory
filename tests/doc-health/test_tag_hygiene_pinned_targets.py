@@ -497,13 +497,19 @@ def test_a_lexically_malformed_value_builds_no_path_and_reads_nothing(seams):
 
     # Nothing in the arm's read surface ever saw any of the five: not a
     # boundary check, not a candidate resolution, not a read.
+    # Inspect the raw suffix without normalizing away traversal. A checkout
+    # named "component" already contains "one" before any input is parsed.
+    def claimed_text(value):
+        return str(value).removeprefix(str(FIXTURE_CONTRACTS.parent))
+
     for spy in seams.values():
         for args, _kwargs in spy.calls:
-            assert not any("one" in str(a) or "Upper" in str(a)
-                           or "dotted" in str(a) for a in args), args
-    resolved = [args[0] for args, _ in seams["resolve_in_root"].calls]
+            for arg in args:
+                assert not any(token in claimed_text(arg)
+                               for token in ("one", "Upper", "dotted")), args
+    resolved = [claimed_text(args[0]) for args, _ in seams["resolve_in_root"].calls]
     for name in ("one", "two", "three", "Upper", "dotted.name", "..", "x/"):
-        assert not any(name in str(claimed) for claimed in resolved)
+        assert not any(name in claimed for claimed in resolved)
 
 
 # --------------------------------------------------------------------------

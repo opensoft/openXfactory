@@ -11,3 +11,12 @@
 [submodule "openDox"]
 	path = openDox
 	url = git@github.com:opensoft/openDox.git
+[submodule "components/openXmuscle"]
+	path = components/openXmuscle
+	url = https://github.com/opensoft/openXmuscle.git
+[submodule "components/openXmesh"]
+	path = components/openXmesh
+	url = https://github.com/opensoft/openXmesh.git
+[submodule "components/openXmind"]
+	path = components/openXmind
+	url = https://github.com/opensoft/openXmind.git

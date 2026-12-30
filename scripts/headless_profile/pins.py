@@ -4,10 +4,18 @@ import hashlib
 import json
 from pathlib import Path
 import re
-import subprocess
 
 from .document import require
-from .package import BASE, MEMBERS, CLI
+from .package import BASE, MEMBERS, CLI, LOADER, runtime_files
+
+if __package__ == "headless_profile":
+    from factory_components import code_root, git
+else:
+    from ..factory_components import code_root, git
+
+# Only the approved pre-component package has the previous inventory.
+# Its trusted caller still supplies both the commit and the review digest.
+ORIGINAL_PILOT = "f43628df32c2f264da7cc4d250a977f423cb040583caff656d8029503fda5b62"
 
 SCRIPTS = (
     "scripts/check-headless-architecture.py",
@@ -29,9 +37,12 @@ def hash_manifest(manifest):
     ).hexdigest()
 
 
-def manifest(root):
+def manifest(root, *, approved_digest=None):
     root = Path(root).resolve()
     files = {BASE + name for name in MEMBERS} | {CLI, HARNESS, *SCRIPTS, *TEMPLATES}
+    if approved_digest != ORIGINAL_PILOT:
+        files.add(LOADER)
+        files.update(runtime_files())
     files.update(FIXTURE + name for name in FIXTURE_FILES)
     for name in (BASE, FIXTURE, "templates/headless-profile/"):
         directory = root / name
@@ -50,21 +61,32 @@ def manifest(root):
 
 
 def git_files(root, commit, files):
-    def git(*args):
-        return subprocess.check_output(["git", "--no-replace-objects", *args], cwd=root)
-
+    root = Path(root).resolve()
     require(
         re.fullmatch("[0-9a-f]{40}", commit)
-        and git("rev-parse", "HEAD").decode().strip() == commit,
+        and git(root, "rev-parse", "HEAD").decode().strip() == commit,
         "wrong-checkout",
     )
-    rows = git("ls-tree", "-r", commit, "--", *files).decode().splitlines()
+    components = runtime_files()
+    local = {k: v for k, v in files.items() if k not in components}
+    verify_tree(root, commit, local)
+    for name in sorted({components[k] for k in files if k in components}):
+        code = code_root(name, root)
+        selected = {
+            (root / k).relative_to(code).as_posix(): v for k, v in files.items()
+            if components.get(k) == name
+        }
+        verify_tree(code, "HEAD", selected)
+
+
+def verify_tree(root, commit, files):
+    rows = git(root, "ls-tree", "-r", commit, "--", *files).decode().splitlines()
     require(len(rows) == len(files), "missing-pinned-file")
     for line in rows:
         fields, path = line.split("\t", 1)
         require(fields.split()[0] in ("100644", "100755") and path in files, "untrusted-member")
         require(
-            hashlib.sha256(git("show", commit + ":" + path)).hexdigest() == files[path],
+            hashlib.sha256(git(root, "show", commit + ":" + path)).hexdigest() == files[path],
             "substitution " + path,
         )
 
@@ -96,7 +118,7 @@ def resolve(declaration, required, approved, withdrawn, root=None):
         "release-identity",
     )
     require(release_data["manifest"] not in withdrawn, "withdrawn-release")
-    files = manifest(root)
+    files = manifest(root, approved_digest=approved.get("manifest"))
     require(hash_manifest(files) == pin["manifest"], "substitution")
     require(not ({pin["manifest"], *files.values()} & withdrawn), "withdrawn-component")
     git_files(root, pin["commit"], files)

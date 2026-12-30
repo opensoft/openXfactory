@@ -50,7 +50,7 @@
         "properties": {
           "path": {
             "type": "string",
-            "pattern": "^scripts/(headless_profile/([a-z0-9_-]+/)*[a-z0-9._-]+|validate-headless-profile\\.py|check-headless-architecture\\.py)$"
+            "pattern": "^(scripts/(factory_components\\.py|headless_profile/([a-z0-9_-]+/)*[a-z0-9._-]+|validate-headless-profile\\.py|check-headless-architecture\\.py)|components/openX(mind|mesh|muscle)/code/src/openx(mind|mesh|muscle)/(data/)?[a-z0-9_-]+(\\.schema)?\\.(py|json))$"
           },
           "artifact": {
             "enum": [

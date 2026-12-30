@@ -2,12 +2,13 @@
 
 import hashlib
 import json
+import subprocess
 from pathlib import Path
 
 from scripts.omnigate_rings.compare import evaluate
 
 ROOT = Path(__file__).resolve().parents[2]
-CANDIDATE = ROOT / "scripts/omnigate_rings"
+CANDIDATE = "d253f975eff0051904fdbc9b010bcc3cc2af126d"
 RECORD = ROOT / "specs/051-omnigate-ring-contracts/evidence/conformance.json"
 
 
@@ -34,12 +35,21 @@ def test_attested_replay():
             "differences": 0,
         }
     )
+    # The historical attestation belongs to the original source tree.
+    # Check those bytes independently of the live replay above.
+    def original(*args):
+        return subprocess.check_output(["git", "--no-replace-objects", *args], cwd=ROOT)
+
     for name, digest in record["digests"].items():
-        assert hashlib.sha256((ROOT / name).read_bytes()).hexdigest() == digest, name
+        raw = original("show", CANDIDATE + ":" + name)
+        assert hashlib.sha256(raw).hexdigest() == digest, name
+        if name.endswith(".json"):
+            assert (ROOT / name).read_bytes() == raw
     paths = {
-        p.relative_to(ROOT).as_posix()
-        for p in CANDIDATE.rglob("*")
-        if p.suffix in (".py", ".json") and "cases" not in p.parts
+        name for name in original(
+            "ls-tree", "-r", "--name-only", CANDIDATE, "--", "scripts/omnigate_rings"
+        ).decode().splitlines()
+        if name.endswith((".py", ".json")) and "/cases/" not in name
     }
     paths.update(
         [

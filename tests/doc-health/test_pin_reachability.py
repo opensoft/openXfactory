@@ -52,6 +52,14 @@ import test_ideation_readiness as tir
 # fixtures
 # =========================================================================
 
+C01_SCOPE = (
+    "openspec/changes/qualify-private-connectivity-qa-edge-handoff/"
+    "review/c01-scope-and-freeze.json"
+)
+C01_DRAFT = "3678dcc5c2d7d6f1a11b0c40b346311ff2ffdc2c"
+C01_MEMBER = "private-connectivity-qa-edge-c01-draft-base"
+
+
 def _git(repo, *args, check=True):
     return subprocess.run(["git", "-C", str(repo), *args],
                           capture_output=True, text=True, check=check)
@@ -1550,8 +1558,13 @@ def test_every_declared_repo_local_pin_in_this_repository_resolves():
         assert member.reachability == pc.HISTORICAL_EVIDENCE
         assert pc.FULL_SHA_RE.match(result.site.pin)
         assert pc.path_matches(result.site.path, member.paths)
-        assert pc.path_matches(result.site.path,
-                               ("ideation/dashboard/intents/**",))
+        if member.id == C01_MEMBER:
+            assert (result.site.path, result.site.key, result.site.pin) == (
+                C01_SCOPE, "coordinator.base", C01_DRAFT)
+        else:
+            assert member.id == "gate-intent-snapshot-rev"
+            assert pc.path_matches(result.site.path,
+                                   ("ideation/dashboard/intents/**",))
         assert pc.reachable_from_main(repo, result.site.pin,
                                       report.main_ref) is False, (
             "a historical pin main DOES reach is reported PASS, so a "
@@ -1847,10 +1860,13 @@ def test_a_whole_object_name_is_unaffected_in_every_serialization(tmp_path):
             assert m.group(m.lastindex) == pin, f"{name} / {label}"
 
     prose = {m.id: m for m in pc.PIN_CLASS if m.pattern}
-    assert set(prose) == {"cross-reference-rendered", "gate-action-record", "sonar-scanner-action"}, (
+    assert set(prose) == {
+        "cross-reference-rendered", "gate-action-record", "sonar-scanner-action", C01_MEMBER,
+    }, (
         "a prose member was added or renamed; give it a line here and confirm "
         "its pattern carries the boundary")
     prose_lines = {
+        C01_MEMBER: f'    "base": "{pin}",',
         "sonar-scanner-action": f"uses: SonarSource/sonarqube-scan-action@{pin}",
         "cross-reference-rendered": f"- Source revision: `{pin}`",
         "gate-action-record":
@@ -1901,6 +1917,7 @@ def test_the_boundary_is_carried_by_every_site_building_expression():
             continue
         # the line each prose member's own pattern is written to read
         marker = {
+            C01_MEMBER: '    "base": "{v}",',
             "cross-reference-rendered": "- Source revision: `{v}`",
             "gate-action-record": "  recipe: … at source_revision {v}",
             "sonar-scanner-action": "uses: SonarSource/sonarqube-scan-action@{v}",
@@ -2619,6 +2636,57 @@ def test_private_connectivity_q0_owner_ratification_is_local_and_path_scoped(tmp
     assert any(site.path == neighbor for site in pc.uncovered_sites(repo))
 
 
+def test_qa_edge_only_the_frozen_draft_is_historical(tmp_path):
+    text = pc.committed_text(REPO_ROOT, "HEAD", C01_SCOPE)
+    repo = _init(tmp_path / "repo")
+    _write(repo, C01_SCOPE, text)
+    _write(repo, C01_SCOPE.replace("c01-scope", "other-scope"), text)
+    _commit(repo, "copy the recorded C-01 scope and a neighbor")
+    report = _verify(repo)
+    assert [(r.site.path, r.site.key, r.site.pin, r.site.member_id)
+            for r in report.historical] == [
+        (C01_SCOPE, "coordinator.base", C01_DRAFT, C01_MEMBER)
+    ]
+    # This synthetic main has neither the draft nor the protected commit.
+    # The local protected head must still be an orphan here.
+    assert [(r.site.path, r.site.key, r.site.pin) for r in report.orphans] == [
+        (C01_SCOPE, "protected_head", "1caab36751dc1af729afe94ea1509c4fb9a09114")
+    ]
+    assert any(r.site.locality == pc.CROSS_REPOSITORY and r.site.key == "protected_head"
+               and r.verdict == pc.NOT_APPLICABLE for r in report.results)
+
+
+def test_qa_edge_draft_classification_cannot_move_or_expand(tmp_path):
+    text = pc.committed_text(REPO_ROOT, "HEAD", C01_SCOPE)
+    repo = _init(tmp_path / "changed")
+    for changed in (
+        text.replace(C01_DRAFT, "a" * 40),
+        text.replace('"coordinator":', '"neighbor":'),
+        text.replace('"base":', '"other":'),
+        text.replace('"protected_head":', '"base":', 1),
+    ):
+        assert changed != text
+        _write(repo, C01_SCOPE, changed)
+        _commit(repo, "substitute the reference or its surroundings")
+        assert all(site.member_id != C01_MEMBER
+                   for site in pc.member_sites(repo, paths=[C01_SCOPE]))
+
+
+def test_qa_edge_draft_requires_exact_committed_bytes(tmp_path):
+    repo = _init(tmp_path / "crlf")
+    _git(repo, "config", "core.autocrlf", "false")
+    text = pc.committed_text(REPO_ROOT, "HEAD", C01_SCOPE)
+    crlf = text.replace("\n", "\r\n").encode("utf-8")
+    _write(repo, ".gitattributes", "*.json -text\n")
+    _write(repo, C01_SCOPE, "").write_bytes(crlf)
+    _commit(repo, "change only line endings")
+    blob = subprocess.run(["git", "-C", str(repo), "cat-file", "blob", "HEAD:" + C01_SCOPE],
+                          capture_output=True, check=True)
+    assert blob.stdout == crlf
+    assert all(site.member_id != C01_MEMBER
+               for site in pc.member_sites(repo, paths=[C01_SCOPE]))
+
+
 def test_qa_edge_handoff_base_references_are_exact_local_pins(tmp_path):
     import json
 
@@ -2732,6 +2800,30 @@ def test_private_connectivity_mixed_inventory_preserves_local_orphan_detection(t
     foreign=[x for x in report.results if x.site.path==path and x.site.pin=="f"*40]
     assert len(foreign)==1 and foreign[0].site.locality==pc.CROSS_REPOSITORY
     assert not pc.non_member_reason(path)
+
+
+def test_t023_bare_package_revision_is_foreign_at_one_exact_path(tmp_path):
+    import json
+    repo, _base, orphan = orphaned_pin_repo(tmp_path)
+    evidence = "specs/043-private-connectivity-production/evidence/"
+    package = "b2fe1eaf990238a76a029ca212dd5c43d582a2a8"
+    _write(repo, evidence + "commissioning.json", json.dumps({"cases": [
+        {"expected": {"revision": package}},
+        {"expected": {"revision": orphan}},
+        {"repository": "opensoft/openxfactory", "revision": package},
+    ]}, indent=2))
+    _write(repo, evidence + "T018.json", json.dumps({"revision": package}, indent=2))
+    _commit(repo, "one declared package revision and its neighbors")
+
+    rows = sorted((site.path.rsplit("/", 1)[1], site.pin, site.locality)
+                  for site in pc.member_sites(repo) if site.path.startswith(evidence))
+    assert rows == sorted([
+        ("commissioning.json", package, pc.CROSS_REPOSITORY),
+        ("commissioning.json", orphan, pc.REPO_LOCAL),
+        ("commissioning.json", package, pc.REPO_LOCAL),
+        ("T018.json", package, pc.REPO_LOCAL),
+    ])
+    assert any(result.site.pin == orphan for result in _verify(repo).orphans)
 
 
 def test_private_connectivity_inventory_does_not_cover_another_feature(tmp_path):

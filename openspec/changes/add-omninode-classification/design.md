@@ -55,3 +55,8 @@ An unclassified machine gets the stricter answer until someone records it.
   the prose.
 - **OQ-3.** Which repository holds the live records? Recommended: a private one,
   because they name real machines.
+- **OQ-4.** What does omniWorker mean? The ratified
+  [naming record](../../../docs/omniworker-naming.md) uses it for the worker-host
+  software. The draft [architecture diagram](../../../docs/architecture/omniworker.md)
+  uses it for a lasting worker, with omniManager running on the omniNode. This
+  proposal follows the ratified record until that is decided.

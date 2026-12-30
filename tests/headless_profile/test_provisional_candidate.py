@@ -14,19 +14,47 @@ from scripts.headless_profile.document import DATA, Finding
 ROOT = Path(__file__).resolve().parents[2]
 RECORD = ROOT / "specs/050-headless-factory-profile/evidence/provisional-review.md"
 BASE = "f3ce88b6a334ee96123ebff00b8f903e8986e0ad"
+PILOT_MERGE = "c2cc187ceb6b17f5733de22473480f633333db33"
 
 
 def git(root, *args):
     return subprocess.check_output(["git", "-C", str(root), *args], text=True).strip()
 
 
-def test_candidate_bytes():
+def test_candidate_bytes(tmp_path):
     record = RECORD.read_text()
     manifest = pins.manifest(ROOT)
     assert manifest == pins.manifest(ROOT)
-    assert pins.hash_manifest(manifest) in record
+    # The review qualifies the original 56 files only. Component-backed
+    # candidates need their own approval and cannot inherit the pilot digest.
+    for name in manifest:
+        if name == pins.LOADER or name.startswith("components/"):
+            continue
+        path = tmp_path / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(subprocess.check_output(
+            ["git", "--no-replace-objects", "show", PILOT_MERGE + ":" + name], cwd=ROOT
+        ))
+    with pytest.raises(Finding, match="missing-or-linked-component"):
+        pins.manifest(tmp_path)
+    original = pins.manifest(tmp_path, approved_digest=pins.ORIGINAL_PILOT)
+    assert pins.hash_manifest(original) == pins.ORIGINAL_PILOT
+    assert len(original) == 56
+    assert pins.hash_manifest(original) in record
+    assert pins.hash_manifest(manifest) != pins.hash_manifest(original)
+    pins.git_files(ROOT, git(ROOT, "rev-parse", "HEAD"), manifest)
     assert "provisional-review.md" in (ROOT / "README.md").read_text()
-    assert not git(ROOT, "diff", "--name-only", BASE, "HEAD", "--", "contracts")
+    # Feature 050 landed without changing any contract. Keep that proof
+    # tied to the merge recorded in evidence/provisional-release.md.
+    assert not git(ROOT, "diff", "--name-only", BASE, PILOT_MERGE, "--", "contracts")
+    # Preserve the live comparison too. Only the exact new assembly pins
+    # can be additions. Edits, renames and deletions still fail.
+    assert git(ROOT, "diff", "--name-status", "--no-renames",
+               BASE, "HEAD", "--", "contracts").splitlines() == [
+        "A\tcontracts/openxmesh-pin.yaml",
+        "A\tcontracts/openxmind-pin.yaml",
+        "A\tcontracts/openxmuscle-pin.yaml",
+    ]
     for marker in ("duplicate-execution", "replayed-evidence", "missing-required-check"):
         assert marker in record
 

@@ -12,6 +12,6 @@
 
 ## 2. Hand off and verify
 
-- [ ] 2.1 Hand off this change to one Spec Kit feature for component assembly and offline qualification. Keep executable tasks in that feature.
+- [x] 2.1 Hand off assembly qualification to [feature 054](../../../specs/054-factory-component-assembly/tasks.md).
 - [ ] 2.2 Verify separate component review, public-source checks, owner approval for pins, and accepted releases before moving the corresponding parent.
 - [ ] 2.3 Check compatibility and restore evidence at each stage. Record the aggregation and domain dispositions separately before archiving.
