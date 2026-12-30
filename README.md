@@ -130,6 +130,9 @@ Core domain-neutral docs:
   · [Provisional review](specs/050-headless-factory-profile/evidence/provisional-review.md)
   · [Landed profile and rollback verification](specs/050-headless-factory-profile/evidence/provisional-release.md)
 
+- [One API shape for headless factories](openspec/changes/define-headless-api-shape/proposal.md)
+  — [ratified 2026-12-30](openspec/changes/define-headless-api-shape/review/ratification.md). Opt-in common routes, operation states and base error codes that each domain extends ([PR #1426](https://github.com/opensoft/openXfactory/pull/1426)). Not built yet.
+
 - [Remote lifecycle physical accounting proposal (draft)](openspec/changes/bound-remote-lifecycle-accounting/proposal.md): [design](openspec/changes/bound-remote-lifecycle-accounting/design.md), [requirements](openspec/changes/bound-remote-lifecycle-accounting/specs/remote-lifecycle-accounting/spec.md), [policy and call inventory](openspec/changes/bound-remote-lifecycle-accounting/supporting-docs/call-inventory.md), [source-only handoff](openspec/changes/bound-remote-lifecycle-accounting/tasks.md). Exact paired acceptance is pending.
 
 - [Protected runtime hosting/issuance source proposal (draft)](openspec/changes/add-protected-runtime-hosting-issuance/proposal.md): [design](openspec/changes/add-protected-runtime-hosting-issuance/design.md), [finalization requirements](openspec/changes/add-protected-runtime-hosting-issuance/specs/hosted-runtime-finalization/spec.md), [hosting requirements](openspec/changes/add-protected-runtime-hosting-issuance/specs/protected-runtime-hosting-issuance/spec.md) and [feature017 handoff](openspec/changes/add-protected-runtime-hosting-issuance/tasks.md). Source preparation only; no operational authority.
