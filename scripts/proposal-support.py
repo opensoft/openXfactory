@@ -3125,13 +3125,14 @@ def _packet_before_write(path: Path) -> tuple[bytes | None, dict]:
 
 
 def _render_origin_packet(directory: Path, origin: dict, created: str,
-                          prefix: bytes | None) -> bytes:
+                          prefix: bytes | None, *, extension_origin: bool = False) -> bytes:
     """Validate the prospective packet against the exact preflight bytes."""
     if prefix is None:
         prefix = f"schema: spec-driven\ncreated: {created}\n".encode("utf-8")
     elif not prefix.endswith((b"\n", b"\r")):
         prefix += b"\n"
-    body = [f"origin:", f"  kind: {origin['kind']}", f"  id: {origin['id']}"]
+    key = "x-origin" if extension_origin else "origin"
+    body = [f"{key}:", f"  kind: {origin['kind']}", f"  id: {origin['id']}"]
     if origin["kind"] == "staged":
         body.append(f"  path: {origin['path']}")
     else:
@@ -3274,7 +3275,8 @@ def _commit_origin_packet(path: Path, before: bytes | None, rendered: bytes | No
         raise SupportError(f"cannot update {path}: {exc}") from exc
 
 
-def write_origin_block(directory: Path, origin: dict, created: str) -> None:
+def write_origin_block(directory: Path, origin: dict, created: str, *,
+                       extension_origin: bool = False) -> None:
     """Append the validated origin without changing prior packet bytes."""
     path = directory / ".openspec.yaml"
     before, existing = _packet_before_write(path)
@@ -3282,7 +3284,8 @@ def write_origin_block(directory: Path, origin: dict, created: str) -> None:
         raise SupportError(
             f"{directory.name}: origin already declared; origins are "
             "immutable — refusing to overwrite")
-    rendered = _render_origin_packet(directory, origin, created, before)
+    rendered = _render_origin_packet(directory, origin, created, before,
+                                     extension_origin=extension_origin)
     with _publication(path) as publication:
         _commit_origin_packet(path, before, rendered, publication)
 
@@ -3676,7 +3679,7 @@ def _prepare_parent(path: Path, undo: ExitStack) -> None:
 
 def transition(root: Path, change: str, source_arg: str, requested: list[str],
                workspace: str | None, transition_date: str, archived: bool,
-               apply: bool) -> dict:
+               apply: bool, *, extension_origin: bool = False) -> dict:
     root = root.resolve()
     source = ensure_inside(root / source_arg, root, "staging source")
     expected = root / "ideation" / "staging"
@@ -3786,7 +3789,8 @@ def transition(root: Path, change: str, source_arg: str, requested: list[str],
                     f"disagrees with the transition source "
                     f"({origin[field]!r}) — origins are immutable")
     else:
-        rendered_packet = _render_origin_packet(packet_dir, origin, transition_date, before)
+        rendered_packet = _render_origin_packet(packet_dir, origin, transition_date, before,
+                                                 extension_origin=extension_origin)
     manifest = {
         "change_id": change,
         "files": entries,
