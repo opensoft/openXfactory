@@ -39,7 +39,7 @@ None.
 
 ## Impact
 
-- **omniGate-code** gains the public install material. omniGate's repositories are proposed in
+- **omniGate-code** gains the public install material. omniGate's repositories are ratified in
   [pull request 1414](https://github.com/opensoft/openXfactory/pull/1414).
 - **Opensoft's own `omniGate-Install`** exists since December 29, 2026. It is private and holds
   only an empty template and a check. The owner approved creating it before this change was ratified.
