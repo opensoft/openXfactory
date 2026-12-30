@@ -47,8 +47,8 @@ openWallet remains optional for reconstructing domain subjects. Its records refe
 
 ## Related packets
 
-- [Wallet profile](https://github.com/opensoft/openWallet-spec/blob/docs/wallet-mfa-design/ideation/brainstorm/wallet-mfa-overview.md)
-- [Verifier service](https://github.com/opensoft/openMFA-spec/blob/docs/wallet-mfa-design/ideation/brainstorm/wallet-mfa-overview.md)
+- [Wallet profile](https://github.com/opensoft/openWallet-spec/blob/main/ideation/brainstorm/wallet-mfa-overview.md)
+- [Verifier service](https://github.com/opensoft/openMFA-spec/blob/main/ideation/brainstorm/wallet-mfa-overview.md)
 - [codeXfactory pilot](https://github.com/codeXfactory/codexFactory/blob/main/ideation/brainstorm/wallet-mfa-overview.md)
 
 Review-time links name documentation branches. Future contract consumers pin an assembly commit and its declared digests.
