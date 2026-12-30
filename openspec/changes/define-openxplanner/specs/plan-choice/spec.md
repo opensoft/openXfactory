@@ -121,23 +121,38 @@ When a plan is approved, the goal's other possible plans SHALL be set aside.
 ### Requirement: A plan can be set aside or archived
 
 The plan owner MAY set aside or archive a plan that has not been offered. Once a plan has been
-offered, the person who chooses SHALL decide that. The plan owner MAY still withdraw it for safety
-or because it no longer passes the checks, and SHALL tell that person why. Each of these SHALL have
-a reason.
+offered, the person who chooses SHALL decide that. The plan owner MAY still archive it for safety or
+because it no longer passes the checks, and SHALL tell that person why. Each of these SHALL have a
+reason.
 
 A plan that is set aside SHALL have a time to look at it again, except when it is kept in case the
 active plan needs to be replaced. When that time comes, the plan owner SHALL be told in the normal
-way. Before the plan becomes possible again, openXplanner SHALL check it against the rules, records
-and values of that day. Any check by a person that the plan needed SHALL be done again.
+way.
 
-An archived plan SHALL stay readable under its access and retention rules, and SHALL NOT become
-possible again. It MAY be copied into a new draft for the same subject. The copy SHALL name its
-source and why that was archived. A plan that is possible, set aside or archived SHALL follow the
-same consent rules as an active one.
+An archived plan SHALL stay readable under its access and retention rules. It MAY be brought back
+while its goal is open, by whoever may archive it, with a reason. When it was archived for safety,
+only the plan owner MAY bring it back or copy it, and SHALL first record that the cause is gone.
+
+Before a plan that was set aside or archived becomes possible again, openXplanner SHALL check it
+against the rules, records and values of that day. Any check by a person that the plan needed SHALL
+be done again. No earlier choice or approval SHALL count.
+
+A plan that was active SHALL NOT be brought back. Any plan that has ended or was archived MAY be
+copied into a new draft for the same subject. The copy SHALL name its source and why that ended or
+was archived. A plan that is possible, set aside or archived SHALL follow the same consent rules as
+an active one.
 
 #### Scenario: A plan waits for a specialist
 - **WHEN** a plan is set aside until a specialist has answered, with four weeks to look again
 - **THEN** the plan owner is told after four weeks, and the plan is checked again before anyone can choose it
+
+#### Scenario: An archived plan comes back
+- **WHEN** a patient asks for a plan that was archived last month, and the goal is still open
+- **THEN** it can be chosen only after openXplanner and a clinician have checked it again with today's values
+
+#### Scenario: A plan was archived for safety
+- **WHEN** a patient asks for a plan that the team archived because of a new safety warning
+- **THEN** it stays archived until the plan owner records that the cause is gone, and it is then checked again
 
 #### Scenario: A template was withdrawn in the meantime
 - **WHEN** a plan that was set aside depends on a template that has since been withdrawn

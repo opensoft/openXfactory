@@ -13,10 +13,11 @@
 - [x] 1.9 Have a separate reviewer check that rule and the latest fixes. It found nothing that blocks, and this version answers its smaller points.
 - [x] 1.10 Decide whether a goal can have several possible plans. The owner asked for this on 2026-12-30.
 - [x] 1.11 Have a separate reviewer check the rules for choosing between plans. It found four blocking problems, and three more in the fixes. This version answers them.
-- [ ] 1.12 Have the owner read it, including the split of standing orders between domain and clinic.
-- [ ] 1.13 Settle the order with the drafts that this depends on, then add each to `sequenced_after` once it is on `main`.
-- [x] 1.14 Add this change to the README's OpenSpec records and to the ordering ledger when its pull request opens.
-- [ ] 1.15 Record the owner's ratification.
+- [x] 1.12 Decide whether an archived plan can come back. The owner chose yes on 2026-12-30, after the same new checks.
+- [ ] 1.13 Have the owner read it, including the split of standing orders between domain and clinic.
+- [ ] 1.14 Settle the order with the drafts that this depends on, then add each to `sequenced_after` once it is on `main`.
+- [x] 1.15 Add this change to the README's OpenSpec records and to the ordering ledger when its pull request opens.
+- [ ] 1.16 Record the owner's ratification.
 
 ## 2. Prepare
 
@@ -41,7 +42,7 @@
 
 - [ ] 4.1 Build the subject and tenant planners, and test that a filter never shows more than the viewer may see.
 - [ ] 4.2 Build the domain library, with adoption by a tenant and withdrawal for safety.
-- [ ] 4.3 Build the choice between plans with made-up estimates. Test a refused choice, an outdated estimate, a plan set aside under an old rule and a switch while a job is still open.
+- [ ] 4.3 Build the choice between plans with made-up estimates. Test a refused choice, an outdated estimate, a plan set aside under an old rule, an archived plan that comes back and a switch while a job is still open.
 - [ ] 4.4 Build participant steps and progress checks with a stand-in app and test data.
 - [ ] 4.5 Have medXfactory name the kinds of goal where a clinician checks plans before a patient sees them, and write its lists of urgent answers, of steps that are unsafe to stop, of steps that could lead to harm and of steps that need consent, and how often a clinic tests its list. A clinician approves them.
 - [ ] 4.6 Have medXfactory declare its emergency workflow under the memory gateway's rules.
