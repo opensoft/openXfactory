@@ -1,0 +1,11 @@
+schema: spec-driven
+created: 2026-12-30
+origin:
+  kind: ad_hoc
+  id: openXfactory:adhoc:2026-12-30-define-openxplanner
+  reason: >-
+    openXplanner has a name and a place in xMind but no agreed definition. Brett
+    Heap decided on 2026-12-30 that the factory's own team writes each plan, and
+    that openXplanner holds, checks and releases it.
+  proposed_by: Claude at Brett Heap's request
+  proposed_on: 2026-12-30

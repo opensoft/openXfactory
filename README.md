@@ -634,6 +634,9 @@ Every DomainxFactory must validate against the canonical contract:
 - [give-omnigate-its-own-triad](openspec/changes/give-omnigate-its-own-triad/proposal.md)
   — [ratified 2026-12-29](openspec/changes/give-omnigate-its-own-triad/review/ratification.md). Gives omniGate its own public repositories, selected by openXfoundry ([PR #1414](https://github.com/opensoft/openXfactory/pull/1414)). The [three repositories](https://github.com/opensoft/omniGate) exist. No code has moved yet.
 
+- [define-openxplanner](openspec/changes/define-openxplanner/proposal.md)
+  — draft that defines openXplanner, the part of xMind that holds, checks and releases a team's plans, with planners for subjects, tenants and domains. Not ratified.
+
 - [move-contracts-to-components](openspec/changes/move-contracts-to-components/proposal.md)
   — [ratified 2026-12-30](openspec/changes/move-contracts-to-components/review/ratification.md). Lets
   contract families move to the components that own their subject, while
