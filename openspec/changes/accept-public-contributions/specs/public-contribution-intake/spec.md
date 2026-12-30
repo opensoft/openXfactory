@@ -1,7 +1,7 @@
 ## Purpose
 
 Define how a pull request from someone without write access is screened, reviewed, tested and
-decided, so that anyone can contribute and no unreviewed code runs.
+decided, so that anyone can contribute and their code is reviewed before it is tested.
 
 ## ADDED Requirements
 
@@ -30,9 +30,29 @@ changes, and SHALL NOT run any contributed code. Every test run that would execu
 code SHALL wait for a Formen review that finds that exact commit safe to test. Only an identity
 with permission to release test runs SHALL release it.
 
+The hosting service's own hold SHALL be set to its strictest choice and SHALL NOT be the only
+safeguard. Every workflow on the base branch that would execute contributed code SHALL first check
+for a release of that exact commit, whoever the author is, and SHALL report a failure, not a skip
+or a pass, when there is none.
+
+If someone the hosting service does not hold removes that check in their own pull request, the run
+SHALL have no stored keys and no access to a machine the organization operates, its results SHALL
+NOT count, and the pull request SHALL go to a person. The owner SHALL accept this remaining limit
+in writing before the repository invites outside contributions.
+
 #### Scenario: A pull request has not been reviewed
 - **WHEN** an outside pull request is opened or updated
 - **THEN** its test runs wait and no contributed code executes
+
+#### Scenario: The hosting service does not hold the author
+- **WHEN** a member of the organization or repository opens a pull request from a personal fork
+- **THEN** each unedited workflow finds no release and stops before it executes contributed code
+- **AND** each required check that stopped is reported as failed
+
+#### Scenario: An exempt author removes the release check
+- **WHEN** a member the hosting service does not hold edits a workflow so that it runs without a release
+- **THEN** the run finds no stored keys and no machine the organization operates
+- **AND** its results do not count and the pull request goes to a person
 
 #### Scenario: Screening finds a problem
 - **WHEN** a pull request exceeds a published limit

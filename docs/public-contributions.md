@@ -16,7 +16,9 @@ Each later step needs its own ratified change. Nothing here is in force yet.
 
 ## From fork to merge
 
-1. **Open.** Someone opens a pull request from a fork. Its test runs wait.
+1. **Open.** Someone opens a pull request from a fork. Its test runs wait for a release. The
+   [proposed rules](../openspec/changes/accept-public-contributions/design.md#7-check-for-a-release-inside-each-workflow-too)
+   name one limit, for members of the organization or of this repository.
 2. **Screen.** Fixed rules check the size, the contributor's limits and the files changed. No
    contributed code runs.
 3. **Review.** Formen, the factory's AI managers, read the change. They find it safe to test,

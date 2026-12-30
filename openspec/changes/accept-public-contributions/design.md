@@ -11,7 +11,7 @@ This comes from reading the workflows on 2026-12-29. No fork pull request has be
 
 | Part | Behavior for a pull request from a fork |
 | --- | --- |
-| Test runs | GitHub can hold them until someone with write access approves. A repository setting says for whom. |
+| Test runs | GitHub can hold them until someone with write access approves. A repository setting says for whom. [GitHub's strictest choice](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/enabling-features-for-your-repository/managing-github-actions-settings-for-a-repository#controlling-changes-from-forks-to-workflows-in-public-repositories) still exempts members of the organization and of the repository. |
 | Stored keys | GitHub does not pass them to the run. |
 | `pytest-suite`, a required check | One step reads a private repository with a stored key. Without the key its tests are skipped. The check pins the exact number of skipped tests, so it is expected to fail. |
 | `merge-master-approval` | Uses `pull_request_target`, which GitHub runs without a hold. It reads its rules from the base branch and never runs the pull request's code. |
@@ -79,7 +79,24 @@ Someone with write access presses GitHub's approve button after the Formen revie
 release needs an identity that can start tests but cannot merge, change rules or read keys. That
 identity does not exist yet, and it can come later without changing these rules.
 
-### 7. Keep the owner's yes for every merge
+### 7. Check for a release inside each workflow too
+
+GitHub's hold depends on who opened the pull request. It does not hold members of the
+organization or of the repository, even when they contribute from a personal fork. So every
+workflow that runs contributed code first looks for a release of that exact commit, and stops if
+there is none. It stops with a failure, because GitHub counts a skipped required job as passed.
+
+**This check has a limit.** An ordinary pull request run uses the contributor's own copy of the
+workflow, so an exempt person can remove the check. Three things contain that case:
+
+- the run has no stored keys and cannot reach the organization's machines
+- its results do not count, and the pull request goes to a person
+- it can only come from someone the organization has already admitted
+
+The owner accepts this limit in writing before outside contributions open, or asks for a control
+that removes it.
+
+### 8. Keep the owner's yes for every merge
 
 The review lane allows automatic approval only for narrow kinds of change to documents and
 generated files. Ordinary code is outside that limit today. Widening it needs an amendment to
@@ -92,23 +109,29 @@ the lane's floor, supported by the evidence this step records.
 | Test first, review what passes | Runs unknown code before anyone has read it. |
 | Trust someone after one merged change | One harmless change is an easy price for unreviewed runs. |
 | Accept contributions only from verified people | There is no way to verify them yet, and it turns away casual contributors. |
+| Rely on GitHub's setting alone | It exempts members who contribute from a fork. |
+| Leave exempt people out of these rules | Their unreviewed code would run by design, not only when someone removes a check. |
 | Copy each contribution to an internal branch and test it there | Runs outside code with the repository's keys. |
 
 ## Stages
 
 1. The owner ratifies this change.
 2. Make each required check passable without a stored key.
-3. Turn on the hold for every outside contributor and publish `CONTRIBUTING.md`.
-4. Rehearse with harmless and deliberately bad pull requests from a test account's fork.
+3. Add the release check to the workflows, turn on GitHub's strictest hold and publish
+   `CONTRIBUTING.md`.
+4. Rehearse with harmless and deliberately bad pull requests from the forks of two test accounts:
+   one that GitHub holds and one that it exempts.
 5. Accept real contributions, with the owner approving each merge.
 6. Review the evidence before proposing any automatic merge.
 
-To go back, stop releasing test runs. Pull requests then wait and nothing runs.
+To go back, stop releasing test runs. Pull requests then wait. The limit in decision 7 still
+applies to exempt people.
 
 ## Risks / Trade-offs
 
 - **The owner becomes the bottleneck.** That is the price of the evidence. Fixed limits on size
   and number keep the queue manageable.
+- **An exempt person can remove the release check.** Decision 7 says what contains that case.
 - **Reviewers can be fooled.** No keys, a throwaway test machine and the owner's decision limit
   the harm.
 - **Many low-quality pull requests.** Screening closes the obvious ones before a review is spent.
