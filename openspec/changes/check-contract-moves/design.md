@@ -186,6 +186,10 @@ decision to the owner. It compares requirements by name and by line. In a schema
 that explains. A new optional field is flagged too, because the approved rules count it as accepting an
 input that was refused before.
 
+The judge also asks the checker that was selected before. That one refuses a new entry in a closed list,
+because it does not know it yet. The difference is a flag for the owner, not a failed case. The new
+checker, and the old one that openXfactory still keeps, have to pass every case.
+
 To estimate the work, the changes on `main` since 2026-07-01 were counted, without tests, examples and
 README files. Of 100 that touched a contract, a spec or a checker of these families, 40 changed an
 existing contract file or removed or changed a line of a spec. The count includes changes that only

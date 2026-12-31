@@ -124,9 +124,15 @@ list:
 Each case SHALL have exactly one answer. A case that is skipped, repeated, interrupted or not named in
 the answer SHALL count as failed. Several cases MAY share one run when the answer names each of them.
 
-The same judge SHALL test the new checker, the checker selected before it, and the old checker while it
-is kept. A test SHALL show that the judge fails a checker that accepts everything, one that refuses
-everything, and one that skips a case.
+The same judge SHALL test the new checker, and the old checker while openXfactory keeps it. Both SHALL
+pass every case. A test SHALL show that the judge fails a checker that accepts everything, one that
+refuses everything, and one that skips a case.
+
+In a pull request that selects another version, the judge SHALL also give every case to the **earlier
+checker**, which is the one selected before. When it gives another answer than the new checker, or no
+answer, the case SHALL NOT count as failed for that reason. The difference SHALL be flagged in the
+selection record, and the pull request SHALL wait for the owner's decision. For a first selection, the
+earlier checker is the old one in openXfactory, which SHALL pass every case.
 
 #### Scenario: A component's checker skips an example
 - **WHEN** a component changes its checker to skip one refused example, and the component's own tests pass
@@ -141,8 +147,13 @@ everything, and one that skips a case.
 - **THEN** the case fails
 
 #### Scenario: The old checker disagrees
-- **WHEN** the old checker and the component's checker give different answers for one case
+- **WHEN** the old checker in openXfactory and the component's checker give different answers for one case
 - **THEN** the check fails and names the case and both answers
+
+#### Scenario: The earlier checker does not know a new entry
+- **WHEN** a version adds an entry to a closed list, and only the earlier checker refuses the new case for it
+- **THEN** the case has not failed, and the record needs a row with both answers
+- **AND** the pull request can merge once the owner's decision is recorded
 
 ### Requirement: A selection record lists every changed rule
 
@@ -156,11 +167,12 @@ one row for each of these that differs:
 - any other file of the component that the judge saw the checker open, in the earlier or the new
   version, where the judge runs without saved compiled code, so that it sees the source
 - an old copy that the pull request changes and that is not identical to the new version
-- a case, or an example that is not judged
+- a case, or the answers that the earlier and the new checker give for it
+- an example that is not judged
 
-A row SHALL give the content before and after by digest, or say that there was none. It SHALL carry the
-mark that the owner must approve it, or the reason why it needs no approval. Each new example SHALL join
-the minimum list as a case in the same pull request.
+A row SHALL give the content before and after by digest, or say that there was none. Where the answers
+differ, it SHALL give both. It SHALL carry the mark that the owner must approve it, or the reason why it
+needs no approval. Each new example SHALL join the minimum list as a case in the same pull request.
 
 The check SHALL **flag** each of these by itself, whatever the row says:
 
@@ -168,8 +180,8 @@ The check SHALL **flag** each of these by itself, whatever the row says:
 - any change to an existing contract file, other than to a title, description, comment or example in a
   schema
 - a case, or an example that is not judged, that was removed or changed
-- a case, or the new version's own contracts, that one of the two checkers accepts and the other
-  refuses, or refuses for another reason
+- a case, or the new version's own contracts, for which the earlier checker gives another answer than
+  the new one, or no answer
 
 A flagged or marked row SHALL need the owner's recorded decision: approved, or not weaker. It SHALL
 name the digests, who decided, when, and where it is recorded, and SHALL count for no other content.
