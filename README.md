@@ -2533,6 +2533,10 @@ Active changes:
   edits and stands in the packet as the record of the alternative that was on
   offer. **That is the transferable lesson: a branch that cannot be executed
   mechanically is not a rulable alternative, only a gesture at one.**
+- [admit-ci-on-omninodes](openspec/changes/admit-ci-on-omninodes/proposal.md)
+  — [ratified 2026-12-29](openspec/changes/admit-ci-on-omninodes/review/ratification.md).
+  Lets approved CI run on omniNodes, and lets a factory's pool service
+  create one-job runner registrations. Governed execution hosts keep the clearing boundary.
 - [add-clearing-dispatch-boundary](openspec/changes/add-clearing-dispatch-boundary/proposal.md)
   — authored 2026-09-01, **`Status: ratified`** (2026-09-01, Brett Heap,
   in-session, on the recorded word *"merge #192 and ratify #555"*; record

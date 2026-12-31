@@ -1,0 +1,6 @@
+0ca6b8ea4a7d16ebd00a864518218e1e1f601b61ca56ec3dbdfabecd6d2e8b5e  openspec/changes/admit-ci-on-omninodes/.openspec.yaml
+d0d737bf3be836ca71776c004cdadafc4316e5c5482baaf796e6cf589e1bb856  openspec/changes/admit-ci-on-omninodes/proposal.md
+5e5126c61d01112ab624b581b8ea4a045ff04c0113b54a804e352bfb0ad5492d  openspec/changes/admit-ci-on-omninodes/specs/clearing-dispatch-boundary/spec.md
+f667b789ae7117d3037b1f942ca60204866b0fb99dcb3852b685d5a078faad1d  openspec/changes/admit-ci-on-omninodes/specs/omninode-ci-admission/spec.md
+ec2047843a7229f92e9ea5e04c1d167252c6c0d8688dba77146911c5d7aeda57  openspec/changes/admit-ci-on-omninodes/specs/worker-enrollment-broker/spec.md
+3208d3a05a610d78a0a790b17f5111999b6b2c5275a5f25c1513353df7c841e1  openspec/changes/admit-ci-on-omninodes/tasks.md
