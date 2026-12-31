@@ -20,7 +20,7 @@ list and may change or drop anything here.
 The first omniGate service was built and tested alone, with made-up parts and machines. Its
 [ratified change](https://github.com/opensoft/omniGate-spec/blob/fa6ca682d448e1ac6d663dbe6a9417274e240891/openspec/changes/add-standalone-service/design.md#8-prove-it-with-counted-tests)
 has a table of 56 cases. Here each case has the tests that show it, 93 in all, from
-[omniGate-code at `6ee2000`](https://github.com/opensoft/omniGate-code/tree/6ee2000a6d102feb00c6dc257440a05831d2f3ba).
+[omniGate-code at `03cfa61`](https://github.com/opensoft/omniGate-code/tree/03cfa6176704285f9780ee5ece3bb6eca34d76f3).
 
 The [data file](omnigate-service-cases.json) has what the rule asks for in each case:
 
@@ -40,20 +40,18 @@ except for starts and releases.
 
 ## What has to change before it can be the list
 
-1. **Four cases are incomplete.** Their tests show less than the table asks for. They are marked
-   below, and `missing` in the data file says what is absent.
-2. **The steps are code.** They are Python tests in omniGate-code, so a digest changes with every edit
+1. **The steps are code.** They are Python tests in omniGate-code, so a digest changes with every edit
    there, also with a harmless one. The list needs steps that the shared stand-ins can carry out.
-3. **The tests look inside.** They read omniGate's database to find the right machine and to check
+2. **The tests look inside.** They read omniGate's database to find the right machine and to check
    records. A case that judges a release from outside can use only the published interface and what
    the stand-ins see. Some results, such as a freed place, may need a new answer from omniGate.
-4. **The stand-ins and formats are omniGate's own.** Both are provisional until openXfactory
+3. **The stand-ins and formats are omniGate's own.** Both are provisional until openXfactory
    publishes the shared ones. The wording of a refusal is provisional too.
-5. **The cases on the choice of a worker follow an exception.** Here the machine chooses the worker
+4. **The cases on the choice of a worker follow an exception.** Here the machine chooses the worker
    and omniGate checks it. The rules drafted in
    [pull request 1404](https://github.com/opensoft/openXfactory/pull/1404) let omniGate choose. The
    owner allowed the difference for standalone tests only.
-6. **There is no list to add them to yet.** Task 2.4 of the same change publishes the first one, for
+5. **There is no list to add them to yet.** Task 2.4 of the same change publishes the first one, for
    the ring rules.
 
 ## Questions for openXfactory
@@ -76,7 +74,7 @@ the tests or variants of a case differ. No job started twice in any of them.
 | A normal job | One start, one release of input, one verified result | 1 | 1 |
 | The same request sent twice | One job. The second answer equals the first. | 0 | 0 |
 | The same operation ID with changed content | A conflict and no second job | 0 | 0 |
-| One approved job under two operation IDs **(incomplete)** | One job and one start | 0 | 0 |
+| One approved job under two operation IDs | One job and one start | 1 | 1 |
 | A new approval while an attempt is held, then after a decision | Refused, then one further attempt on the same job | 0 | 1 |
 | A job stopped at each point before its start, with its approval still current | No start and no further attempt | 0 | 0 |
 | A private job offered to a community ring | Refused before anything is reserved | 0 | 0 |
@@ -86,7 +84,7 @@ the tests or variants of a case differ. No job started twice in any of them.
 
 | Case | Must be seen | Starts | Inputs released |
 | --- | --- | --- | --- |
-| Two jobs for the last place **(incomplete)** | One start | 0 | 0 |
+| Two jobs for the last place | One start | 1 | 1 |
 | Two jobs and one fitting worker copy on a machine with room for both | One is placed there. The other one follows once the copy is free. | 1 | 1 |
 | A machine with missing or old evidence, or one that reports no fitting worker copy | No reservation | 0 | 0 |
 
@@ -94,7 +92,7 @@ the tests or variants of a case differ. No job started twice in any of them.
 
 | Case | Must be seen | Starts | Inputs released |
 | --- | --- | --- | --- |
-| A normal job on a machine with three copies of one worker **(incomplete)** | One accepted choice, one sign-out, one start | 0 | 0 |
+| A normal job on a machine with three copies of one worker | One accepted choice, one sign-out, one start | 1 | 1 |
 | Three jobs at once, on two machines, each with its own copy of one worker | Three accepted choices and three starts | 3 | 3 |
 | A worker copy after its job ended and was signed in | It can be chosen again | 2 | 2 |
 | An executor that is listed but was not tested on this machine | The choice is refused. No release of input. | 0 | 0 |
@@ -117,7 +115,7 @@ the tests or variants of a case differ. No job started twice in any of them.
 | The answer to a redemption is lost | The same answer and the same choice again until the permit expires. One start at most. | 0 or 1 | 1 |
 | The same, but a decision closed the attempt or the machine was out of service meanwhile | The repeat gets no input and is told to stop. No start on that machine. | 0 | 1 |
 | The same, and the machine proves that nothing arrived and that it closed the attempt | The attempt closes as never started. A further attempt may follow. | 0 | 1 |
-| The same, but the machine has not closed the attempt, and the answer then arrives late **(incomplete)** | No further attempt. One start at most. | 0 | 1 |
+| The same, but the machine has not closed the attempt, and the answer then arrives late | No further attempt. One start at most. | 1 | 1 |
 | The same one-time value with another choice | Refused and recorded | 0 | 1 |
 | A launcher delivers twice, or stays silent | One start at most, and no launcher gets the attempt again | 0 or 1 | 0 or 1 |
 
@@ -164,15 +162,6 @@ the tests or variants of a case differ. No job started twice in any of them.
 | Case | Must be seen | Starts | Inputs released |
 | --- | --- | --- | --- |
 | Each wrong mode, identity, key, database or limit in the settings | The service does not start and names the setting | 0 | 0 |
-
-### What the incomplete cases lack
-
-| Case | What is absent |
-| --- | --- |
-| One approved job under two operation IDs | The table asks for one start. The test ends once the job has one attempt, so nothing starts. |
-| Two jobs for the last place | The table asks for one start. The test ends once one place is taken, so nothing starts. |
-| A normal job on a machine with three copies of one worker | The table asks for one start. The test ends at the sign-out, so nothing starts. |
-| The same, but the machine has not closed the attempt, and the answer then arrives late | The test shows that no further attempt follows. The late answer never arrives in it. |
 
 ## Check a digest
 

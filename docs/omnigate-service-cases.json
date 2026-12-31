@@ -1,7 +1,7 @@
 {
   "status": "draft",
   "what": "A first draft of the service cases of the minimum list for omniGate. It is not the list, and nothing reads it.",
-  "source": {"repository": "opensoft/omniGate-code", "commit": "6ee2000a6d102feb00c6dc257440a05831d2f3ba"},
+  "source": {"repository": "opensoft/omniGate-code", "commit": "03cfa6176704285f9780ee5ece3bb6eca34d76f3"},
   "table": {
     "repository": "opensoft/omniGate-spec",
     "commit": "fa6ca682d448e1ac6d663dbe6a9417274e240891",
@@ -44,7 +44,7 @@
         {
           "case": "A normal job",
           "must_be_seen": "One start, one release of input, one verified result",
-          "settings_and_steps": "sha256:f19c6a1237e30239b44a1baa95bdbc8f5cd42e682250b672cc777ce986c9678b",
+          "settings_and_steps": "sha256:73c932390c45b1dea2399eaeb95b5325dc48ecc9bbf8ddc27e0568e7b3ba0dfc",
           "files": ["tests/service/test_normal_job.py"],
           "tests": [
             {
@@ -57,7 +57,7 @@
         {
           "case": "The same request sent twice",
           "must_be_seen": "One job. The second answer equals the first.",
-          "settings_and_steps": "sha256:11e52efdf1840f51a8d177800842161786d3eee257e435a912d1f677e51d1c5f",
+          "settings_and_steps": "sha256:1070e609efb3459790574235557f58103800679cb74828d6c91beea41ab2a844",
           "files": ["tests/service/test_admission.py"],
           "tests": [
             {
@@ -70,7 +70,7 @@
         {
           "case": "The same operation ID with changed content",
           "must_be_seen": "A conflict and no second job",
-          "settings_and_steps": "sha256:11e52efdf1840f51a8d177800842161786d3eee257e435a912d1f677e51d1c5f",
+          "settings_and_steps": "sha256:1070e609efb3459790574235557f58103800679cb74828d6c91beea41ab2a844",
           "files": ["tests/service/test_admission.py"],
           "tests": [
             {
@@ -83,21 +83,20 @@
         {
           "case": "One approved job under two operation IDs",
           "must_be_seen": "One job and one start",
-          "settings_and_steps": "sha256:11e52efdf1840f51a8d177800842161786d3eee257e435a912d1f677e51d1c5f",
+          "settings_and_steps": "sha256:1070e609efb3459790574235557f58103800679cb74828d6c91beea41ab2a844",
           "files": ["tests/service/test_admission.py"],
           "tests": [
             {
               "test": "tests/service/test_admission.py::test_one_approved_job_under_two_operation_ids",
               "variants": 1,
-              "seen": [{"services": 1, "starts": 0, "input_releases": 0, "other_refusals": {"caller.submit: this caller may not submit this job": 1}}]
+              "seen": [{"services": 1, "starts": 1, "input_releases": 1, "other_refusals": {"caller.submit: this caller may not submit this job": 1}}]
             }
-          ],
-          "missing": "The table asks for one start. The test ends once the job has one attempt, so nothing starts."
+          ]
         },
         {
           "case": "A new approval while an attempt is held, then after a decision",
           "must_be_seen": "Refused, then one further attempt on the same job",
-          "settings_and_steps": "sha256:11e52efdf1840f51a8d177800842161786d3eee257e435a912d1f677e51d1c5f",
+          "settings_and_steps": "sha256:1070e609efb3459790574235557f58103800679cb74828d6c91beea41ab2a844",
           "files": ["tests/service/test_admission.py"],
           "tests": [
             {
@@ -115,7 +114,7 @@
         {
           "case": "A job stopped at each point before its start, with its approval still current",
           "must_be_seen": "No start and no further attempt",
-          "settings_and_steps": "sha256:c790864c5d4b4465edf6124d1b511778177a3801b3bce581f05d03e2b93b49ad",
+          "settings_and_steps": "sha256:597102c56937db36867cd1235eb60dcd3fc5c77df28b425b1bd5e8b6c577fbd1",
           "files": ["tests/service/test_stops.py"],
           "tests": [
             {
@@ -133,7 +132,7 @@
         {
           "case": "A private job offered to a community ring",
           "must_be_seen": "Refused before anything is reserved",
-          "settings_and_steps": "sha256:11e52efdf1840f51a8d177800842161786d3eee257e435a912d1f677e51d1c5f",
+          "settings_and_steps": "sha256:1070e609efb3459790574235557f58103800679cb74828d6c91beea41ab2a844",
           "files": ["tests/service/test_admission.py"],
           "tests": [
             {
@@ -157,7 +156,7 @@
         {
           "case": "A caller without access asks about a job",
           "must_be_seen": "A refusal that does not say whether the job exists",
-          "settings_and_steps": "sha256:02f5e3edd430290e9126267199c3c98f4a650fad704cefffed41ae32886850c4",
+          "settings_and_steps": "sha256:d3627cd82da2818940be02c0b3eda1f74dcc7248406b9f33ad6f8a8c0cf0f9e8",
           "files": ["tests/service/test_api.py"],
           "tests": [
             {
@@ -188,21 +187,20 @@
         {
           "case": "Two jobs for the last place",
           "must_be_seen": "One start",
-          "settings_and_steps": "sha256:dd72dcea2796a0eb7d0ca22eaf67ac4353271f02cf0eb73308aa377519b796ad",
+          "settings_and_steps": "sha256:715cb1bef7f48269ebadbebb93c7d809ff3f8bbe01fd3521d35e384eabffc1fe",
           "files": ["tests/service/test_placement.py"],
           "tests": [
             {
               "test": "tests/service/test_placement.py::test_two_jobs_for_the_last_place",
               "variants": 1,
-              "seen": [{"services": 1, "starts": 0, "input_releases": 0}]
+              "seen": [{"services": 1, "starts": 1, "input_releases": 1}]
             }
-          ],
-          "missing": "The table asks for one start. The test ends once one place is taken, so nothing starts."
+          ]
         },
         {
           "case": "Two jobs and one fitting worker copy on a machine with room for both",
           "must_be_seen": "One is placed there. The other one follows once the copy is free.",
-          "settings_and_steps": "sha256:dd72dcea2796a0eb7d0ca22eaf67ac4353271f02cf0eb73308aa377519b796ad",
+          "settings_and_steps": "sha256:715cb1bef7f48269ebadbebb93c7d809ff3f8bbe01fd3521d35e384eabffc1fe",
           "files": ["tests/service/test_placement.py"],
           "tests": [
             {
@@ -215,7 +213,7 @@
         {
           "case": "A machine with missing or old evidence, or one that reports no fitting worker copy",
           "must_be_seen": "No reservation",
-          "settings_and_steps": "sha256:dd72dcea2796a0eb7d0ca22eaf67ac4353271f02cf0eb73308aa377519b796ad",
+          "settings_and_steps": "sha256:715cb1bef7f48269ebadbebb93c7d809ff3f8bbe01fd3521d35e384eabffc1fe",
           "files": ["tests/service/test_placement.py"],
           "tests": [
             {
@@ -244,21 +242,20 @@
         {
           "case": "A normal job on a machine with three copies of one worker",
           "must_be_seen": "One accepted choice, one sign-out, one start",
-          "settings_and_steps": "sha256:5209185f8e395c9153691d62184c989d64adcd267a848e0b5816f09737820278",
+          "settings_and_steps": "sha256:8bef5e05112194aade3ae7aa18ccb2795fe99647d257c3e1de276a7adec0a4b3",
           "files": ["tests/service/test_choice.py"],
           "tests": [
             {
               "test": "tests/service/test_choice.py::test_a_machine_with_three_copies_chooses_a_free_one",
               "variants": 1,
-              "seen": [{"services": 1, "starts": 0, "input_releases": 0}]
+              "seen": [{"services": 1, "starts": 1, "input_releases": 1}]
             }
-          ],
-          "missing": "The table asks for one start. The test ends at the sign-out, so nothing starts."
+          ]
         },
         {
           "case": "Three jobs at once, on two machines, each with its own copy of one worker",
           "must_be_seen": "Three accepted choices and three starts",
-          "settings_and_steps": "sha256:5209185f8e395c9153691d62184c989d64adcd267a848e0b5816f09737820278",
+          "settings_and_steps": "sha256:8bef5e05112194aade3ae7aa18ccb2795fe99647d257c3e1de276a7adec0a4b3",
           "files": ["tests/service/test_choice.py"],
           "tests": [
             {
@@ -271,7 +268,7 @@
         {
           "case": "A worker copy after its job ended and was signed in",
           "must_be_seen": "It can be chosen again",
-          "settings_and_steps": "sha256:dd72dcea2796a0eb7d0ca22eaf67ac4353271f02cf0eb73308aa377519b796ad",
+          "settings_and_steps": "sha256:715cb1bef7f48269ebadbebb93c7d809ff3f8bbe01fd3521d35e384eabffc1fe",
           "files": ["tests/service/test_placement.py"],
           "tests": [
             {
@@ -284,7 +281,7 @@
         {
           "case": "An executor that is listed but was not tested on this machine",
           "must_be_seen": "The choice is refused. No release of input.",
-          "settings_and_steps": "sha256:5209185f8e395c9153691d62184c989d64adcd267a848e0b5816f09737820278",
+          "settings_and_steps": "sha256:8bef5e05112194aade3ae7aa18ccb2795fe99647d257c3e1de276a7adec0a4b3",
           "files": ["tests/service/test_choice.py"],
           "tests": [
             {
@@ -297,7 +294,7 @@
         {
           "case": "A choice for a closed attempt, and a refused choice sent again",
           "must_be_seen": "Refused. No sign-out, and no choice used up.",
-          "settings_and_steps": "sha256:5209185f8e395c9153691d62184c989d64adcd267a848e0b5816f09737820278",
+          "settings_and_steps": "sha256:8bef5e05112194aade3ae7aa18ccb2795fe99647d257c3e1de276a7adec0a4b3",
           "files": ["tests/service/test_choice.py"],
           "tests": [
             {
@@ -323,7 +320,7 @@
         {
           "case": "A chosen worker that is unqualified or unapproved, a copy bound to another machine or reported by two, or an unlisted executor",
           "must_be_seen": "The choice is refused each time. No release of input.",
-          "settings_and_steps": "sha256:5209185f8e395c9153691d62184c989d64adcd267a848e0b5816f09737820278",
+          "settings_and_steps": "sha256:8bef5e05112194aade3ae7aa18ccb2795fe99647d257c3e1de276a7adec0a4b3",
           "files": ["tests/service/test_choice.py"],
           "tests": [
             {
@@ -363,7 +360,7 @@
         {
           "case": "Two attempts choose one worker copy",
           "must_be_seen": "One choice is accepted",
-          "settings_and_steps": "sha256:5209185f8e395c9153691d62184c989d64adcd267a848e0b5816f09737820278",
+          "settings_and_steps": "sha256:8bef5e05112194aade3ae7aa18ccb2795fe99647d257c3e1de276a7adec0a4b3",
           "files": ["tests/service/test_choice.py"],
           "tests": [
             {
@@ -376,7 +373,7 @@
         {
           "case": "A choice of a worker copy whose earlier work is not proven to have ended",
           "must_be_seen": "Refused, also after a decision closed that attempt",
-          "settings_and_steps": "sha256:5209185f8e395c9153691d62184c989d64adcd267a848e0b5816f09737820278",
+          "settings_and_steps": "sha256:8bef5e05112194aade3ae7aa18ccb2795fe99647d257c3e1de276a7adec0a4b3",
           "files": ["tests/service/test_choice.py"],
           "tests": [
             {
@@ -389,7 +386,7 @@
         {
           "case": "A chosen worker whose profile is not the one in the permit",
           "must_be_seen": "Refused. No release of input.",
-          "settings_and_steps": "sha256:5209185f8e395c9153691d62184c989d64adcd267a848e0b5816f09737820278",
+          "settings_and_steps": "sha256:8bef5e05112194aade3ae7aa18ccb2795fe99647d257c3e1de276a7adec0a4b3",
           "files": ["tests/service/test_choice.py"],
           "tests": [
             {
@@ -402,7 +399,7 @@
         {
           "case": "A machine chooses again after a refusal, then too often, then after an accepted choice",
           "must_be_seen": "Checked, then refused, then refused",
-          "settings_and_steps": "sha256:5209185f8e395c9153691d62184c989d64adcd267a848e0b5816f09737820278",
+          "settings_and_steps": "sha256:8bef5e05112194aade3ae7aa18ccb2795fe99647d257c3e1de276a7adec0a4b3",
           "files": ["tests/service/test_choice.py"],
           "tests": [
             {
@@ -436,7 +433,7 @@
         {
           "case": "The factory refuses, stays silent, or the job is cancelled or the permit expires meanwhile",
           "must_be_seen": "No release of input. The reservation is released once, and only after a refusal, the cancellation or the expiry.",
-          "settings_and_steps": "sha256:5209185f8e395c9153691d62184c989d64adcd267a848e0b5816f09737820278",
+          "settings_and_steps": "sha256:8bef5e05112194aade3ae7aa18ccb2795fe99647d257c3e1de276a7adec0a4b3",
           "files": ["tests/service/test_choice.py"],
           "tests": [
             {
@@ -460,7 +457,7 @@
         {
           "case": "The factory answers after the attempt closed",
           "must_be_seen": "No release of input. The worker copy is signed in once.",
-          "settings_and_steps": "sha256:5209185f8e395c9153691d62184c989d64adcd267a848e0b5816f09737820278",
+          "settings_and_steps": "sha256:8bef5e05112194aade3ae7aa18ccb2795fe99647d257c3e1de276a7adec0a4b3",
           "files": ["tests/service/test_choice.py"],
           "tests": [
             {
@@ -478,7 +475,7 @@
         {
           "case": "A machine returns a permit because no worker fits, uses up its choices, or chooses a copy that the factory refuses",
           "must_be_seen": "The attempt closes as never started. The job goes to another machine and never back to an unchanged one.",
-          "settings_and_steps": "sha256:f1036c92e8402d13ce8592411be043867972ce9f65953b5c0100891dbd2afd45",
+          "settings_and_steps": "sha256:df9b37fa5ab3a814e86c633835f318bb973388e466d85ba087dacebddf0590c9",
           "files": ["tests/service/test_choice.py", "tests/service/test_returns.py"],
           "tests": [
             {
@@ -520,7 +517,7 @@
         {
           "case": "Approval withdrawn, a stop requested or evidence ended just before the start",
           "must_be_seen": "No release of input and no start",
-          "settings_and_steps": "sha256:727ccca841c6af1fc1895aaffd0288d7011251e4f7453f3759a66450202e5d9f",
+          "settings_and_steps": "sha256:509e317e7ca3265bd8ab374c473134c49b27138e9a31a3e769b91632c58b115a",
           "files": ["tests/service/test_release.py"],
           "tests": [
             {
@@ -564,7 +561,7 @@
         {
           "case": "A permit that is reused, expired or shown by another machine",
           "must_be_seen": "Refused each time and recorded. No further start.",
-          "settings_and_steps": "sha256:727ccca841c6af1fc1895aaffd0288d7011251e4f7453f3759a66450202e5d9f",
+          "settings_and_steps": "sha256:509e317e7ca3265bd8ab374c473134c49b27138e9a31a3e769b91632c58b115a",
           "files": ["tests/service/test_release.py"],
           "tests": [
             {
@@ -581,7 +578,7 @@
         {
           "case": "The answer to a redemption is lost",
           "must_be_seen": "The same answer and the same choice again until the permit expires. One start at most.",
-          "settings_and_steps": "sha256:727ccca841c6af1fc1895aaffd0288d7011251e4f7453f3759a66450202e5d9f",
+          "settings_and_steps": "sha256:509e317e7ca3265bd8ab374c473134c49b27138e9a31a3e769b91632c58b115a",
           "files": ["tests/service/test_release.py"],
           "tests": [
             {
@@ -599,7 +596,7 @@
         {
           "case": "The same, but a decision closed the attempt or the machine was out of service meanwhile",
           "must_be_seen": "The repeat gets no input and is told to stop. No start on that machine.",
-          "settings_and_steps": "sha256:727ccca841c6af1fc1895aaffd0288d7011251e4f7453f3759a66450202e5d9f",
+          "settings_and_steps": "sha256:509e317e7ca3265bd8ab374c473134c49b27138e9a31a3e769b91632c58b115a",
           "files": ["tests/service/test_release.py"],
           "tests": [
             {
@@ -617,7 +614,7 @@
         {
           "case": "The same, and the machine proves that nothing arrived and that it closed the attempt",
           "must_be_seen": "The attempt closes as never started. A further attempt may follow.",
-          "settings_and_steps": "sha256:e58aa1d82f28c89ddb17d5e48b173a337eea9af57ebb269704b742259cdbf01c",
+          "settings_and_steps": "sha256:410b77efeeb102f639a491fb05b3986095c15f5345a3acbd6847e4070efbca74",
           "files": ["tests/service/test_closing.py"],
           "tests": [
             {
@@ -630,21 +627,20 @@
         {
           "case": "The same, but the machine has not closed the attempt, and the answer then arrives late",
           "must_be_seen": "No further attempt. One start at most.",
-          "settings_and_steps": "sha256:e58aa1d82f28c89ddb17d5e48b173a337eea9af57ebb269704b742259cdbf01c",
+          "settings_and_steps": "sha256:410b77efeeb102f639a491fb05b3986095c15f5345a3acbd6847e4070efbca74",
           "files": ["tests/service/test_closing.py"],
           "tests": [
             {
               "test": "tests/service/test_closing.py::test_an_open_journal_proves_nothing",
               "variants": 1,
-              "seen": [{"services": 1, "starts": 0, "input_releases": 1}]
+              "seen": [{"services": 1, "starts": 1, "input_releases": 1}]
             }
-          ],
-          "missing": "The test shows that no further attempt follows. The late answer never arrives in it."
+          ]
         },
         {
           "case": "The same one-time value with another choice",
           "must_be_seen": "Refused and recorded",
-          "settings_and_steps": "sha256:727ccca841c6af1fc1895aaffd0288d7011251e4f7453f3759a66450202e5d9f",
+          "settings_and_steps": "sha256:509e317e7ca3265bd8ab374c473134c49b27138e9a31a3e769b91632c58b115a",
           "files": ["tests/service/test_release.py"],
           "tests": [
             {
@@ -657,7 +653,7 @@
         {
           "case": "A launcher delivers twice, or stays silent",
           "must_be_seen": "One start at most, and no launcher gets the attempt again",
-          "settings_and_steps": "sha256:58428b594430b70ebb5324bfcf739a70dab6f6a7f579a87afc86d0d537c39417",
+          "settings_and_steps": "sha256:fc1b644c7497a8ea44dae3af9ff5cb5c46211bb9eb2900c1e4f64fe1231e99c7",
           "files": ["tests/service/test_launch.py"],
           "tests": [
             {
@@ -681,7 +677,7 @@
         {
           "case": "A machine that received the input and refused it",
           "must_be_seen": "Its place is free. The attempt waits for a decision.",
-          "settings_and_steps": "sha256:e58aa1d82f28c89ddb17d5e48b173a337eea9af57ebb269704b742259cdbf01c",
+          "settings_and_steps": "sha256:410b77efeeb102f639a491fb05b3986095c15f5345a3acbd6847e4070efbca74",
           "files": ["tests/service/test_closing.py"],
           "tests": [
             {
@@ -694,14 +690,14 @@
         {
           "case": "A redeemed permit with no report of a start, on a machine that still answers",
           "must_be_seen": "Held after the start deadline",
-          "settings_and_steps": "sha256:e58aa1d82f28c89ddb17d5e48b173a337eea9af57ebb269704b742259cdbf01c",
+          "settings_and_steps": "sha256:410b77efeeb102f639a491fb05b3986095c15f5345a3acbd6847e4070efbca74",
           "files": ["tests/service/test_closing.py"],
           "tests": [{"test": "tests/service/test_closing.py::test_no_report_of_a_start", "variants": 1, "seen": [{"services": 1, "starts": 0, "input_releases": 1}]}]
         },
         {
           "case": "A machine cut off after its redemption",
           "must_be_seen": "The attempt is held and its capacity stays reserved. The alert repeats.",
-          "settings_and_steps": "sha256:e58aa1d82f28c89ddb17d5e48b173a337eea9af57ebb269704b742259cdbf01c",
+          "settings_and_steps": "sha256:410b77efeeb102f639a491fb05b3986095c15f5345a3acbd6847e4070efbca74",
           "files": ["tests/service/test_closing.py"],
           "tests": [
             {
@@ -719,7 +715,7 @@
         {
           "case": "A machine that was taken out of service comes back with work still running, or a machine still works on a closed attempt",
           "must_be_seen": "It is told to stop and gets nothing new",
-          "settings_and_steps": "sha256:ffcd832efc9a712ae33742534329b8db6d7822c5e9b1877b294bffb259f151df",
+          "settings_and_steps": "sha256:1cf3fa16307e826a87e074b4f0cbd0ae24e028c01b2ee9eff92a2867b7557a89",
           "files": ["tests/service/test_contact.py"],
           "tests": [
             {
@@ -745,7 +741,7 @@
         {
           "case": "A machine cannot show that nothing of an attempt remains",
           "must_be_seen": "Its capacity and worker copy stay taken",
-          "settings_and_steps": "sha256:e58aa1d82f28c89ddb17d5e48b173a337eea9af57ebb269704b742259cdbf01c",
+          "settings_and_steps": "sha256:410b77efeeb102f639a491fb05b3986095c15f5345a3acbd6847e4070efbca74",
           "files": ["tests/service/test_closing.py"],
           "tests": [
             {
@@ -758,7 +754,7 @@
         {
           "case": "A held attempt is settled by the operator, then by the approver",
           "must_be_seen": "Refused, then closed. No further attempt without a new approval.",
-          "settings_and_steps": "sha256:c88a6f297a7638b8e79a1fade8fe0cb985f00b6643b679e178b01f19df2645b8",
+          "settings_and_steps": "sha256:6a9f98661c2d32257cbff8dd96b86906a9b6424d8606d399fd09c1122dccd36a",
           "files": ["tests/service/test_settle.py"],
           "tests": [
             {
@@ -783,7 +779,7 @@
         {
           "case": "The approval is withdrawn during the work",
           "must_be_seen": "The next contact says stop. No further input.",
-          "settings_and_steps": "sha256:ffcd832efc9a712ae33742534329b8db6d7822c5e9b1877b294bffb259f151df",
+          "settings_and_steps": "sha256:1cf3fa16307e826a87e074b4f0cbd0ae24e028c01b2ee9eff92a2867b7557a89",
           "files": ["tests/service/test_contact.py"],
           "tests": [
             {
@@ -796,14 +792,14 @@
         {
           "case": "A stop meets a finished job",
           "must_be_seen": "One outcome. Capacity is released once.",
-          "settings_and_steps": "sha256:c790864c5d4b4465edf6124d1b511778177a3801b3bce581f05d03e2b93b49ad",
+          "settings_and_steps": "sha256:597102c56937db36867cd1235eb60dcd3fc5c77df28b425b1bd5e8b6c577fbd1",
           "files": ["tests/service/test_stops.py"],
           "tests": [{"test": "tests/service/test_stops.py::test_a_stop_meets_a_result", "variants": 1, "seen": [{"services": 1, "starts": 1, "input_releases": 1}]}]
         },
         {
           "case": "A stopped job whose machine proves the end without a result",
           "must_be_seen": "The attempt closes with no decision",
-          "settings_and_steps": "sha256:e58aa1d82f28c89ddb17d5e48b173a337eea9af57ebb269704b742259cdbf01c",
+          "settings_and_steps": "sha256:410b77efeeb102f639a491fb05b3986095c15f5345a3acbd6847e4070efbca74",
           "files": ["tests/service/test_closing.py"],
           "tests": [
             {
@@ -822,7 +818,7 @@
         {
           "case": "A result from a closed attempt, or after ring membership ended",
           "must_be_seen": "Recorded and not used",
-          "settings_and_steps": "sha256:b131ece4a9b57481e53452e74b59a66f11c914f19184d32035f20f9a8a31edac",
+          "settings_and_steps": "sha256:174c93c4cad7b67f75e20128ff94b602c3d79561f079aff8a29c19f44611bd25",
           "files": ["tests/service/test_results.py"],
           "tests": [
             {
@@ -840,7 +836,7 @@
         {
           "case": "A result that the responsible domain has not checked, or rejects, also after a stop",
           "must_be_seen": "Not verified. The attempt is held, and a rejected result of a stopped job closes it.",
-          "settings_and_steps": "sha256:eeabe32bf1a8155933f767bcdc63018965a457476f34e9e15edf8273a3e77d23",
+          "settings_and_steps": "sha256:f9e758c439da98fda38c1e4db50b73dee44f5c77c5d7d269da8c953a3d2d4d37",
           "files": ["tests/service/test_results.py", "tests/service/test_stops.py"],
           "tests": [
             {
@@ -869,7 +865,7 @@
         {
           "case": "A restart at each step of a job, also between the choice and the input",
           "must_be_seen": "The job continues with the same choice. One start at most.",
-          "settings_and_steps": "sha256:288ec5fed607b6026c205be2d2d86a219b9624b3413b95ce50cf7f62ee201334",
+          "settings_and_steps": "sha256:e57c09994c32e2b201ce61c9ca51976bad23e67059fb3b8b505ea580d8448708",
           "files": ["tests/service/test_lost_records.py", "tests/service/test_recovery.py", "tests/service/test_restarts.py"],
           "tests": [
             {
@@ -895,7 +891,7 @@
         {
           "case": "A stop or a refused sign-out for a permit from before a recovery",
           "must_be_seen": "The attempt is held and its capacity stays reserved",
-          "settings_and_steps": "sha256:38056fd11fb27572b6e7b191cf8b83a5d6384faa17fc5c3f3ddeae966e0b0026",
+          "settings_and_steps": "sha256:5ce1bd592802915b69075cd4b67e3f9467aacebe45a9ac16fa61419249147f3f",
           "files": ["tests/service/test_recovery.py"],
           "tests": [
             {
@@ -908,7 +904,7 @@
         {
           "case": "A database from before a redemption, then a restart",
           "must_be_seen": "Frozen both times. The old permit is refused, its expiry frees nothing and the job is held.",
-          "settings_and_steps": "sha256:38056fd11fb27572b6e7b191cf8b83a5d6384faa17fc5c3f3ddeae966e0b0026",
+          "settings_and_steps": "sha256:5ce1bd592802915b69075cd4b67e3f9467aacebe45a9ac16fa61419249147f3f",
           "files": ["tests/service/test_recovery.py"],
           "tests": [
             {
@@ -931,7 +927,7 @@
         {
           "case": "A database from before a stop",
           "must_be_seen": "The stopped job does not start until its approver confirms it",
-          "settings_and_steps": "sha256:38056fd11fb27572b6e7b191cf8b83a5d6384faa17fc5c3f3ddeae966e0b0026",
+          "settings_and_steps": "sha256:5ce1bd592802915b69075cd4b67e3f9467aacebe45a9ac16fa61419249147f3f",
           "files": ["tests/service/test_recovery.py"],
           "tests": [
             {
@@ -946,7 +942,7 @@
         {
           "case": "A database that has the job and lost its attempt, or has the attempt and lost its choice",
           "must_be_seen": "One held attempt. No second start, and the worker copy stays blocked.",
-          "settings_and_steps": "sha256:288de6b089f07055e15aee2d85f9acbe5d554fdaf5deb09ebef169bfa36321f8",
+          "settings_and_steps": "sha256:ca6a8e751b6a1cd0eb3bce62061d0ee1e2050fdf04fdc1fb9cc8a996c48cf9f6",
           "files": ["tests/service/test_lost_records.py", "tests/service/test_recovery.py"],
           "tests": [
             {
@@ -964,7 +960,7 @@
         {
           "case": "A database with attempt 1 of a job while attempt 2 runs on another machine",
           "must_be_seen": "Proof from the first machine closes nothing. No second start.",
-          "settings_and_steps": "sha256:288de6b089f07055e15aee2d85f9acbe5d554fdaf5deb09ebef169bfa36321f8",
+          "settings_and_steps": "sha256:ca6a8e751b6a1cd0eb3bce62061d0ee1e2050fdf04fdc1fb9cc8a996c48cf9f6",
           "files": ["tests/service/test_lost_records.py", "tests/service/test_recovery.py"],
           "tests": [
             {
@@ -977,7 +973,7 @@
         {
           "case": "A job sent again during a freeze after a recovery",
           "must_be_seen": "No job is created, and the answer is that the effect is unknown. The comparison finds the job by its claim.",
-          "settings_and_steps": "sha256:38056fd11fb27572b6e7b191cf8b83a5d6384faa17fc5c3f3ddeae966e0b0026",
+          "settings_and_steps": "sha256:5ce1bd592802915b69075cd4b67e3f9467aacebe45a9ac16fa61419249147f3f",
           "files": ["tests/service/test_recovery.py"],
           "tests": [
             {
@@ -997,7 +993,7 @@
         {
           "case": "A result that arrives during that freeze, or after a lost decision",
           "must_be_seen": "Recorded, and not verified before the approver confirms the job",
-          "settings_and_steps": "sha256:38056fd11fb27572b6e7b191cf8b83a5d6384faa17fc5c3f3ddeae966e0b0026",
+          "settings_and_steps": "sha256:5ce1bd592802915b69075cd4b67e3f9467aacebe45a9ac16fa61419249147f3f",
           "files": ["tests/service/test_recovery.py"],
           "tests": [
             {
@@ -1015,7 +1011,7 @@
         {
           "case": "Several lost jobs that used one place and one worker copy",
           "must_be_seen": "The comparison can be completed. Only work without a proven end keeps its place.",
-          "settings_and_steps": "sha256:288de6b089f07055e15aee2d85f9acbe5d554fdaf5deb09ebef169bfa36321f8",
+          "settings_and_steps": "sha256:ca6a8e751b6a1cd0eb3bce62061d0ee1e2050fdf04fdc1fb9cc8a996c48cf9f6",
           "files": ["tests/service/test_lost_records.py", "tests/service/test_recovery.py"],
           "tests": [
             {
@@ -1028,7 +1024,7 @@
         {
           "case": "A backup from before an earlier recovery whose last number is above the mark",
           "must_be_seen": "Frozen again",
-          "settings_and_steps": "sha256:3e84f68a7f02b373264af27a4fb25409960a2f95dddf8d30d239e26c5e55087b",
+          "settings_and_steps": "sha256:d4326f802bf83b7b89b54af221cb2a35c7fdadc1a7f6e6dc95fd93086fdb2e8b",
           "files": ["tests/service/test_mark.py"],
           "tests": [
             {
@@ -1041,7 +1037,7 @@
         {
           "case": "A machine without its journal, or one whose out-of-service note is lost",
           "must_be_seen": "The freeze ends only after the operator has settled that machine",
-          "settings_and_steps": "sha256:38056fd11fb27572b6e7b191cf8b83a5d6384faa17fc5c3f3ddeae966e0b0026",
+          "settings_and_steps": "sha256:5ce1bd592802915b69075cd4b67e3f9467aacebe45a9ac16fa61419249147f3f",
           "files": ["tests/service/test_recovery.py"],
           "tests": [
             {
@@ -1066,7 +1062,7 @@
         {
           "case": "A freeze during live work",
           "must_be_seen": "No new launch and no first redemption. Results, stops and health reports still arrive.",
-          "settings_and_steps": "sha256:f0452813e0d52dc696a17fa41ff407e430b61b1a08e5a0067a4ac13de0eb5f68",
+          "settings_and_steps": "sha256:e87a2e3782918401646a424a99dadd8c48da46a8778b20c4d63d0b2ece5ca499",
           "files": ["tests/service/test_operator.py"],
           "tests": [
             {
@@ -1090,7 +1086,7 @@
         {
           "case": "Each wrong mode, identity, key, database or limit in the settings",
           "must_be_seen": "The service does not start and names the setting",
-          "settings_and_steps": "sha256:6c432be42a4331a9ad0cd30553f9d48f855e0e5ab1cbd2f82a4f9106085fa6ed",
+          "settings_and_steps": "sha256:d6195202a54ca7eecdfbc483192f10d2faa468d89ff6b2644ab0a84d9e2a6137",
           "files": ["tests/service/test_start.py"],
           "tests": [
             {
