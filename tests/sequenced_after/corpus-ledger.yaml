@@ -246,6 +246,7 @@ rows:
   bound-infrastructure-retirement-accounting: {state: active, class: sole, declares: [add-protected-runtime-azure-composition], depth: 5, prose: false, moved_by: "#1365", moved_on: "2026-11-23"}
   bound-remote-lifecycle-accounting: {state: active, class: sole, declares: [add-protected-runtime-azure-composition], depth: 5, prose: false, moved_by: "#1368", moved_on: "2026-11-24"}
   bump-openspec-cli-pin-to-1.12: {state: archived, class: sole, declares: absent, prose: false, moved_by: "#847", moved_on: "2026-09-09"}
+  check-contract-moves: {state: active, class: co-modifier, declares: [move-contracts-to-components, separate-shared-contract-tools, list-every-contract-in-releases], depth: 5, prose: false, moved_by: "#1434", moved_on: "2026-12-31"}
   clarify-avatar-revocation-client-enforced: {state: archived, class: co-modifier, declares: absent, prose: false, moved_by: "#623", moved_on: "2026-09-03"}
   classify-private-connectivity-source-tests: {state: active, class: sole, declares: [extend-private-connectivity-source-ci, remediate-sonar-findings-and-coverage], depth: 7, prose: false, moved_by: "#1310", moved_on: "2026-11-15"}
   clean-doc-health-floor: {state: archived, class: co-modifier, declares: absent, prose: false, moved_by: "#623", moved_on: "2026-09-03"}

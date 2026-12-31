@@ -1,0 +1,12 @@
+schema: spec-driven
+created: 2026-12-31
+origin:
+  kind: ad_hoc
+  id: openXfactory:adhoc:2026-12-31-check-contract-moves
+  reason: >-
+    Task 2.3 of move-contracts-to-components. Brett Heap asked for this
+    proposal after the release rules were merged.
+  proposed_by: Claude at Brett Heap's request
+  proposed_on: '2026-12-31'
+  approved_by: Brett Heap in session, recorded in review/ratification.md
+  approved_on: '2026-12-31'
