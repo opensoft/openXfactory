@@ -2,19 +2,21 @@
 
 ### Requirement: A release lists every contract file it offers
 
-This requirement SHALL apply from the release in which it is built. Every earlier release SHALL keep
-the rules and the results that it was published with.
+This requirement and the four that follow it here SHALL apply from the release in which they are built.
+Every earlier release SHALL keep the rules and the results that it was published with.
 
 Three terms are used here and in the requirements that follow:
 
 - **The list** is the release digest inventory at `contracts/releases/<tag>.digests.yaml`.
 - **The earlier rules** are the rules that the release tool uses to choose the members of the list
   just before this requirement is built. They include the shared tools that
-  `separate-shared-contract-tools` adds.
+  `separate-shared-contract-tools` adds. Once a breaking release has removed a family's old locations,
+  the earlier rules SHALL neither choose nor require its old paths.
 - **The sources file** is one openXfactory file that says which contract families a component holds.
   The code owners file SHALL name the owner for it, so that the owner reviews every change to it.
 
-The list SHALL hold one entry for each of these files at the release commit, and for no other:
+The list SHALL hold one entry for each file below at the release commit, and for no other. Only an old
+copy that an entry gives as another name has none.
 
 1. every file under `contracts/`, except the list of any release
 2. every other openXfactory file that the manifest registers, on its own or as part of a folder
@@ -24,7 +26,8 @@ The list SHALL hold one entry for each of these files at the release commit, and
 For each family in a component, the sources file SHALL name the component, every folder that holds the
 family's contracts or examples, every checker, and every other file of the family that was listed
 before it moved. The list SHALL include every tracked file that these hold. A component SHALL NOT
-decide what the list holds. An entry SHALL keep its ID when its file moves.
+decide what the list holds. An entry SHALL keep its ID when its file moves, unless the file at the old
+path keeps its own entry.
 
 #### Scenario: A contract is in no manifest entry
 - **WHEN** a file is under `contracts/` at the release commit and nobody registered it in the manifest
@@ -48,13 +51,16 @@ A **strict** file SHALL change only together with a release. A **marked** file M
 releases, and its entry SHALL carry a mark that says so. The three editorial members keep their own
 rule.
 
-A file SHALL be strict when the earlier rules choose it, and marked otherwise. It SHALL keep its kind
-in later releases, also when its family moves or the earlier rules no longer choose it. A new file in
-a family that a component holds SHALL be strict when any file of that family is strict.
+When a file is first listed, it SHALL be strict if the earlier rules choose it, and marked otherwise. A
+new file in a family that a component holds SHALL be strict if any file of that family is strict. A
+file SHALL keep its kind in later releases, also when its family moves, with two exceptions:
 
-An approved change MAY make a marked file strict. A strict file SHALL become marked only with the
-owner's approval. The sources file SHALL record that approval with the file's path and the change
-that approved it.
+- A marked file SHALL become strict when the earlier rules start to choose it, or when an approved
+  change makes it strict.
+- A strict file SHALL become marked only when the owner approves it.
+
+The sources file SHALL record each approved change of kind, with the file's path and the change that
+approved it.
 
 #### Scenario: Someone loosens a strict file
 - **WHEN** a release marks a file that was strict in the release before it, and the sources file records no approval
@@ -81,8 +87,11 @@ published list gives.
 
 **Old copies in openXfactory.** While a moved contract or example has a copy at its old path, the copy
 SHALL have the same content and file mode as the moved file. The entry SHALL give the old path as
-another name, and the copy SHALL have no entry of its own. Any other file at an old path, such as an
-old checker, SHALL have its own entry when its content or file mode differs.
+another name, and the copy SHALL have no entry of its own.
+
+Any other listed file that stays at its old path, such as an old checker, SHALL also be another name
+when its content and file mode are the same. When they differ, it SHALL keep its own entry and ID, and
+the moved file SHALL have an entry with a new ID.
 
 **Shared copies in a component.** A component's copy of a shared openXfactory file SHALL have no entry.
 It SHALL count as a copy only when the release that the component names for it lists the same content.
@@ -109,7 +118,7 @@ release.
 
 #### Scenario: An old checker differs from the new one
 - **WHEN** a checker is kept at its old path and differs from the component's checker
-- **THEN** each checker has its own entry
+- **THEN** each checker has its own entry and its own ID
 
 #### Scenario: A component calls its own file a copy
 - **WHEN** a component names a file as a copy of a shared file, and the named release does not list that content
@@ -120,13 +129,16 @@ release.
 The release tool SHALL refuse a list that has any of these:
 
 - a missing, extra or repeated entry
-- a wrong digest, file mode, mark or other name
+- a repeated ID
+- a wrong digest, file mode, type, mark or other name
 - a commit that the release commit does not select
 - a missing, extra or wrong row for a shared copy that differs
 
-It SHALL also compare the list with the list of the release before it. It SHALL refuse a release that
-drops a path, as an entry or as another name, unless its changelog names that path. The first release
-under this requirement SHALL do this for the files that openXdox and openDox hold.
+It SHALL also compare the list with the list of the release before it. A path is dropped when the new
+list gives it neither as an entry nor as another name. The tool SHALL refuse a release that drops a
+path, unless that release's own changelog entry names the path. It SHALL refuse a release that drops
+another name, unless the release is a breaking one. The first release under this requirement drops the
+old paths of the files that openXdox and openDox hold, so its changelog entry SHALL name them.
 
 When the tool cannot read a listed repository at its commit, it SHALL stop and name the repository and
 the command that fetches it. It SHALL NOT report the files as missing or changed.
@@ -136,8 +148,12 @@ the command that fetches it. It SHALL NOT report the files as missing or changed
 - **THEN** the release tool refuses the list
 
 #### Scenario: A contract disappears quietly
-- **WHEN** a contract was deleted since the last release and the changelog does not name its path
+- **WHEN** a contract was deleted since the last release, and only an older changelog entry names its path
 - **THEN** the release tool refuses the release and names the path
+
+#### Scenario: An old name is dropped too early
+- **WHEN** a release that is not a breaking one no longer gives an old path that the release before it gave as another name
+- **THEN** the release tool refuses the release
 
 #### Scenario: A component repository cannot be read
 - **WHEN** the release tool cannot read a listed repository at its commit
@@ -158,9 +174,9 @@ number that passed. Both numbers SHALL equal the number of cases in the minimum 
 commit. For the ring rules, the message SHALL instead give the address of the passing result that their
 own change requires.
 
-A published tag is never changed. So the release tool SHALL check the message, and confirm the run and
-its result, before the tag is published. It SHALL check the message again on the published tag. A
-release that was published with a wrong record SHALL be replaced by a later release.
+A published tag is never changed. So the release tool SHALL check the message, and confirm each run and
+result that it gives, before the tag is published. It SHALL check the message again on the published
+tag. A release that was published with a wrong record SHALL be replaced by a later release.
 
 #### Scenario: The run tested another commit
 - **WHEN** the run passed on a pull request, and the merge then created a different release commit

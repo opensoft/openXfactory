@@ -13,7 +13,7 @@ A Speckit feature owns the detailed tasks. It starts from the tools in
 
 - [ ] 2.1 The schema accepts the [new fields](design.md#add-optional-fields-to-the-existing-list), and every published list gives the same schema result as before.
 - [ ] 2.2 `build` writes a complete list, with the four files in openXdox and openDox at their real paths.
-- [ ] 2.3 Tests with small sample repositories cover the cases that do not exist yet: a family in a component, a component reached through another, an old copy that matches and one that differs, an old checker, an older shared copy, a false claim of a copy, a tag message, and a repository that cannot be read.
+- [ ] 2.3 Tests with small sample repositories cover the cases that do not exist yet: a family in a component, a component reached through another, an old copy that matches and one that differs, an old checker, a dropped path, an old name after a breaking release, an older shared copy, a false claim of a copy, a tag message, and a repository that cannot be read.
 - [ ] 2.4 The [sources file](design.md#take-whole-folders-not-a-list-of-groups) exists, has a schema and is in the code owners file. It names no family until the first move.
 - [ ] 2.5 `verify-commit`, `verify-promotion` and `verify-tag` follow the new rules from the release that this lands in. Results for every published release are recorded before and after, and they match.
 - [ ] 2.6 Checking a complete list takes no longer than checking today's list does now.

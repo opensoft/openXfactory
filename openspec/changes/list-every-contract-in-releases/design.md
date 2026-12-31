@@ -73,9 +73,10 @@ Two limits also change:
 
 - **IDs** may have 256 characters, because 12 file names already need more than 128. The pattern in
   the schema repeats the old limit, so it changes too.
-- **Types** come from the file's manifest entry, or from its name when it has none. The list of types
-  gains the ones that only the manifest uses, such as `registry` and `policy`. Where both use the same
-  word, such as `fixture_index`, the list keeps its own spelling.
+- **Types** stay the same for files that are listed today. A new entry takes its type from the file's
+  manifest entry, or from its name when it has none. The list of types gains the ones that only the
+  manifest uses, such as `registry` and `policy`. Where both use the same word, such as
+  `fixture_index`, the list keeps its own spelling.
 
 The schema version stays 1. The versioning policy counts new optional fields as a compatible change,
 so the first release under these rules can be a minor one. A tool that carries an older copy of the
@@ -100,7 +101,8 @@ refused. Before the release commit exists, the tool uses the staged submodule en
 | Marked: a newly listed file | A note, and the next release records it |
 | Any listed file that is deleted | An error until the next release |
 
-A move does not change a file's row. The Hermes and intent files stay strict in openXmind, so a new
+A move does not change a file's row. The sources file records each approved change from one row to
+another, because a tool cannot read an approval from a pull request. The Hermes and intent files stay strict in openXmind, so a new
 component version that changes them needs a release, as a change to them does today.
 
 A deleted file is always an error because removing a contract can break a consumer. Since
@@ -144,7 +146,7 @@ say whether a weaker rule still waits for approval.
 | Version Identity | The digests include component files, at the commits that the release commit selects. The release is still identified by the same five values. |
 | Release Digest Inventory | Replace the list of groups with the new membership rule. Allow a component's file at a selected commit. Working copies, branches and symlinks stay invalid. The list leaves out every release list, not only itself, and still never gives openXfactory's own commit. |
 | What a red `verify-commit` at HEAD means | Add the table above. A published release must still match exactly. |
-| Bundle Realization Order | Step 2 names every dropped path in the changelog. Step 3 runs the minimum lists of moved families and confirms that no weaker rule waits for approval. Step 5 puts the record in the tag, after checking that every component commit is on its published `main`. |
+| Bundle Realization Order | Step 2 names every dropped path in the release's own changelog entry. An old name goes only in a breaking release. Step 3 runs the minimum lists of moved families and confirms that no weaker rule waits for approval. Step 5 puts the record in the tag, after checking that every component commit is on its published `main`. |
 | Domain Upgrade Runbook | A consumer takes component commits from the release and does not choose them. Its tools must handle the new fields, other names and files in another repository. |
 
 ## Evidence
@@ -158,6 +160,8 @@ say whether a weaker rule still waits for approval.
 
 ## Risks / Trade-offs
 
+- **The current rules expect the Hermes and intent files at their old paths** and stop without them. The
+  breaking release that removes those paths must remove that expectation too.
 - **A slower check, unless reading improves.** Checking 363 files takes 10 to 17 seconds, because each
   file is read on its own. Reading all 1,774 in one batch took under a second, so the build must do
   that.
