@@ -65,20 +65,25 @@ and file mode:
 
 - **Before the move lands, and in the pull request that lands it**, each copy that the selected
   component version holds SHALL equal its source with exactly the listed restatements. In the pull
-  request that lands it, each file that moves SHALL also still equal its source in openXfactory.
+  request that lands it, that version SHALL hold a copy of every file that moves, and each of those
+  files SHALL still equal its source in openXfactory.
 - **While the move is landed**, each old contract and example SHALL equal the file in the selected
   component version. Any other old copy of a moved file, such as the checker, SHALL change only in a
   pull request that selects another version, and SHALL have a row in its selection record.
 - **When the old locations go**, the pull request SHALL remove only files that moved, or that a later
   selection added at both places.
-- **When a move is reversed**, openXfactory SHALL hold every file that the last selected version holds
-  for the family, including files added since the move. The restatements SHALL be turned back, or the
-  file list SHALL give new ones. The component's copy SHALL be gone. The owner's approval of the
-  reversal SHALL be the decision for its rows in the selection record.
+- **In the pull request that reverses a move**, openXfactory SHALL hold every file that the version
+  selected before it holds for the family, including files added since the move. The restatements SHALL
+  be turned back, or the file list SHALL give new ones. The component's copy SHALL be gone. The owner's
+  approval of the reversal SHALL be the decision for its rows in the selection record.
 
 #### Scenario: A copy has one change too many
 - **WHEN** a moved spec carries its listed restatement and one more changed line, and the move has not landed
 - **THEN** the check refuses the pull request and shows that line
+
+#### Scenario: A file was never copied
+- **WHEN** a pull request lands a move and the component version lacks a test that the list says moves
+- **THEN** the check refuses the pull request and names the test
 
 #### Scenario: A fix lands here while the move is proposed
 - **WHEN** a fix changes the checker in openXfactory after the component copied it
@@ -104,9 +109,11 @@ checker or call the code that decides. It SHALL NOT decide a case itself. It SHA
 check that verifies the component selection has passed, and SHALL have no secret and no right to write.
 
 An **example** is any file of the family other than a contract, a spec, code, a test or a README file.
-Each one SHALL be an input of a case, or be listed as not judged. The judge
-SHALL take every file from the exact commit under test, and SHALL compare its digest with the minimum
-list first. A case SHALL pass only when the answer equals the expected result in that list:
+Under `contracts/` and `examples/`, every file in a folder for examples, fixtures or conformance cases
+is an example, except a README file. Each one SHALL be an input of a case, or be listed as not judged.
+The judge SHALL take every file from the exact commit under test, and SHALL compare its digest with
+the minimum list first. A case SHALL pass only when the answer equals the expected result in that
+list:
 
 - **An accepted case** is accepted, and a **damaged copy** of it is refused. The list SHALL give the
   damage as one change that breaks a rule of the family, and the reason for the refusal. An empty file
@@ -207,7 +214,7 @@ copies. Both runs SHALL pass before the release is published.
 The checks SHALL cover each family that the sources file, the manifest's relocating marks or a file list
 names, before or after the pull request. For such a family each of these SHALL be a failure:
 
-- its file list is missing
+- its file list is missing, unless the pull request removes it as allowed below
 - the move has landed, and its minimum list, its judge or the record of a selection is missing
 - a component that holds it cannot be read at its commit, in which case the failure SHALL name the
   component and the command that fetches it
