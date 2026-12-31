@@ -1,5 +1,6 @@
 ---
-Status: draft
+Status: ratified
+Ratified: 2026-12-31 by Brett Heap at 121948197 (review/ratification.md)
 Authored: 2026-12-31
 Kind: governance
 code_surface: openxFactory (scripts/verify-factory-components.py, a new scripts/moved_families, a new tests/moved_families, scripts/contract_release, the component workflow, the code owners file, the list of governed paths in AGENTS.md, and the family list in tests/shared_contract_tools)

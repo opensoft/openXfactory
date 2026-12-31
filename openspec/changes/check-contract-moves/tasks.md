@@ -6,7 +6,7 @@
       today.
 - [x] 1.2 Validate the packet with the pinned OpenSpec tool. When a pull request exists, add the
       `README.md` record and generate the sequencing ledger row with its real number.
-- [ ] 1.3 Record the owner's decision on the exact revision. Then tick task 2.3 of
+- [x] 1.3 Record the [owner's decision](review/ratification.md) on the exact revision. Then tick task 2.3 of
       `move-contracts-to-components`. Change no code before then.
 
 ## 2. Build
