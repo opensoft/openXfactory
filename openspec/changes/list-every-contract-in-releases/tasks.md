@@ -3,8 +3,8 @@
 ## 1. Review
 
 - [x] 1.1 Get the owner's [decision](proposal.md#decided-by-the-owner) on changes to newly listed files between releases.
-- [ ] 1.2 Validate the packet with the pinned OpenSpec tool. When a pull request exists, add the `README.md` record and generate the sequencing ledger row with its real number.
-- [ ] 1.3 Record the owner's decision on the exact revision. Then tick task 2.2 of `move-contracts-to-components`. Change no code, schema or policy before then.
+- [x] 1.2 Validate the packet with the pinned OpenSpec tool. When a pull request exists, add the `README.md` record and generate the sequencing ledger row with its real number.
+- [x] 1.3 Record the [owner's decision](review/ratification.md) on the exact revision. Then tick task 2.2 of `move-contracts-to-components`. Change no code, schema or policy before then.
 
 ## 2. Build
 

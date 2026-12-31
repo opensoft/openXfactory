@@ -1,5 +1,6 @@
 ---
-Status: draft
+Status: ratified
+Ratified: 2026-12-30 by Brett Heap at f2efdea18 (review/ratification.md)
 Authored: 2026-12-30
 Kind: governance
 code_surface: openxFactory (scripts/contract_release, scripts/doc_health/release_inventory.py, the release inventory schema, a new contracts/release-sources.yaml, the code owners file, the manifest, the versioning policy, and their tests)
