@@ -658,6 +658,11 @@ Every DomainxFactory must validate against the canonical contract:
   Second follow-up of the contract moves: a release lists every contract
   file, also when a component holds it ([PR #1431](https://github.com/opensoft/openXfactory/pull/1431)).
 
+- [check-contract-moves](openspec/changes/check-contract-moves/proposal.md)
+  — draft, not ratified. Third follow-up of the contract moves: the checks
+  that find a forgotten file, a changed copy, a weaker rule or a failing
+  case ([PR #1434](https://github.com/opensoft/openXfactory/pull/1434)).
+
 - [admit-read-only-station-preflight](openspec/changes/admit-read-only-station-preflight/proposal.md)
   — [ratified 2026-12-03](openspec/changes/admit-read-only-station-preflight/review/ratification-2026-12-03.md)
   for scoped realization. Contract review and landing are separate; this
