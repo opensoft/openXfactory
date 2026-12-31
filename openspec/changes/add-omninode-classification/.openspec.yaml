@@ -1,0 +1,10 @@
+schema: spec-driven
+created: 2026-12-26
+origin:
+  kind: ad_hoc
+  id: openXfactory:adhoc:2026-12-26-add-omninode-classification
+  reason: >-
+    Name the machines that run shared CI, and record who owns each one, whether
+    it is dedicated or shared, and who administers it.
+  proposed_by: Claude at Brett Heap's request
+  proposed_on: 2026-12-26
