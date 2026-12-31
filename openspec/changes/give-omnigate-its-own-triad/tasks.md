@@ -12,7 +12,7 @@
 - [x] 2.2 Copy the ring rules from openXfoundry-code, with the source commit and digest of each file. Verify the same 40 families, 90 variants and 144 steps, with zero differences between the two readers.
 - [x] 2.3 Publish the ring rule reader as an interface of omniGate-code. Copy the tests of its inner parts from openXfactory. Verify that both copies give the same results.
 - [x] 2.4 Publish the minimum list for the ring rules in openXfactory, from the shared examples that exist today. Verify that it has every family and variant, with the digests of its input and expected decision, and that every ring rule case belongs to a group for all releases. See the [list](../../../tests/omnigate_releases/README.md).
-- [ ] 2.5 Publish the first numbered release with its list of changes, commit, digest, test kit, list of test cases, broken version and result format. Verify that the release record lists the broken version, and that this version fails in the case it names.
+- [x] 2.5 Publish the first numbered release with its list of changes, commit, digest, test kit, list of test cases, broken version and result format. Verify that the release record lists the broken version, and that this version fails in the case it names.
 - [ ] 2.6 Run the ring rule tests from omniGate-code alone, with no outside connection. Verify that they need no other Foundry repository. Remove one case from the release and its list, then change one expected decision. Verify that the release passes neither time.
 
 ## 3. Select it, one parent at a time
