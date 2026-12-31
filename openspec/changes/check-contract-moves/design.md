@@ -231,4 +231,4 @@ with a token that can only read.
 - **Search for forgotten files in every pull request.** Nothing would be missed for a day. It would
   stop people who only mention a family.
 - **Treat untested examples in another way.** See the
-  [decision for the owner](proposal.md#decision-for-the-owner).
+  [owner's decision](proposal.md#decided-by-the-owner).

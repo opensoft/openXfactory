@@ -46,20 +46,20 @@ pass.
 This change only sets the rules. It moves no file, selects no component version and cuts no release.
 The ring rules keep their own checks.
 
-## Decision for the owner
+## Decided by the owner
 
-**What should happen with examples that nothing tests today?** The approved rules say that every
-example becomes a case with an expected result. At least 68 have none: the 49 descriptions and 11
-unread files of the memory gateway, and 8 Hermes examples that no command or test reads. The memory
-gateway would move with about 18 tested cases and 60 untested ones.
+**An example that nothing tests today is listed openly as *not judged*.** Brett Heap chose this on
+2026-12-31. Such an example cannot change without the owner's approval, every run names it, and a new
+example may not join the list. This decision does not ratify the change.
 
-- **List them openly as *not judged* (recommended, and written into this draft).** They cannot change
-  without your approval, every run names them, and a new example may not join them. The first move does
-  not have to wait. The gap stays as large as it is today, but everybody can see it.
-- **List them, with an end.** The same, but the old locations of a family stay until each such example
-  is tested or you agree to keep it. The gap closes, and the breaking release may have to wait for it.
-- **Test them first.** No family moves until something tests each of its examples. The memory gateway
-  then needs 60 new tests before it can move.
+The approved rules say that every example becomes a case with an expected result. At least 68 have
+none: the 49 descriptions and 11 unread files of the memory gateway, and 8 Hermes examples that no
+command or test reads. The memory gateway will move with about 18 tested cases and 60 untested ones,
+and its move does not have to wait. The gap stays as large as it is today, but everybody can see it.
+
+There were two other choices. One kept the old locations of a family until each such example is tested
+or the owner agrees to keep it. The other let no family move until something tests each of its
+examples, which means 60 new tests before the memory gateway can move.
 
 ## Capabilities
 

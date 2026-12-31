@@ -2,7 +2,7 @@
 
 ## 1. Review
 
-- [ ] 1.1 Get the owner's [decision](proposal.md#decision-for-the-owner) on examples that nothing tests
+- [x] 1.1 Get the owner's [decision](proposal.md#decided-by-the-owner) on examples that nothing tests
       today.
 - [ ] 1.2 Validate the packet with the pinned OpenSpec tool. When a pull request exists, add the
       `README.md` record and generate the sequencing ledger row with its real number.
