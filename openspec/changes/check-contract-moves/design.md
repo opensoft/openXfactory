@@ -65,7 +65,7 @@ reader from `separate-shared-contract-tools` reads files at an exact commit.
 | Proposed | openXfactory | No | No | The source with the listed restatements |
 | Landed | Component | Yes | Yes | Old contracts and examples the same as the new ones |
 | Finished | Component | Yes | No | Only in the component |
-| Reversed | openXfactory | No | No | Everything from the last selected version |
+| Reversed | openXfactory | No | No | Everything from the last selected version, and only here |
 
 The check refuses a state that does not fit the other files. So nobody can switch the checks off by
 taking a family out of one of them.
@@ -78,15 +78,17 @@ the 1,095 files of the seven families was left off its list once:
 | Found by | Files |
 | --- | --- |
 | Its folder | 1,034 |
-| Its name, an import or a mention | 55 |
-| Neither | 6 |
+| Its name, an import or a mention | 54 |
+| Neither | 7 |
 
-The six are five specs and one schema, all in shared folders, with names that say nothing about the
-family. That is why the check prints the specs and schemas that it did not find. There are 67 specs and
-about 50 schema files in all, so a person can read that list for each move.
+The seven are five specs, one schema and one database script, all in shared folders. Their names say
+nothing about the family. That is why the check prints the specs and contract files that it did not
+find. There are 67 specs and about 65 files in shared contract folders, so a person can read that list
+for each move.
 
-The search by name also finds files that only mention the family. Their number is workable. Change
-history and published release lists are left out here, because one row for each folder covers them.
+The search by name also finds files that only mention the family. Their number is workable. These counts
+leave out change history, feature records, published release lists and generated reports, because one
+row for each folder covers them.
 
 | Family | Other files that name it |
 | --- | --- |
@@ -143,7 +145,7 @@ Each family needs its own small judge, because the examples have different forms
 | Learning records, Omnigent, intent checks, avatar profile, Hermes overlay | Replace the stated reason |
 | Review councils | Replace the expected result in a copy of each case, and give the copies to the checker's `check` command |
 | Hermes runtime | Call the function that the tests use for that kind of record |
-| Memory gateway | Call the checker's own function for the six refused packets. Blank each accepted example and run the checker. |
+| Memory gateway | Call the checker's own function for the six refused packets. Give the checker a damaged copy of each accepted example. |
 
 For an accepted case the judge also gives the checker a damaged copy, for example without a required
 field. If the checker accepts that too, it only opens the file and does not check it. Reasons are
@@ -176,8 +178,8 @@ The check reads both versions from the component pins, so an author cannot start
 later commit. It prints the rows that it expects, and the author copies them and adds the reasons.
 
 A component could move a rule into a new helper file. So the judge notes every file that the checker
-opens. A trial with Python's audit events showed all of them, including imported helpers, for five
-checkers without changing them.
+opens. A trial with Python's audit events showed the imported helpers of five checkers without changing
+them. Python's saved compiled code has to be off, or it hides the source.
 
 The check cannot understand a rule. It flags every change that could make one weaker and leaves the
 decision to the owner. It compares requirements by name and by line. In a schema it ignores only text
@@ -199,8 +201,9 @@ the folder does that.
 ### Make the check required before the first move
 
 `Factory component assemblies` already runs for every pull request. It can also be started by hand on
-the branch that holds the release commit, which the release needs. It becomes a required check before the first move lands. Component code
-runs there only after its commit and digest have been verified, with a token that can only read.
+the branch that holds the release commit, which the release needs. It becomes a required check before
+the first move lands. Component code runs there only after its commit and digest have been verified,
+with a token that can only read.
 
 ## Risks / Trade-offs
 
