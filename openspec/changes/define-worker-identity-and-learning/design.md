@@ -230,6 +230,10 @@ xMan that leads a team, and two or more are **Formen**. For a review, the Domain
 Subject Formen apply the job's policy, name the reviewer and record the decision. A worker
 does the review.
 
+For important work they also name the models that the reviewer may use, and leave out every
+model that produced the work. The approved work order of the review job lists only those. The
+omniManager on the reviewer's node can then choose no other model.
+
 | Who can review | Routine work | Important work |
 | --- | --- | --- |
 | Another qualified worker exists | That worker | That worker, if it uses a different model |
@@ -763,7 +767,7 @@ the independent observer from the
 | A worker with an agent ID in openAgent's registry | A second copy is refused while one is signed out. |
 | [Exact team and subject](#worker-identity-and-skills) | A worker of another installation, team, role or subject is refused, even with the same skill. |
 | [Check-out](#check-out-and-check-in) | An exact copy without a check-out gets nothing. Two nodes with one check-out both stop when the record cannot show which is genuine. An unreachable record gives no check-out and no input, whatever a saved record says. A lost answer or a lost report leaves one check-out and one check-in. A job stops when its signed copy of the record ends, and the worker copy stays checked out. Waiting proposals reach no job. An undone version creates a higher version. |
-| [Review levels](#independent-review) | The author and every copy of it are refused, including a copy with its own ID. A reviewer on the same model is refused for important work. An author cannot lower the level or choose the reviewer. With one worker, routine work goes to the Domain Forman and important work waits. |
+| [Review levels](#independent-review) | The author and every copy of it are refused, including a copy with its own ID. A reviewer on the same model is refused for important work, also when only the reviewer's node offers that model. An author cannot lower the level or choose the reviewer. With one worker, routine work goes to the Domain Forman and important work waits. |
 | [What changed for Atlas](#what-makes-atlas-atlas) | Distinguish the same worker before learning, after restricted acceptance, after assessment and after expiry. Another worker with the same profile obtains no private lesson or evidence. |
 | [Cold start on B](#atlas-moves-between-nodes-and-harnesses) | One factory identity, two separate job bindings and a verifiable lesson reference. No inherited session or private marker. A copy that is still in use on A does not block the copy on B. |
 | [Gateway restrictions](#worker-memory-and-the-memory-gateway) | A revoked, wrong-subject, wrong-tenant or substituted packet yields zero releases. A restore cannot revive it. Optional omission requires a permitted decision before binding. |
@@ -856,3 +860,9 @@ The owner agreed to the detailed rules on December 30, 2026 (Pacific time), from
 | What happens when a node is lost? | Only its own copies stay blocked. |
 | How many copies may a worker have? | The factory sets the largest number. A worker with an agent ID from openAgent can have only one signed out at a time for now. |
 | What happens to what a copy learned? | It is kept for the owner to read and never used, until the owner decides otherwise. |
+
+The owner settled this later that day.
+
+| Question | Answer |
+| --- | --- |
+| Who makes sure that an important review uses another model? | The three Formen name the allowed models with the reviewer. The review job's work order lists only those, and omniGate checks it. |

@@ -202,12 +202,13 @@ of these hold:
 - the worker is the one that a clearing operation, a review decision or a crew's record has
   named, where one of these has named a worker
 
-For a test attempt omniGate SHALL skip only the evidence that the attempt is meant to
-produce. It SHALL record an accepted choice before it answers, and the choice SHALL NOT change
-during the attempt. omniGate SHALL then ask the factory to sign that worker copy out. A
-choice that omniGate refuses SHALL release no input. omniManager MAY offer another one until
-the permit expires, as often as `foundry-operations` allows. When the factory refuses the check-out of an accepted choice, the
-attempt SHALL close as never started.
+For a test attempt omniGate SHALL skip only the checks that "Test attempts produce evidence"
+waives or replaces. It SHALL record an accepted choice before it answers, and the choice SHALL
+NOT change during the attempt. omniGate SHALL then ask the factory to sign that worker copy
+out. A choice that omniGate refuses SHALL release no input. omniManager MAY offer another one
+until the permit expires, as often as `foundry-operations` allows. When the factory refuses the
+check-out of an accepted choice, the attempt SHALL close as never started, unless its inputs
+could be read before redemption.
 
 When no worker copy on the node fits, omniManager SHALL return the permit unused, with proof
 that nothing started. The job SHALL then wait, go to another node under a new attempt or be
@@ -236,7 +237,7 @@ refused. A worker that is only similar SHALL NOT receive it.
 #### Scenario: No worker on the node fits
 
 - **WHEN** omniManager finds no fitting worker copy on its node and returns the permit unused
-- **THEN** the attempt closes as never started, its reservation is released once and another node may receive the job under a new attempt
+- **THEN** the attempt closes as never started, its reservation is released once and another node may receive the job under a new attempt, unless its inputs could be read before redemption
 
 ### Requirement: Host-redeemed start permit
 
@@ -291,7 +292,8 @@ SHALL NOT be able to alter or bypass the check.
 On a governed host the clearing boundary delivers its sealed request before redemption.
 Until its contract keeps inputs unreadable until then, work with sensitive inputs SHALL NOT
 use that route. For other work on that route, an unredeemed permit SHALL NOT prove that no
-input arrived, and only host evidence or a recorded decision SHALL close the attempt.
+input arrived. Only host evidence or a recorded decision SHALL then close the attempt, also
+when the factory refuses the check-out, the job is cancelled or another check fails.
 
 #### Scenario: Permission changes after launch
 
@@ -301,7 +303,7 @@ input arrived, and only host evidence or a recorded decision SHALL close the att
 #### Scenario: The chosen worker is not signed out
 
 - **WHEN** omniGate has accepted a choice and the factory refuses the check-out or does not answer
-- **THEN** the permit is not redeemed, no input is released and nothing starts, and a refusal closes the attempt as never started
+- **THEN** the permit is not redeemed, no input is released and nothing starts, and a refusal closes the attempt as never started unless its inputs could be read before redemption
 
 #### Scenario: A permit is misused
 
@@ -335,7 +337,7 @@ input arrived, and only host evidence or a recorded decision SHALL close the att
 
 #### Scenario: Files arrived before redemption
 
-- **WHEN** clearing delivered a job's files to a governed host and the permit then expires unredeemed
+- **WHEN** clearing delivered a job's files to a governed host, and the permit then expires unredeemed or the factory refuses the check-out
 - **THEN** the attempt stays open until host evidence or a recorded decision closes it
 
 #### Scenario: A permit expires unredeemed
@@ -478,9 +480,11 @@ rule lets the key broker hold it.
 
 The ring, agent, model, provider, key reference and spending cap SHALL travel in the
 approved work order. So SHALL the installation, team and role of a job for a team, and its
-subject when it has one. They SHALL NOT travel in extensions that are only descriptive. When
-the job envelope also names an installation or a subject, omniGate SHALL refuse a job in
-which the two differ.
+subject when it has one. They SHALL NOT travel in extensions that are only descriptive.
+omniGate SHALL compare the installation and the subject with the job envelope wherever the
+approved work order names them, and SHALL refuse a job in which they differ. The released job
+envelope always names a subject. When the work order names none, the envelope's subject SHALL
+NOT refuse the job, choose a worker or give access to a record or a memory.
 
 #### Scenario: A job chooses an approved agent and model
 
@@ -491,6 +495,11 @@ which the two differ.
 
 - **WHEN** the approved work order of a job for a team names another subject than the job envelope
 - **THEN** omniGate refuses the job before it reserves capacity
+
+#### Scenario: A team job names no subject
+
+- **WHEN** the approved work order of a job for a team names no subject and the job envelope names one, as it always does
+- **THEN** the job is not refused for that reason, only a worker without a subject fits it and nothing of that subject's records or memory is opened
 
 #### Scenario: A provider may not see the data
 
@@ -748,21 +757,23 @@ running. The wait SHALL end when the host proves that the work has ended, or whe
 moment has passed at which the host's time limits let it run. A decision or an approval MAY be
 recorded earlier and SHALL NOT shorten the wait.
 
-A job is **finished** once the approval service has recorded its outcome or its cancellation.
-A finished job SHALL NOT run again. omniGate SHALL issue no permit for it, and the approval
-service SHALL refuse every run of it. The approval service SHALL also refuse a run from anyone
-who does not hold the job's claim. Doing the work again SHALL need a new job with its own
-approval.
+A job is **finished** once the approval service has recorded its outcome, its cancellation or a
+decision to close it. A run SHALL have an outcome only when its work ended by itself, whether it
+succeeded or failed. A run that a time limit, lost contact or another outside cause stopped has
+no outcome and SHALL NOT finish the job. A finished job SHALL NOT run again. omniGate SHALL issue
+no permit for it, and the approval service SHALL refuse every run of it. The approval service
+SHALL also refuse a run from anyone who does not hold the job's claim. Doing the work again SHALL
+need a new job with its own approval.
 
 An attempt is **held** when its outcome is uncertain. When a person approved the job, only
 that person, or a deputy that person has named, SHALL decide whether it may close or run
 again. When neither is available any more, the Foundry owner SHALL decide and SHALL record
 why. When only agents or services approved the job, the Domain, Tenant and Subject Formen
-SHALL decide together. When they disagree, or one is unsure, does not answer or is not yet
-in service, the Foundry owner SHALL decide. An agent that requested the job or worked on it
-SHALL NOT take part. No other agent, automated client, omniGate or requester's session SHALL
-decide a held job. Passing time SHALL raise an alert and SHALL NOT release capacity, close
-the job or start another attempt.
+SHALL decide together. An agent that requested the job or worked on it SHALL NOT take part.
+When the three disagree, or one is unsure, does not answer, may not take part or is not yet
+in service, the Foundry owner SHALL decide. No other agent, automated client, omniGate or
+requester's session SHALL decide a held job. Passing time SHALL raise an alert and SHALL NOT
+release capacity, close the job or start another attempt.
 
 The Foundry owner SHALL name another person as deputy. When a held job needs the Foundry
 owner's decision, as its approver or in place of others, and the owner is not available, that
@@ -792,7 +803,7 @@ approver's deputy and the Foundry owner's deputy SHALL be named before a governe
 #### Scenario: The approver of a held job has left
 
 - **WHEN** evidence cannot settle a held attempt and the person who approved the job has left without naming a deputy
-- **THEN** the Foundry owner decides and records why the approver could not, and nobody else settles it
+- **THEN** the Foundry owner, or the owner's deputy when the owner is not available, decides and records why the approver could not, and nobody else settles it
 
 #### Scenario: The Foundry owner is not available
 
@@ -804,6 +815,11 @@ approver's deputy and the Foundry owner's deputy SHALL be named before a governe
 - **WHEN** evidence cannot settle a held attempt whose job was approved only by agents
 - **THEN** the three Formen decide with a recorded reason, a disagreement goes to the Foundry owner and another attempt still needs a fresh approval
 
+#### Scenario: One of the Formen worked on the held job
+
+- **WHEN** a held job was approved only by agents and one of the three Formen requested it or worked on it
+- **THEN** that Forman takes no part and the Foundry owner decides
+
 #### Scenario: Nobody answers a held job
 
 - **WHEN** an attempt stays held past its alert time
@@ -811,8 +827,13 @@ approver's deputy and the Foundry owner's deputy SHALL be named before a governe
 
 #### Scenario: A finished job is asked to run again
 
-- **WHEN** anyone asks for another run of a job whose outcome or cancellation has been recorded, even with a fresh approval
+- **WHEN** anyone asks for another run of a job whose outcome, cancellation or closing decision has been recorded, even with a fresh approval
 - **THEN** omniGate issues no permit, the approval service refuses the run and the work needs a new job
+
+#### Scenario: A time limit stopped the run
+
+- **WHEN** a run stopped at one of its time limits, the host proved that its work has ended and a fresh approval allows another attempt
+- **THEN** the job is not finished and the further attempt may start after its own checks
 
 ### Requirement: Separate records for a verified, recorded and approved result
 

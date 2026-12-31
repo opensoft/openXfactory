@@ -14,11 +14,11 @@ The owner approved every fix it led to on the same day, and the changed text was
 | --- | --- |
 | Holds as first written | 32 |
 | Holds after a fix | 18 |
-| New | 13 |
-| Total | 63 |
+| New | 14 |
+| Total | 64 |
 
 The results apply to the text with this SHA-256:
-`62673cec9585a47a3638e76261b76aacd4b5ef36a8ac97080fdf12b689c620da`.
+`7d3079c15f953b09f515ff098350815a9343ae4064b277dd7ae56748f9a7ac67`.
 
 The owner then added one sentence to the check-out rule. The factory confirms an open
 check-out to openAgent at the interval that its registry sets. The scenarios were read
@@ -32,6 +32,10 @@ chosen](../../define-foundry-orchestration/design.md#the-later-choice-of-worker)
 41 to 44 carry that change into this draft. The owner agreed to the rules behind them on
 December 30, from a summary. The exact wording is part of the decision to
 ratify. The scenarios that they add or change were compared with the design again.
+
+On December 30 a fresh reader compared all the drafts again and found ten more points. The owner
+approved the fix for each on the same day. Fix 56 is the one that touches this draft. Its new
+scenario was compared with the design.
 
 This is a review of the text. No test has run, and nothing here is ratified.
 
@@ -56,6 +60,7 @@ This is a review of the text. No test has run, and nothing here is ratified.
 | 42 | Allow several copies of one worker, each with its own number and check-out |
 | 43 | Give a job for a team only to a worker with exactly that installation, team, role and subject |
 | 44 | Say that a Forman is the xMan that leads a team, and name the Domain, Tenant and Subject Formen where all three act |
+| 56 | Name the models that the reviewer of important work may use, in the review job's work order |
 
 ## Results
 
@@ -83,6 +88,7 @@ The test column names the task that will test the scenario.
 | Scenario | Design | Test | Result |
 | --- | --- | --- | --- |
 | A close colleague reviews important work | [Independent review](../design.md#independent-review) | 2.12, 3.2 | Holds after fix 6 |
+| The reviewer's node offers the author's model | [Independent review](../design.md#independent-review) | 2.12, 3.2 | New, from fix 56 |
 | Another copy of the author offers a review | [Independent review](../design.md#independent-review) | 2.12, 3.2 | New, from fix 42 |
 | A copy with its own ID offers a review | [Independent review](../design.md#independent-review) | 3.2 | Holds |
 | The factory has only one worker | [Independent review](../design.md#independent-review) | 3.2 | Holds after fix 16 and 21 |

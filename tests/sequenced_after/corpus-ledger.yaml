@@ -182,7 +182,7 @@ rows:
   add-subject-overlay-contract: {state: archived, class: sole, declares: absent, prose: false, moved_by: "#623", moved_on: "2026-09-03"}
   add-substantive-review-lane: {state: active, class: co-modifier, declares: absent, prose: false, moved_by: "#623", moved_on: "2026-09-03"}
   add-target-release-deferred-allocation: {state: active, class: co-modifier, declares: [add-structured-scope-substrate], depth: 1, prose: false, moved_by: "#1022", moved_on: "2026-09-13"}
-  add-temporary-host-record: {state: active, class: co-modifier, declares: [add-worker-enrollment-broker, add-omnigate-rings, define-foundry-orchestration], depth: 1, prose: false, moved_by: "#1404", moved_on: "2026-12-28"}
+  add-temporary-host-record: {state: active, class: co-modifier, declares: [add-worker-enrollment-broker, add-omnigate-rings, define-foundry-orchestration, give-omnigate-its-own-triad], depth: 2, prose: false, moved_by: "#1404", moved_on: "2026-12-30"}
   add-trust-anchor: {state: active, class: co-modifier, declares: absent, prose: false, moved_by: "#623", moved_on: "2026-09-03"}
   add-unclassified-finding-class: {state: archived, class: co-modifier, declares: absent, prose: false, moved_by: "#623", moved_on: "2026-09-03"}
   add-wallet-carried-review-authority: {state: active, class: co-modifier, declares: absent, prose: false, moved_by: "#623", moved_on: "2026-09-03"}

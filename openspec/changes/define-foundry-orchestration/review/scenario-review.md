@@ -14,11 +14,11 @@ and the changed text was read again.
 | --- | --- |
 | Holds as first written | 40 |
 | Holds after a fix | 22 |
-| New | 20 |
-| Total | 82 |
+| New | 23 |
+| Total | 85 |
 
 The results apply to the text with this SHA-256:
-`22ef090c6ede298e0740a6d0485e23ae0e6068215ed6f67f79d6c457061a6d6d`.
+`a3f5fbc8d35e65b5e8c43b1a047565a2266b337c921912c8dd5313a9123739db`.
 
 After a final read of all the drafts that day, the owner approved fixes 23 to 40. The
 table below lists the ones that touch this draft. The changed text was read again.
@@ -35,6 +35,10 @@ Later on December 30 the owner decided that a held job
 [waits](../design.md#7-hold-what-is-uncertain) before it runs again, that a finished job never
 does and that the Foundry owner names a deputy. Fixes 46 to 48 carry that, and their four
 scenarios were compared with the design.
+
+A fresh reader then compared all the drafts again and found ten more points. The owner approved
+the fix for each on the same day. Fixes 49 to 58 carry them, and the table below lists the ones
+that touch this draft. The scenarios that they add or change were compared with the design.
 
 This is a review of the text. No test has run, and nothing here is ratified.
 
@@ -70,6 +74,13 @@ This is a review of the text. No test has run, and nothing here is ratified.
 | 46 | Let a held job run again only when the first run can no longer be going |
 | 47 | Never run a finished job again |
 | 48 | Let the Foundry owner's deputy settle a held job when the owner is not available |
+| 50 | Say when a job is finished: a closed job is, and a job whose run a time limit stopped is not |
+| 52 | Keep an attempt open after a refused check-out when its files could already be read |
+| 53 | Let a test attempt skip exactly what the rule on test attempts waives or replaces |
+| 54 | Say what the envelope's subject means when the work order names none |
+| 55 | Point to the change in omniGate's ratified rule on a machine's proof |
+| 57 | Send a held job to the owner when one of the Formen may not take part |
+| 58 | Say that only the Foundry uses the runtime contract |
 
 ## Results
 
@@ -120,21 +131,21 @@ openXfoundry are in that repository's `define-foundry-operations` draft.
 | A choice fails a check | [Placement and evidence](../design.md#placement-and-evidence), [Let the host redeem a permit before it receives anything](../design.md#3-let-the-host-redeem-a-permit-before-it-receives-anything) | 3.3 | New, from fix 41 |
 | A choice goes beyond the permit | [Placement and evidence](../design.md#placement-and-evidence) | 3.3 | New, from fix 41 and 45 |
 | Only another subject's worker is free | [Placement and evidence](../design.md#placement-and-evidence) | 3.3 | New, from fix 43 |
-| No worker on the node fits | [Placement and evidence](../design.md#placement-and-evidence), [Hold what is uncertain](../design.md#7-hold-what-is-uncertain) | 3.2 | New, from fix 41 |
+| No worker on the node fits | [Placement and evidence](../design.md#placement-and-evidence), [Hold what is uncertain](../design.md#7-hold-what-is-uncertain) | 3.2 | New, from fix 41, reworded by fix 52 |
 
 ### Host-redeemed start permit
 
 | Scenario | Design | Test | Result |
 | --- | --- | --- | --- |
 | Permission changes after launch | [Let the host redeem a permit before it receives anything](../design.md#3-let-the-host-redeem-a-permit-before-it-receives-anything) | 3.3 | Holds |
-| The chosen worker is not signed out | [Let the host redeem a permit before it receives anything](../design.md#3-let-the-host-redeem-a-permit-before-it-receives-anything) | 3.2 | New, from fix 41 |
+| The chosen worker is not signed out | [Let the host redeem a permit before it receives anything](../design.md#3-let-the-host-redeem-a-permit-before-it-receives-anything) | 3.2 | New, from fix 41, reworded by fix 52 |
 | A permit is misused | [Let the host redeem a permit before it receives anything](../design.md#3-let-the-host-redeem-a-permit-before-it-receives-anything) | 3.3 | Holds |
 | The answer to a redemption is lost | [Let the host redeem a permit before it receives anything](../design.md#3-let-the-host-redeem-a-permit-before-it-receives-anything) | 3.3 | Holds |
 | A work order changes after approval | [Let the host redeem a permit before it receives anything](../design.md#3-let-the-host-redeem-a-permit-before-it-receives-anything) | 3.2 | Holds after fix 5, 24 and 37 |
 | A work order was not signed | [Let the host redeem a permit before it receives anything](../design.md#3-let-the-host-redeem-a-permit-before-it-receives-anything) | 2.2, 3.2 | New, from fix 24 |
 | A work order lets an agent run outside openBot | [Every agent runs inside openBot](../design.md#every-agent-runs-inside-openbot) | 2.2, 3.2 | New, from fix 45 |
 | A launch arrives without a valid permit | [Let the host redeem a permit before it receives anything](../design.md#3-let-the-host-redeem-a-permit-before-it-receives-anything) | 3.2 | Holds |
-| Files arrived before redemption | [Let the host redeem a permit before it receives anything](../design.md#3-let-the-host-redeem-a-permit-before-it-receives-anything) | 3.2 | Holds after fix 7 |
+| Files arrived before redemption | [Let the host redeem a permit before it receives anything](../design.md#3-let-the-host-redeem-a-permit-before-it-receives-anything) | 3.2 | Holds after fix 7 and 52 |
 | A permit expires unredeemed | [Let the host redeem a permit before it receives anything](../design.md#3-let-the-host-redeem-a-permit-before-it-receives-anything), [Hold what is uncertain](../design.md#7-hold-what-is-uncertain) | 3.3 | Holds after fix 41 |
 
 ### Time limit for a host that loses contact
@@ -170,6 +181,7 @@ openXfoundry are in that repository's `define-foundry-operations` draft.
 | --- | --- | --- | --- |
 | A job chooses an approved agent and model | [Choose the agent and model for a job](../design.md#choose-the-agent-and-model-for-a-job) | 3.2 | Holds after fix 5 |
 | A team job names two subjects | [Placement and evidence](../design.md#placement-and-evidence) | 2.8, 3.2 | New, from fix 43 |
+| A team job names no subject | [Dependencies on other decisions](../design.md#dependencies-on-other-decisions) | 2.8, 3.2 | New, from fix 54 |
 | A provider may not see the data | [Choose the agent and model for a job](../design.md#choose-the-agent-and-model-for-a-job) | 3.5 | Holds |
 | A paid job has no cap or an unreviewed login | [Choose the agent and model for a job](../design.md#choose-the-agent-and-model-for-a-job) | 3.2 | New, from fix 22 |
 | Contact is lost during agent work | [Choose the agent and model for a job](../design.md#choose-the-agent-and-model-for-a-job) | 3.12 | Holds after fix 20 |
@@ -230,11 +242,13 @@ openXfoundry are in that repository's `define-foundry-operations` draft.
 | An owner resolves a held job | [Hold what is uncertain](../design.md#7-hold-what-is-uncertain) | 3.2 | Holds after fix 3 |
 | A rerun is approved while the host is cut off | [Hold what is uncertain](../design.md#7-hold-what-is-uncertain) | 2.4, 3.7 | New, from fix 46 |
 | The earlier work ends during the wait | [Hold what is uncertain](../design.md#7-hold-what-is-uncertain) | 2.4, 3.7 | New, from fix 46 |
-| The approver of a held job has left | [Hold what is uncertain](../design.md#7-hold-what-is-uncertain) | 2.13, 3.2 | New, from fix 26 |
+| The approver of a held job has left | [Hold what is uncertain](../design.md#7-hold-what-is-uncertain) | 2.13, 3.2 | New, from fix 26, reworded by fix 57 |
 | The Foundry owner is not available | [Hold what is uncertain](../design.md#7-hold-what-is-uncertain) | 2.13, 3.2 | New, from fix 48 |
 | Only agents approved a held job | [Hold what is uncertain](../design.md#7-hold-what-is-uncertain) | 3.12 | Holds after fix 21 |
+| One of the Formen worked on the held job | [Hold what is uncertain](../design.md#7-hold-what-is-uncertain) | 2.13, 3.2 | New, from fix 57 |
 | Nobody answers a held job | [Hold what is uncertain](../design.md#7-hold-what-is-uncertain) | 3.7 | Holds |
-| A finished job is asked to run again | [Hold what is uncertain](../design.md#7-hold-what-is-uncertain) | 2.4, 3.2 | New, from fix 47 |
+| A finished job is asked to run again | [Hold what is uncertain](../design.md#7-hold-what-is-uncertain) | 2.4, 3.2 | New, from fix 47, reworded by fix 50 |
+| A time limit stopped the run | [Hold what is uncertain](../design.md#7-hold-what-is-uncertain) | 2.4, 3.2 | New, from fix 50 |
 
 ### Separate records for a verified, recorded and approved result
 

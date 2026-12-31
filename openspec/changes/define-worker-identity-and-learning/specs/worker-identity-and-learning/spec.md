@@ -106,7 +106,10 @@ own worker ID.
 
 - **Routine** work SHALL accept any other worker qualified to review it.
 - **Important** work, including security, production and procedures shared
-  across workers, SHALL also require a reviewer using a different model.
+  across workers, SHALL also require a reviewer using a different model. With the reviewer,
+  the Formen SHALL name the models that it may use. None of them SHALL be a model that
+  produced the work, as the records of its attempts show. The approved work order of the
+  review job SHALL list only agent configurations with those models.
 - **Highest risk** work, including changes to permissions or safety rules,
   SHALL require a decision by the owner. An agent review is advice.
 
@@ -119,6 +122,11 @@ this requirement.
 
 - **WHEN** Atlas changes a security check and the proposed reviewer is another worker using the same model
 - **THEN** that review does not satisfy the important level even though the worker IDs differ
+
+#### Scenario: The reviewer's node offers the author's model
+
+- **WHEN** a named reviewer takes an important review and the omniManager there chooses a configuration with the model that produced the work
+- **THEN** omniGate refuses the choice, because the approved work order does not list it, and the review waits for a listed one
 
 #### Scenario: Another copy of the author offers a review
 

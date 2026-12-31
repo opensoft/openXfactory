@@ -105,7 +105,7 @@ other, so one replaceable slot for both would not make either replaceable.
 
 ### Modified Capabilities
 
-None in this draft. Three rules must change first, and two other drafts carry the changes.
+None in this draft. Four rules must change first, and two other drafts carry the changes.
 
 - The [worker credential rule](../../specs/credential-contracts/spec.md) puts a model
   key in the job's environment, and openBot keeps it away from the agent. The
@@ -118,6 +118,9 @@ None in this draft. Three rules must change first, and two other drafts carry th
 - The ratified [Rings boundary rule](../add-omnigate-rings/specs/omnigate-rings/spec.md)
   also requires a lease. The same
   [temporary host record draft](../add-temporary-host-record/proposal.md) changes it.
+- The ratified rule on [how a machine proves itself to
+  omniGate](../give-omnigate-its-own-triad/specs/factory-component-assembly/spec.md) asks for a
+  proof from the enrollment service. The same draft changes it.
 
 This adds an opt-in profile over the existing
 [neutral job envelope](../../specs/neutral-job-envelope/spec.md),
