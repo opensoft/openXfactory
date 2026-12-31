@@ -2,7 +2,7 @@
 Status: draft
 Authored: 2026-12-30
 Kind: governance
-code_surface: openxFactory (scripts/contract_release, scripts/doc_health/release_inventory.py, the release inventory schema, the manifest, the versioning policy, and their tests)
+code_surface: openxFactory (scripts/contract_release, scripts/doc_health/release_inventory.py, the release inventory schema, a new contracts/release-sources.yaml, the code owners file, the manifest, the versioning policy, and their tests)
 target_release: deferred-allocation
 sequenced_after: [move-contracts-to-components, separate-shared-contract-tools]
 ---
@@ -32,9 +32,11 @@ in those rules. **It moves no contract and cuts no release.**
   gives the repository and the exact commit. A consumer still pins one openXfactory release and
   nothing else.
 - **An old copy is a second name, not a second contract.** While a moved contract still has a copy at
-  its old path, one entry gives both paths.
+  its old path, one entry gives both paths. If the copies differ, the release stops.
 - **Newly listed files may change between releases.** The nightly check notes such a change, and the
-  next release records it. Files that are listed today keep their strict rule.
+  next release records it. Files that are listed today keep their strict rule, and so do new files in
+  the same groups. Loosening one needs the owner's approval.
+- **Nothing leaves a release quietly.** A release that drops a path must name it in the changelog.
 - **The release tag names the test run.** Once a family has moved, the tag says which run tested the
   release and how many cases passed for each family.
 - **Published releases keep their results.** The new fields in the list are optional, so every
@@ -51,8 +53,9 @@ The [design](design.md) shows the new list and the exact policy changes.
 | **Note it (recommended)** | The nightly check mentions the change, and the next release records it. Nobody has to act. |
 | Require a release | Every change to a contract file needs its own release, as it does today for the strictly listed files. |
 
-From `contract-v2.0` to now there were 24 releases. In that time 158 merges changed only contract
-files that no release listed. The second choice would have needed a release for each of them.
+Since `contract-v2.0` there were 23 releases. In that time 99 other changes on `main` edited contract
+files that no release listed, and no strictly listed file. The second choice would have needed a
+release for each of them.
 
 ## Capabilities
 
@@ -62,8 +65,9 @@ None.
 
 ### Modified Capabilities
 
-- [`release-surface-integrity`](specs/release-surface-integrity/spec.md) gains the rules for the
-  complete list and the release tag. Its rule on changes between releases covers the new files.
+- [`release-surface-integrity`](specs/release-surface-integrity/spec.md) gains five requirements: what
+  a release lists, which files are strict, where a file is held, what the release tool refuses, and
+  what the release tag says. Its rule on changes between releases covers the new files.
 - [`hermes-governed-record-integrity`](specs/hermes-governed-record-integrity/spec.md): the release
   list may hold files from a component at an exact commit.
 - [`shared-contract-ownership`](specs/shared-contract-ownership/spec.md): a consumer finds those files
@@ -78,8 +82,11 @@ would report every contract change as an error, and every new contract file woul
 
 ## Impact
 
-- **Consumers** change nothing for the releases they pin today. When they upgrade, a tool that refuses
-  unknown fields in the list must accept the new ones.
+- **Consumers** change nothing for the releases they pin today. A tool that reads the list may need an
+  update when its owner upgrades:
+  - A tool that refuses unknown fields must accept the new ones.
+  - A tool that looks up a file by path must also search the other names.
+  - A tool that reads every listed file must read a component's files from the listed repository.
 - **The list grows** from 363 entries to about 1,790, and from about 100 KB to about 600 KB.
 - **This must land in a contract release,** because it edits the policy and other strictly listed
   files. [PR #1430](https://github.com/opensoft/openXfactory/pull/1430) waits for a release too, so

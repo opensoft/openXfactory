@@ -5,12 +5,12 @@ The v2 family SHALL be published only as part of an additive contract bundle who
 
 **Modified by `list-every-contract-in-releases`:** the text above is unchanged, and this
 paragraph is added. From
-the first release cut under "A release lists every contract file it offers" in
-`release-surface-integrity`, that requirement SHALL decide which files the inventory lists. The
-inventory MAY then list a file that a component holds. Its path is the path in a complete openxFactory
-checkout. Its exact bytes SHALL come from the component's Git objects at the commit that the release
-commit selects through its pins and submodule entries. A component's branch or working tree SHALL NOT
-be used. The inventory SHALL still not record openxFactory's own release commit.
+the release in which "A release lists every contract file it offers" in `release-surface-integrity` is
+built, that requirement SHALL decide which files the inventory lists. The inventory MAY then list a file
+that a component holds. Its path is the path in an openXfactory checkout with every submodule. Its exact
+bytes SHALL come from the component's Git objects at the commit that the release commit selects, never
+from a branch or a working tree. The inventory SHALL still not record openXfactory's own release
+commit.
 
 #### Scenario: Release candidate is realized
 - **WHEN** the next available bundle version is allocated after final rebase
@@ -38,7 +38,7 @@ be used. The inventory SHALL still not record openxFactory's own release commit.
 
 #### Scenario: A component file is changed only in a working tree
 - **WHEN** the working tree of a component differs from the commit that the release commit selects
-- **THEN** the inventory MUST be built and checked from the selected commit's Git objects, and the working tree MUST NOT change the result
+- **THEN** the inventory MUST be built and checked from the selected commit, and the working tree MUST NOT change the result
 
 #### Scenario: A component file is recorded from an unselected commit
 - **WHEN** the inventory gives a component commit that the release commit does not select

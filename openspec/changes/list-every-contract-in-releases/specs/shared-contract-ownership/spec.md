@@ -21,8 +21,9 @@ paragraph is added. When the
 release inventory says that a component holds a required file, the consumer SHALL use the path, the
 repository and the commit that the inventory gives, and SHALL check the digest there. It SHALL NOT
 choose or pin a version of that component itself. While the inventory gives an old path as another
-name, the consumer MAY use either path. Both modes SHALL fail closed when the component's commit is
-not available, and SHALL name the repository.
+name, the consumer MAY check the copy at that path in openXfactory instead, and then needs no component
+checkout. Both modes SHALL fail closed when a commit that they need is not available, and SHALL name the
+repository.
 
 #### Scenario: Install repo consumes a contract
 - **WHEN** `Hermes-Install`, `Omnigent-Install`, `Keycloak-Install`, `OpenXPKI-Install`, `OmniWorker-Install`, or `OpsxFactory-Gateway-Install` consumes a shared contract
@@ -60,6 +61,10 @@ not available, and SHALL name the repository.
 - **WHEN** an install repository requires a contract that its pinned release lists at a component commit
 - **THEN** it MUST verify the file's digest at that commit
 - **AND** its bundle pin MUST need no separate component version
+
+#### Scenario: A consumer still uses the old path
+- **WHEN** the pinned release gives a contract's old path as another name
+- **THEN** the consumer can verify the copy at the old path without a component checkout
 
 #### Scenario: The component is missing offline
 - **WHEN** offline verification needs a component commit that is not present locally

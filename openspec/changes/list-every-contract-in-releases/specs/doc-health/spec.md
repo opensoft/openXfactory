@@ -70,14 +70,18 @@ rather than either being altered.
 **Modified by `list-every-contract-in-releases`:** the text above is unchanged, and this
 paragraph is added. The
 family SHALL read the mark that `release-surface-integrity` defines for files that may change between
-releases. Changes to marked files, in digest or mode, SHALL be reported as one `info` finding that
-gives their number and names them. A listed file that is absent SHALL stay an `error`, with or without
-the mark. An inventory without marks SHALL be judged as before. For a file that another repository
-holds, the family SHALL compare the file at the commit that the checked commit selects. If that
-repository cannot be read, the family SHALL report a skip that names it, and SHALL keep the findings
-for the files that it did compare. When the checked commit holds an inventory for a later version than
-the one it declares, the family SHALL report an `error`, because a cut that forgot to update the
-declared version could otherwise change only marked files.
+releases. Changes to marked files, in digest or mode, SHALL be reported as one `info` finding on the
+declared inventory's path, which gives their number and names them. Wherever this requirement or a
+scenario above says a non-editorial member, or a member other than the three, it SHALL mean one without
+the mark. A listed file that is absent SHALL stay an `error`, marked or not. An inventory without marks
+SHALL be judged as before.
+
+For a file in another repository, the family SHALL compare the file at the commit that the checked
+commit selects. When an entry gives another name, it SHALL compare the file at that name too. If a
+repository cannot be read, the family SHALL report a skip that names it and gives the number of files
+that were not checked, and SHALL keep the findings for the files that it did compare. When the checked
+commit holds an inventory for a later version than the one it declares, the family SHALL report an
+`error`.
 
 #### Scenario: A non-editorial member has drifted
 - **WHEN** a member other than the changelog, the manifest or the README differs from the digest the declared bundle's inventory records
@@ -112,7 +116,7 @@ declared version could otherwise change only marked files.
 - **AND** the skip MUST NOT be used for any per-member absence, which the scenario above governs
 
 #### Scenario: Only marked files have changed
-- **WHEN** the only differing members carry the mark that they may change between releases
+- **WHEN** the only differing members are marked
 - **THEN** the family MUST emit one `info` finding that names them, and the run MUST NOT redden under a gate set to `error` or `critical`
 
 #### Scenario: A marked file is deleted
@@ -121,7 +125,7 @@ declared version could otherwise change only marked files.
 
 #### Scenario: A component repository cannot be read
 - **WHEN** the family cannot read a repository that holds listed files
-- **THEN** it MUST report a skip that names the repository, never an absent member
+- **THEN** it MUST report a skip that names the repository and the number of files not checked, never an absent member
 - **AND** it MUST keep the findings for the members that it compared
 
 #### Scenario: The declared version was not updated

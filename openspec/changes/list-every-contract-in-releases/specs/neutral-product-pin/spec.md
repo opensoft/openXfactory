@@ -27,11 +27,11 @@ not evidence that it did not move.
 
 **Modified by `list-every-contract-in-releases`:** the text above is unchanged, and this
 paragraph is added. From
-the first release cut under "A release lists every contract file it offers" in
-`release-surface-integrity`, every file under `contracts/` and every registered file is a member of
-the next list. Adding or registering a file that will carry the mark for files that may change between
-releases SHALL NOT need a cut of its own, and the next cut SHALL list it. The test and the measurement
-above SHALL apply to files without that mark.
+the release in which "A release lists every contract file it offers" in `release-surface-integrity` is
+built, every file under `contracts/` and every registered file is a member of the next list. Adding or
+registering a file that will be marked as one that may change between releases SHALL NOT need a cut of
+its own, and the next cut SHALL list it. The test and the measurement above SHALL apply to files without
+that mark.
 
 #### Scenario: A registration moves only the editorial members
 - **WHEN** a change registers a pin in `contracts/manifest.yaml` and `contracts/README.md` and the derived release membership is unchanged
@@ -47,7 +47,7 @@ above SHALL apply to files without that mark.
 - **WHEN** a registering packet asserts that no bundle is spent but records no derived-membership reading
 - **THEN** the assertion is unevidenced, because the membership is computed rather than obvious and a reader cannot tell an unmoved membership from an unmeasured one
 
-#### Scenario: A new contract file will carry the mark
+#### Scenario: A new contract file will be marked
 - **WHEN** a change adds or registers a file that may change between releases
 - **THEN** no bundle cut and no release tag is owed for it, and the next cut lists it
 
