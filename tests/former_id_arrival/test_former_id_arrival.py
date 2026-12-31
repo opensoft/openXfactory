@@ -269,6 +269,24 @@ class ArrivalRefusalTests(unittest.TestCase):
                 support.declared_former_ids_in_tree(root, "change-s"),
                 ["change-r"])
 
+    def test_history_alias_remains_append_only_across_commits(self):
+        for first, second in (("former_ids", "x-former_ids"), ("x-former_ids", "former_ids")):
+            with self.subTest(first=first), TemporaryDirectory() as td:
+                root = new_repo(Path(td))
+                start = packet(root, "change-r", ratified=True)
+                commit_all(root, "create the ratified packet")
+                moved = start.with_name("change-s")
+                git(root, "mv", str(start), str(moved))
+                path = moved / ".openspec.yaml"
+                path.write_text(MANIFEST + f"{first}: [change-r]\n", encoding="utf-8")
+                self.assertEqual(self.judge(root, commit_all(root, "declare the move")), [])
+                path.write_text(MANIFEST + f"{second}: [change-r]\n", encoding="utf-8")
+                self.assertEqual(self.judge(root, commit_all(root, "change only the spelling")), [])
+                self.assertEqual(support.declared_former_ids_in_tree(root, "change-s"), ["change-r"])
+                declare(moved)
+                findings = self.judge(root, commit_all(root, "remove the established identity"))
+                self.assertTrue(any("REMOVED 'change-r'" in f.message for f in findings))
+
     # ---- the qualification ----------------------------------------------
 
     def test_a_never_ratified_draft_rename_passes_with_no_declaration(self):

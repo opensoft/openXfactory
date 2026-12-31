@@ -60,7 +60,7 @@ def read_packet(text: str) -> dict:
     # must agree with the packet reader about which keys are declarations.
     if not all(isinstance(key, str) for key in packet):
         raise PacketMetadataError("packet keys must be strings")
-    for key in ("origin", "related"):
+    for key in ("origin", "related", FORMER_IDS_KEY):
         alternate = "x-" + key
         if alternate in packet:
             if key in packet:
@@ -126,13 +126,16 @@ def former_id_problems(change: str, packet: dict | None) -> list[str]:
     if not isinstance(packet, dict):
         return problems
     origin = packet.get("origin")
-    if isinstance(origin, dict) and FORMER_IDS_KEY in origin:
-        problems.append(
-            f"{change}: `{FORMER_IDS_KEY}:` is declared INSIDE `origin:`. It "
-            f"is a TOP-LEVEL SIBLING of `origin:` and never a member of it — "
-            f"the origin declaration is frozen at ratification, so a member "
-            f"would make every lawful move a mutation of a frozen "
-            f"declaration and would need a disposition for each one")
+    if isinstance(origin, dict):
+        for key in (FORMER_IDS_KEY, "x-" + FORMER_IDS_KEY):
+            if key not in origin:
+                continue
+            problems.append(
+                f"{change}: `{key}:` is declared INSIDE `origin:`. It "
+                f"is a TOP-LEVEL SIBLING of `origin:` and never a member of it — "
+                f"the origin declaration is frozen at ratification, so a member "
+                f"would make every lawful move a mutation of a frozen "
+                f"declaration and would need a disposition for each one")
     if FORMER_IDS_KEY not in packet:
         return problems
     declared = packet[FORMER_IDS_KEY]
