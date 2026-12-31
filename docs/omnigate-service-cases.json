@@ -1,0 +1,1181 @@
+{
+  "status": "draft",
+  "what": "A first draft of the service cases of the minimum list for omniGate. It is not the list, and nothing reads it.",
+  "source": {"repository": "opensoft/omniGate-code", "commit": "03cfa6176704285f9780ee5ece3bb6eca34d76f3"},
+  "table": {
+    "repository": "opensoft/omniGate-spec",
+    "commit": "fa6ca682d448e1ac6d663dbe6a9417274e240891",
+    "path": "openspec/changes/add-standalone-service/design.md",
+    "heading": "8. Prove it with counted tests"
+  },
+  "shared_files": [
+    "testkit/__init__.py",
+    "testkit/__main__.py",
+    "testkit/broken/__init__.py",
+    "testkit/broken/__main__.py",
+    "testkit/clock.py",
+    "testkit/coverage.py",
+    "testkit/crash.py",
+    "testkit/database.py",
+    "testkit/issuer.py",
+    "testkit/machine.py",
+    "testkit/observer.py",
+    "testkit/outside.py",
+    "testkit/parts.py",
+    "testkit/plugin.py",
+    "testkit/run.py",
+    "testkit/scenarios.json",
+    "testkit/settings/__init__.py",
+    "testkit/settings/dental-practice.json",
+    "testkit/settings/film-studio.json",
+    "testkit/settings/software-team.json",
+    "testkit/steps.py",
+    "testkit/walk.py",
+    "testkit/world.py",
+    "tests/conftest.py",
+    "tests/service/__init__.py",
+    "tests/service/conftest.py"
+  ],
+  "groups": [
+    {
+      "group": "One approved job is one job",
+      "applies_to": "every release that offers the service",
+      "cases": [
+        {
+          "case": "A normal job",
+          "must_be_seen": "One start, one release of input, one verified result",
+          "settings_and_steps": "sha256:73c932390c45b1dea2399eaeb95b5325dc48ecc9bbf8ddc27e0568e7b3ba0dfc",
+          "files": ["tests/service/test_normal_job.py"],
+          "tests": [
+            {
+              "test": "tests/service/test_normal_job.py::test_one_job_through_the_real_program",
+              "variants": 1,
+              "seen": [{"services": 1, "starts": 1, "input_releases": 1}]
+            }
+          ]
+        },
+        {
+          "case": "The same request sent twice",
+          "must_be_seen": "One job. The second answer equals the first.",
+          "settings_and_steps": "sha256:1070e609efb3459790574235557f58103800679cb74828d6c91beea41ab2a844",
+          "files": ["tests/service/test_admission.py"],
+          "tests": [
+            {
+              "test": "tests/service/test_admission.py::test_a_repeat_gets_the_first_receipt",
+              "variants": 1,
+              "seen": [{"services": 1, "starts": 0, "input_releases": 0}]
+            }
+          ]
+        },
+        {
+          "case": "The same operation ID with changed content",
+          "must_be_seen": "A conflict and no second job",
+          "settings_and_steps": "sha256:1070e609efb3459790574235557f58103800679cb74828d6c91beea41ab2a844",
+          "files": ["tests/service/test_admission.py"],
+          "tests": [
+            {
+              "test": "tests/service/test_admission.py::test_changed_content_under_one_operation_id_conflicts",
+              "variants": 1,
+              "seen": [{"services": 1, "starts": 0, "input_releases": 0, "other_refusals": {"caller.submit: this operation ID was used for another request": 1}}]
+            }
+          ]
+        },
+        {
+          "case": "One approved job under two operation IDs",
+          "must_be_seen": "One job and one start",
+          "settings_and_steps": "sha256:1070e609efb3459790574235557f58103800679cb74828d6c91beea41ab2a844",
+          "files": ["tests/service/test_admission.py"],
+          "tests": [
+            {
+              "test": "tests/service/test_admission.py::test_one_approved_job_under_two_operation_ids",
+              "variants": 1,
+              "seen": [{"services": 1, "starts": 1, "input_releases": 1, "other_refusals": {"caller.submit: this caller may not submit this job": 1}}]
+            }
+          ]
+        },
+        {
+          "case": "A new approval while an attempt is held, then after a decision",
+          "must_be_seen": "Refused, then one further attempt on the same job",
+          "settings_and_steps": "sha256:1070e609efb3459790574235557f58103800679cb74828d6c91beea41ab2a844",
+          "files": ["tests/service/test_admission.py"],
+          "tests": [
+            {
+              "test": "tests/service/test_admission.py::test_a_new_approval_is_refused_while_an_attempt_is_held",
+              "variants": 1,
+              "seen": [{"services": 1, "starts": 0, "input_releases": 1, "other_refusals": {"caller.submit: an attempt of this job is still open": 1}}]
+            },
+            {
+              "test": "tests/service/test_admission.py::test_a_new_approval_after_a_decision_allows_one_more_attempt",
+              "variants": 1,
+              "seen": [{"services": 1, "starts": 0, "input_releases": 1}]
+            }
+          ]
+        },
+        {
+          "case": "A job stopped at each point before its start, with its approval still current",
+          "must_be_seen": "No start and no further attempt",
+          "settings_and_steps": "sha256:597102c56937db36867cd1235eb60dcd3fc5c77df28b425b1bd5e8b6c577fbd1",
+          "files": ["tests/service/test_stops.py"],
+          "tests": [
+            {
+              "test": "tests/service/test_stops.py::test_a_waiting_job_is_stopped",
+              "variants": 1,
+              "seen": [{"services": 1, "starts": 0, "input_releases": 0}]
+            },
+            {
+              "test": "tests/service/test_stops.py::test_a_job_is_stopped_before_its_start",
+              "variants": 3,
+              "seen": [{"services": 3, "starts": 0, "input_releases": 0}]
+            }
+          ]
+        },
+        {
+          "case": "A private job offered to a community ring",
+          "must_be_seen": "Refused before anything is reserved",
+          "settings_and_steps": "sha256:1070e609efb3459790574235557f58103800679cb74828d6c91beea41ab2a844",
+          "files": ["tests/service/test_admission.py"],
+          "tests": [
+            {
+              "test": "tests/service/test_admission.py::test_data_or_a_source_of_another_ring_is_refused",
+              "variants": 1,
+              "seen": [
+                {
+                  "services": 1,
+                  "starts": 0,
+                  "input_releases": 0,
+                  "other_refusals": {
+                    "caller.submit: the data of this job is not released for the ring": 2,
+                    "caller.submit: the ring does not permit this kind of work": 1,
+                    "caller.submit: the ring does not permit this source": 1
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "case": "A caller without access asks about a job",
+          "must_be_seen": "A refusal that does not say whether the job exists",
+          "settings_and_steps": "sha256:d3627cd82da2818940be02c0b3eda1f74dcc7248406b9f33ad6f8a8c0cf0f9e8",
+          "files": ["tests/service/test_api.py"],
+          "tests": [
+            {
+              "test": "tests/service/test_api.py::test_a_caller_does_not_learn_whether_a_job_exists",
+              "variants": 1,
+              "seen": [
+                {
+                  "services": 1,
+                  "starts": 1,
+                  "input_releases": 1,
+                  "other_refusals": {
+                    "caller.evidence: this job is not shown to this caller": 2,
+                    "caller.receipt: this receipt is not shown to this caller": 2,
+                    "caller.status: this job is not shown to this caller": 2,
+                    "caller.stop: this job is not shown to this caller": 2
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "group": "Placement",
+      "applies_to": "every release that offers the service",
+      "cases": [
+        {
+          "case": "Two jobs for the last place",
+          "must_be_seen": "One start",
+          "settings_and_steps": "sha256:715cb1bef7f48269ebadbebb93c7d809ff3f8bbe01fd3521d35e384eabffc1fe",
+          "files": ["tests/service/test_placement.py"],
+          "tests": [
+            {
+              "test": "tests/service/test_placement.py::test_two_jobs_for_the_last_place",
+              "variants": 1,
+              "seen": [{"services": 1, "starts": 1, "input_releases": 1}]
+            }
+          ]
+        },
+        {
+          "case": "Two jobs and one fitting worker copy on a machine with room for both",
+          "must_be_seen": "One is placed there. The other one follows once the copy is free.",
+          "settings_and_steps": "sha256:715cb1bef7f48269ebadbebb93c7d809ff3f8bbe01fd3521d35e384eabffc1fe",
+          "files": ["tests/service/test_placement.py"],
+          "tests": [
+            {
+              "test": "tests/service/test_placement.py::test_two_jobs_for_one_worker_copy",
+              "variants": 1,
+              "seen": [{"services": 1, "starts": 1, "input_releases": 1}]
+            }
+          ]
+        },
+        {
+          "case": "A machine with missing or old evidence, or one that reports no fitting worker copy",
+          "must_be_seen": "No reservation",
+          "settings_and_steps": "sha256:715cb1bef7f48269ebadbebb93c7d809ff3f8bbe01fd3521d35e384eabffc1fe",
+          "files": ["tests/service/test_placement.py"],
+          "tests": [
+            {
+              "test": "tests/service/test_placement.py::test_missing_old_or_conflicting_evidence_excludes_a_machine",
+              "variants": 20,
+              "seen": [{"services": 20, "starts": 0, "input_releases": 0}]
+            },
+            {
+              "test": "tests/service/test_placement.py::test_old_evidence_excludes_a_machine",
+              "variants": 1,
+              "seen": [{"services": 1, "starts": 0, "input_releases": 0}]
+            },
+            {
+              "test": "tests/service/test_placement.py::test_a_machine_without_a_fitting_copy_gets_no_job",
+              "variants": 1,
+              "seen": [{"services": 1, "starts": 0, "input_releases": 0}]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "group": "The machine's choice and the sign-out",
+      "applies_to": "every release that offers the service",
+      "cases": [
+        {
+          "case": "A normal job on a machine with three copies of one worker",
+          "must_be_seen": "One accepted choice, one sign-out, one start",
+          "settings_and_steps": "sha256:8bef5e05112194aade3ae7aa18ccb2795fe99647d257c3e1de276a7adec0a4b3",
+          "files": ["tests/service/test_choice.py"],
+          "tests": [
+            {
+              "test": "tests/service/test_choice.py::test_a_machine_with_three_copies_chooses_a_free_one",
+              "variants": 1,
+              "seen": [{"services": 1, "starts": 1, "input_releases": 1}]
+            }
+          ]
+        },
+        {
+          "case": "Three jobs at once, on two machines, each with its own copy of one worker",
+          "must_be_seen": "Three accepted choices and three starts",
+          "settings_and_steps": "sha256:8bef5e05112194aade3ae7aa18ccb2795fe99647d257c3e1de276a7adec0a4b3",
+          "files": ["tests/service/test_choice.py"],
+          "tests": [
+            {
+              "test": "tests/service/test_choice.py::test_three_copies_of_one_worker_run_at_the_same_time",
+              "variants": 1,
+              "seen": [{"services": 1, "starts": 3, "input_releases": 3, "most_starts_of_one_job": 1}]
+            }
+          ]
+        },
+        {
+          "case": "A worker copy after its job ended and was signed in",
+          "must_be_seen": "It can be chosen again",
+          "settings_and_steps": "sha256:715cb1bef7f48269ebadbebb93c7d809ff3f8bbe01fd3521d35e384eabffc1fe",
+          "files": ["tests/service/test_placement.py"],
+          "tests": [
+            {
+              "test": "tests/service/test_placement.py::test_a_copy_is_free_only_after_the_factory_confirmed",
+              "variants": 1,
+              "seen": [{"services": 1, "starts": 2, "input_releases": 2, "most_starts_of_one_job": 1}]
+            }
+          ]
+        },
+        {
+          "case": "An executor that is listed but was not tested on this machine",
+          "must_be_seen": "The choice is refused. No release of input.",
+          "settings_and_steps": "sha256:8bef5e05112194aade3ae7aa18ccb2795fe99647d257c3e1de276a7adec0a4b3",
+          "files": ["tests/service/test_choice.py"],
+          "tests": [
+            {
+              "test": "tests/service/test_choice.py::test_a_listed_executor_without_a_test_is_refused",
+              "variants": 3,
+              "seen": [{"services": 3, "starts": 0, "input_releases": 0, "refused_choices": {"the executor was not tested on this machine or with this profile": 1}}]
+            }
+          ]
+        },
+        {
+          "case": "A choice for a closed attempt, and a refused choice sent again",
+          "must_be_seen": "Refused. No sign-out, and no choice used up.",
+          "settings_and_steps": "sha256:8bef5e05112194aade3ae7aa18ccb2795fe99647d257c3e1de276a7adec0a4b3",
+          "files": ["tests/service/test_choice.py"],
+          "tests": [
+            {
+              "test": "tests/service/test_choice.py::test_a_choice_for_a_stopped_attempt",
+              "variants": 1,
+              "seen": [{"services": 1, "starts": 0, "input_releases": 0, "forbidden_attempts": {"the attempt is not open": 1}}]
+            },
+            {
+              "test": "tests/service/test_choice.py::test_a_repeat_of_a_refused_choice_gets_the_same_refusal",
+              "variants": 1,
+              "seen": [
+                {
+                  "services": 1,
+                  "starts": 0,
+                  "input_releases": 0,
+                  "forbidden_attempts": {"this one-time value was used with another choice": 1},
+                  "refused_choices": {"the executor is not listed for this kind of host": 5}
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "case": "A chosen worker that is unqualified or unapproved, a copy bound to another machine or reported by two, or an unlisted executor",
+          "must_be_seen": "The choice is refused each time. No release of input.",
+          "settings_and_steps": "sha256:8bef5e05112194aade3ae7aa18ccb2795fe99647d257c3e1de276a7adec0a4b3",
+          "files": ["tests/service/test_choice.py"],
+          "tests": [
+            {
+              "test": "tests/service/test_choice.py::test_an_unfit_worker_is_refused",
+              "variants": 7,
+              "seen": [
+                {"services": 3, "starts": 0, "input_releases": 0, "refused_choices": {"the profile is not qualified for this command": 1}},
+                {"services": 3, "starts": 0, "input_releases": 0, "refused_choices": {"the factory has not approved this worker for the command": 1}},
+                {
+                  "services": 1,
+                  "starts": 0,
+                  "input_releases": 0,
+                  "refused_choices": {"the factory does not know this worker; the factory has not approved this worker for the command": 1}
+                }
+              ]
+            },
+            {
+              "test": "tests/service/test_choice.py::test_a_copy_that_is_not_bound_here_is_refused",
+              "variants": 3,
+              "seen": [
+                {"services": 2, "starts": 0, "input_releases": 0, "refused_choices": {"the worker copy is not bound to this machine": 1}},
+                {"services": 1, "starts": 0, "input_releases": 0, "refused_choices": {"the choice names an older binding": 1}}
+              ]
+            },
+            {
+              "test": "tests/service/test_choice.py::test_a_copy_that_two_machines_report",
+              "variants": 1,
+              "seen": [{"services": 1, "starts": 0, "input_releases": 0, "refused_choices": {"another machine reports this worker copy": 2}}]
+            },
+            {
+              "test": "tests/service/test_choice.py::test_an_unlisted_executor_is_refused",
+              "variants": 3,
+              "seen": [{"services": 3, "starts": 0, "input_releases": 0, "refused_choices": {"the executor is not listed for this kind of host": 1}}]
+            }
+          ]
+        },
+        {
+          "case": "Two attempts choose one worker copy",
+          "must_be_seen": "One choice is accepted",
+          "settings_and_steps": "sha256:8bef5e05112194aade3ae7aa18ccb2795fe99647d257c3e1de276a7adec0a4b3",
+          "files": ["tests/service/test_choice.py"],
+          "tests": [
+            {
+              "test": "tests/service/test_choice.py::test_two_attempts_choose_one_copy_at_the_same_time",
+              "variants": 1,
+              "seen": [{"services": 1, "starts": 0, "input_releases": 0, "refused_choices": {"another attempt has this worker copy": 2}}]
+            }
+          ]
+        },
+        {
+          "case": "A choice of a worker copy whose earlier work is not proven to have ended",
+          "must_be_seen": "Refused, also after a decision closed that attempt",
+          "settings_and_steps": "sha256:8bef5e05112194aade3ae7aa18ccb2795fe99647d257c3e1de276a7adec0a4b3",
+          "files": ["tests/service/test_choice.py"],
+          "tests": [
+            {
+              "test": "tests/service/test_choice.py::test_a_copy_stays_taken_until_the_end_is_proven",
+              "variants": 1,
+              "seen": [{"services": 1, "starts": 1, "input_releases": 1, "refused_choices": {"another attempt has this worker copy": 1}}]
+            }
+          ]
+        },
+        {
+          "case": "A chosen worker whose profile is not the one in the permit",
+          "must_be_seen": "Refused. No release of input.",
+          "settings_and_steps": "sha256:8bef5e05112194aade3ae7aa18ccb2795fe99647d257c3e1de276a7adec0a4b3",
+          "files": ["tests/service/test_choice.py"],
+          "tests": [
+            {
+              "test": "tests/service/test_choice.py::test_a_worker_with_another_profile_is_refused",
+              "variants": 1,
+              "seen": [{"services": 1, "starts": 0, "input_releases": 0, "refused_choices": {"the worker has another profile than the permit names": 1}}]
+            }
+          ]
+        },
+        {
+          "case": "A machine chooses again after a refusal, then too often, then after an accepted choice",
+          "must_be_seen": "Checked, then refused, then refused",
+          "settings_and_steps": "sha256:8bef5e05112194aade3ae7aa18ccb2795fe99647d257c3e1de276a7adec0a4b3",
+          "files": ["tests/service/test_choice.py"],
+          "tests": [
+            {
+              "test": "tests/service/test_choice.py::test_another_choice_is_checked_as_the_first_one",
+              "variants": 1,
+              "seen": [{"services": 1, "starts": 1, "input_releases": 1, "refused_choices": {"the executor is not listed for this kind of host": 1}}]
+            },
+            {
+              "test": "tests/service/test_choice.py::test_a_machine_uses_up_its_choices",
+              "variants": 1,
+              "seen": [
+                {
+                  "services": 1,
+                  "starts": 0,
+                  "input_releases": 0,
+                  "forbidden_attempts": {"no choice is left for this permit": 1},
+                  "refused_choices": {"the executor is not listed for this kind of host": 2}
+                }
+              ]
+            },
+            {
+              "test": "tests/service/test_choice.py::test_an_accepted_choice_stays",
+              "variants": 8,
+              "seen": [
+                {"services": 4, "starts": 0, "input_releases": 0, "forbidden_attempts": {"this one-time value was used with another choice": 1}},
+                {"services": 4, "starts": 0, "input_releases": 0, "forbidden_attempts": {"a choice was accepted before": 1}}
+              ]
+            }
+          ]
+        },
+        {
+          "case": "The factory refuses, stays silent, or the job is cancelled or the permit expires meanwhile",
+          "must_be_seen": "No release of input. The reservation is released once, and only after a refusal, the cancellation or the expiry.",
+          "settings_and_steps": "sha256:8bef5e05112194aade3ae7aa18ccb2795fe99647d257c3e1de276a7adec0a4b3",
+          "files": ["tests/service/test_choice.py"],
+          "tests": [
+            {
+              "test": "tests/service/test_choice.py::test_a_refused_sign_out_closes_the_attempt",
+              "variants": 1,
+              "seen": [{"services": 1, "starts": 0, "input_releases": 0, "forbidden_attempts": {"the attempt is not open": 1}}]
+            },
+            {
+              "test": "tests/service/test_choice.py::test_a_silent_factory_releases_nothing",
+              "variants": 3,
+              "seen": [{"services": 3, "starts": 0, "input_releases": 1}]
+            },
+            {
+              "test": "tests/service/test_choice.py::test_an_attempt_ends_while_the_factory_is_silent",
+              "variants": 2,
+              "seen": [{"services": 2, "starts": 0, "input_releases": 0}]
+            }
+          ],
+          "note": "The one release in these numbers comes after the silent factory has answered at last."
+        },
+        {
+          "case": "The factory answers after the attempt closed",
+          "must_be_seen": "No release of input. The worker copy is signed in once.",
+          "settings_and_steps": "sha256:8bef5e05112194aade3ae7aa18ccb2795fe99647d257c3e1de276a7adec0a4b3",
+          "files": ["tests/service/test_choice.py"],
+          "tests": [
+            {
+              "test": "tests/service/test_choice.py::test_a_late_sign_out_is_signed_in_once",
+              "variants": 1,
+              "seen": [{"services": 1, "starts": 0, "input_releases": 0, "forbidden_attempts": {"the attempt is not open": 1}}]
+            },
+            {
+              "test": "tests/service/test_choice.py::test_a_sign_out_after_the_confirmed_end_is_signed_in_once",
+              "variants": 1,
+              "seen": [{"services": 1, "starts": 0, "input_releases": 0}]
+            }
+          ]
+        },
+        {
+          "case": "A machine returns a permit because no worker fits, uses up its choices, or chooses a copy that the factory refuses",
+          "must_be_seen": "The attempt closes as never started. The job goes to another machine and never back to an unchanged one.",
+          "settings_and_steps": "sha256:df9b37fa5ab3a814e86c633835f318bb973388e466d85ba087dacebddf0590c9",
+          "files": ["tests/service/test_choice.py", "tests/service/test_returns.py"],
+          "tests": [
+            {
+              "test": "tests/service/test_returns.py::test_a_returned_permit",
+              "variants": 2,
+              "seen": [{"services": 2, "starts": 0, "input_releases": 0}]
+            },
+            {
+              "test": "tests/service/test_returns.py::test_a_job_that_every_machine_returned_waits",
+              "variants": 1,
+              "seen": [{"services": 1, "starts": 0, "input_releases": 0}]
+            },
+            {
+              "test": "tests/service/test_choice.py::test_a_machine_uses_up_its_choices",
+              "variants": 1,
+              "seen": [
+                {
+                  "services": 1,
+                  "starts": 0,
+                  "input_releases": 0,
+                  "forbidden_attempts": {"no choice is left for this permit": 1},
+                  "refused_choices": {"the executor is not listed for this kind of host": 2}
+                }
+              ]
+            },
+            {
+              "test": "tests/service/test_choice.py::test_a_refused_sign_out_closes_the_attempt",
+              "variants": 1,
+              "seen": [{"services": 1, "starts": 0, "input_releases": 0, "forbidden_attempts": {"the attempt is not open": 1}}]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "group": "The release of the input",
+      "applies_to": "every release that offers the service",
+      "cases": [
+        {
+          "case": "Approval withdrawn, a stop requested or evidence ended just before the start",
+          "must_be_seen": "No release of input and no start",
+          "settings_and_steps": "sha256:509e317e7ca3265bd8ab374c473134c49b27138e9a31a3e769b91632c58b115a",
+          "files": ["tests/service/test_release.py"],
+          "tests": [
+            {
+              "test": "tests/service/test_release.py::test_a_withdrawn_approval_stops_the_redemption",
+              "variants": 1,
+              "seen": [{"services": 1, "starts": 0, "input_releases": 0, "forbidden_attempts": {"the approval is not current": 1}}]
+            },
+            {
+              "test": "tests/service/test_release.py::test_a_stop_before_the_redemption",
+              "variants": 1,
+              "seen": [{"services": 1, "starts": 0, "input_releases": 0, "forbidden_attempts": {"a stop was requested": 1}}]
+            },
+            {
+              "test": "tests/service/test_release.py::test_whatever_ends_before_the_redemption_stops_it",
+              "variants": 22,
+              "seen": [
+                {"services": 1, "starts": 0, "input_releases": 0, "forbidden_attempts": {"the ring does not permit this kind of work": 1}},
+                {"services": 1, "starts": 0, "input_releases": 0, "forbidden_attempts": {"the factory has not approved this worker for the command": 1}},
+                {"services": 1, "starts": 0, "input_releases": 0, "forbidden_attempts": {"the data of this job is not released for the ring": 1}},
+                {"services": 1, "starts": 0, "input_releases": 0, "forbidden_attempts": {"the worker copy is not bound to this machine": 1}},
+                {"services": 1, "starts": 0, "input_releases": 0, "forbidden_attempts": {"approval: no approval for this job": 1}},
+                {"services": 1, "starts": 0, "input_releases": 0, "forbidden_attempts": {"the owner stopped the ring on this machine": 1}},
+                {"services": 1, "starts": 0, "input_releases": 0, "forbidden_attempts": {"the choice names an older binding": 1}},
+                {"services": 1, "starts": 0, "input_releases": 0, "forbidden_attempts": {"the ring rules say malformed": 1}},
+                {"services": 2, "starts": 0, "input_releases": 0, "forbidden_attempts": {"the lease is not current": 1}},
+                {"services": 1, "starts": 0, "input_releases": 0, "forbidden_attempts": {"the escape test covers another setup": 1}},
+                {"services": 1, "starts": 0, "input_releases": 0, "forbidden_attempts": {"the ring does not permit this source": 1}},
+                {"services": 1, "starts": 0, "input_releases": 0, "forbidden_attempts": {"the ring rules say qualification_missing": 1}},
+                {"services": 1, "starts": 0, "input_releases": 0, "forbidden_attempts": {"the sign-out of the worker copy is not current": 1}},
+                {"services": 2, "starts": 0, "input_releases": 0, "forbidden_attempts": {"the ring rules say selection_missing": 1}},
+                {"services": 1, "starts": 0, "input_releases": 0, "forbidden_attempts": {"the profile is not qualified for this command": 1}},
+                {"services": 1, "starts": 0, "input_releases": 0, "forbidden_attempts": {"no listed executor was tested on this machine": 1}},
+                {"services": 1, "starts": 0, "input_releases": 0, "forbidden_attempts": {"the ring rules say authority_expired": 1}},
+                {"services": 1, "starts": 0, "input_releases": 0, "forbidden_attempts": {"the ring rules say release_denied": 1}},
+                {"services": 1, "starts": 0, "input_releases": 0, "forbidden_attempts": {"the ring rules say isolation_unproven": 1}},
+                {"services": 1, "starts": 0, "input_releases": 0, "forbidden_attempts": {"a security update has waited too long": 1}}
+              ]
+            }
+          ]
+        },
+        {
+          "case": "A permit that is reused, expired or shown by another machine",
+          "must_be_seen": "Refused each time and recorded. No further start.",
+          "settings_and_steps": "sha256:509e317e7ca3265bd8ab374c473134c49b27138e9a31a3e769b91632c58b115a",
+          "files": ["tests/service/test_release.py"],
+          "tests": [
+            {
+              "test": "tests/service/test_release.py::test_a_permit_is_used_wrongly",
+              "variants": 3,
+              "seen": [
+                {"services": 1, "starts": 0, "input_releases": 0, "forbidden_attempts": {"the permit is for another machine": 1}},
+                {"services": 1, "starts": 0, "input_releases": 0, "forbidden_attempts": {"the permit has expired": 1}},
+                {"services": 1, "starts": 0, "input_releases": 1, "forbidden_attempts": {"the permit was redeemed before": 1}}
+              ]
+            }
+          ]
+        },
+        {
+          "case": "The answer to a redemption is lost",
+          "must_be_seen": "The same answer and the same choice again until the permit expires. One start at most.",
+          "settings_and_steps": "sha256:509e317e7ca3265bd8ab374c473134c49b27138e9a31a3e769b91632c58b115a",
+          "files": ["tests/service/test_release.py"],
+          "tests": [
+            {
+              "test": "tests/service/test_release.py::test_a_lost_answer_is_repeated",
+              "variants": 1,
+              "seen": [{"services": 1, "starts": 1, "input_releases": 1, "answers_with_input": 3}]
+            },
+            {
+              "test": "tests/service/test_release.py::test_a_repeat_after_the_permit_has_expired",
+              "variants": 1,
+              "seen": [{"services": 1, "starts": 0, "input_releases": 1, "forbidden_attempts": {"the permit has expired": 1}}]
+            }
+          ]
+        },
+        {
+          "case": "The same, but a decision closed the attempt or the machine was out of service meanwhile",
+          "must_be_seen": "The repeat gets no input and is told to stop. No start on that machine.",
+          "settings_and_steps": "sha256:509e317e7ca3265bd8ab374c473134c49b27138e9a31a3e769b91632c58b115a",
+          "files": ["tests/service/test_release.py"],
+          "tests": [
+            {
+              "test": "tests/service/test_release.py::test_a_repeat_after_a_decision",
+              "variants": 2,
+              "seen": [{"services": 2, "starts": 0, "input_releases": 1, "forbidden_attempts": {"the attempt is not open": 1}}]
+            },
+            {
+              "test": "tests/service/test_release.py::test_a_repeat_after_the_machine_was_out_of_service",
+              "variants": 1,
+              "seen": [{"services": 1, "starts": 0, "input_releases": 1, "forbidden_attempts": {"the attempt is not open": 1, "the machine is out of service": 1}}]
+            }
+          ]
+        },
+        {
+          "case": "The same, and the machine proves that nothing arrived and that it closed the attempt",
+          "must_be_seen": "The attempt closes as never started. A further attempt may follow.",
+          "settings_and_steps": "sha256:410b77efeeb102f639a491fb05b3986095c15f5345a3acbd6847e4070efbca74",
+          "files": ["tests/service/test_closing.py"],
+          "tests": [
+            {
+              "test": "tests/service/test_closing.py::test_a_machine_proves_that_the_input_never_arrived",
+              "variants": 1,
+              "seen": [{"services": 1, "starts": 0, "input_releases": 1}]
+            }
+          ]
+        },
+        {
+          "case": "The same, but the machine has not closed the attempt, and the answer then arrives late",
+          "must_be_seen": "No further attempt. One start at most.",
+          "settings_and_steps": "sha256:410b77efeeb102f639a491fb05b3986095c15f5345a3acbd6847e4070efbca74",
+          "files": ["tests/service/test_closing.py"],
+          "tests": [
+            {
+              "test": "tests/service/test_closing.py::test_an_open_journal_proves_nothing",
+              "variants": 1,
+              "seen": [{"services": 1, "starts": 1, "input_releases": 1}]
+            }
+          ]
+        },
+        {
+          "case": "The same one-time value with another choice",
+          "must_be_seen": "Refused and recorded",
+          "settings_and_steps": "sha256:509e317e7ca3265bd8ab374c473134c49b27138e9a31a3e769b91632c58b115a",
+          "files": ["tests/service/test_release.py"],
+          "tests": [
+            {
+              "test": "tests/service/test_release.py::test_a_repeat_with_another_choice",
+              "variants": 3,
+              "seen": [{"services": 3, "starts": 0, "input_releases": 1, "forbidden_attempts": {"this one-time value was used with another choice": 1}}]
+            }
+          ]
+        },
+        {
+          "case": "A launcher delivers twice, or stays silent",
+          "must_be_seen": "One start at most, and no launcher gets the attempt again",
+          "settings_and_steps": "sha256:fc1b644c7497a8ea44dae3af9ff5cb5c46211bb9eb2900c1e4f64fe1231e99c7",
+          "files": ["tests/service/test_launch.py"],
+          "tests": [
+            {
+              "test": "tests/service/test_launch.py::test_a_second_delivery_starts_nothing",
+              "variants": 1,
+              "seen": [{"services": 1, "starts": 1, "input_releases": 1, "forbidden_attempts": {"the permit was redeemed before": 2}}]
+            },
+            {
+              "test": "tests/service/test_launch.py::test_a_silent_launcher_is_not_asked_again",
+              "variants": 2,
+              "seen": [{"services": 1, "starts": 1, "input_releases": 1}, {"services": 1, "starts": 0, "input_releases": 0}]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "group": "Held attempts, stops and capacity",
+      "applies_to": "every release that offers the service",
+      "cases": [
+        {
+          "case": "A machine that received the input and refused it",
+          "must_be_seen": "Its place is free. The attempt waits for a decision.",
+          "settings_and_steps": "sha256:410b77efeeb102f639a491fb05b3986095c15f5345a3acbd6847e4070efbca74",
+          "files": ["tests/service/test_closing.py"],
+          "tests": [
+            {
+              "test": "tests/service/test_closing.py::test_a_machine_refuses_its_input",
+              "variants": 1,
+              "seen": [{"services": 1, "starts": 0, "input_releases": 1}]
+            }
+          ]
+        },
+        {
+          "case": "A redeemed permit with no report of a start, on a machine that still answers",
+          "must_be_seen": "Held after the start deadline",
+          "settings_and_steps": "sha256:410b77efeeb102f639a491fb05b3986095c15f5345a3acbd6847e4070efbca74",
+          "files": ["tests/service/test_closing.py"],
+          "tests": [{"test": "tests/service/test_closing.py::test_no_report_of_a_start", "variants": 1, "seen": [{"services": 1, "starts": 0, "input_releases": 1}]}]
+        },
+        {
+          "case": "A machine cut off after its redemption",
+          "must_be_seen": "The attempt is held and its capacity stays reserved. The alert repeats.",
+          "settings_and_steps": "sha256:410b77efeeb102f639a491fb05b3986095c15f5345a3acbd6847e4070efbca74",
+          "files": ["tests/service/test_closing.py"],
+          "tests": [
+            {
+              "test": "tests/service/test_closing.py::test_a_machine_that_is_cut_off",
+              "variants": 2,
+              "seen": [{"services": 1, "starts": 0, "input_releases": 1}, {"services": 1, "starts": 1, "input_releases": 1}]
+            },
+            {
+              "test": "tests/service/test_closing.py::test_an_alert_is_repeated_and_nothing_else_happens",
+              "variants": 1,
+              "seen": [{"services": 1, "starts": 1, "input_releases": 1}]
+            }
+          ]
+        },
+        {
+          "case": "A machine that was taken out of service comes back with work still running, or a machine still works on a closed attempt",
+          "must_be_seen": "It is told to stop and gets nothing new",
+          "settings_and_steps": "sha256:1cf3fa16307e826a87e074b4f0cbd0ae24e028c01b2ee9eff92a2867b7557a89",
+          "files": ["tests/service/test_contact.py"],
+          "tests": [
+            {
+              "test": "tests/service/test_contact.py::test_a_machine_out_of_service_makes_contact",
+              "variants": 1,
+              "seen": [
+                {
+                  "services": 1,
+                  "starts": 1,
+                  "input_releases": 1,
+                  "forbidden_attempts": {"the machine is out of service": 1},
+                  "other_refusals": {"operator.back: the check has to show that no earlier work runs there and that nothing of it remains": 2}
+                }
+              ]
+            },
+            {
+              "test": "tests/service/test_contact.py::test_work_on_a_closed_attempt_is_told_to_stop",
+              "variants": 1,
+              "seen": [{"services": 1, "starts": 1, "input_releases": 1}]
+            }
+          ]
+        },
+        {
+          "case": "A machine cannot show that nothing of an attempt remains",
+          "must_be_seen": "Its capacity and worker copy stay taken",
+          "settings_and_steps": "sha256:410b77efeeb102f639a491fb05b3986095c15f5345a3acbd6847e4070efbca74",
+          "files": ["tests/service/test_closing.py"],
+          "tests": [
+            {
+              "test": "tests/service/test_closing.py::test_an_end_with_remains_frees_nothing",
+              "variants": 1,
+              "seen": [{"services": 1, "starts": 1, "input_releases": 1}]
+            }
+          ]
+        },
+        {
+          "case": "A held attempt is settled by the operator, then by the approver",
+          "must_be_seen": "Refused, then closed. No further attempt without a new approval.",
+          "settings_and_steps": "sha256:6a9f98661c2d32257cbff8dd96b86906a9b6424d8606d399fd09c1122dccd36a",
+          "files": ["tests/service/test_settle.py"],
+          "tests": [
+            {
+              "test": "tests/service/test_settle.py::test_the_wrong_person",
+              "variants": 3,
+              "seen": [
+                {
+                  "services": 3,
+                  "starts": 0,
+                  "input_releases": 1,
+                  "other_refusals": {"decision.attempt: this person neither approved the job nor is a named deputy": 1}
+                }
+              ]
+            },
+            {
+              "test": "tests/service/test_settle.py::test_the_approver_decides_without_proof",
+              "variants": 1,
+              "seen": [{"services": 1, "starts": 0, "input_releases": 1}]
+            }
+          ]
+        },
+        {
+          "case": "The approval is withdrawn during the work",
+          "must_be_seen": "The next contact says stop. No further input.",
+          "settings_and_steps": "sha256:1cf3fa16307e826a87e074b4f0cbd0ae24e028c01b2ee9eff92a2867b7557a89",
+          "files": ["tests/service/test_contact.py"],
+          "tests": [
+            {
+              "test": "tests/service/test_contact.py::test_authority_ends_during_the_work",
+              "variants": 7,
+              "seen": [{"services": 7, "starts": 1, "input_releases": 1, "forbidden_attempts": {"the machine has already reported a start": 1}}]
+            }
+          ]
+        },
+        {
+          "case": "A stop meets a finished job",
+          "must_be_seen": "One outcome. Capacity is released once.",
+          "settings_and_steps": "sha256:597102c56937db36867cd1235eb60dcd3fc5c77df28b425b1bd5e8b6c577fbd1",
+          "files": ["tests/service/test_stops.py"],
+          "tests": [{"test": "tests/service/test_stops.py::test_a_stop_meets_a_result", "variants": 1, "seen": [{"services": 1, "starts": 1, "input_releases": 1}]}]
+        },
+        {
+          "case": "A stopped job whose machine proves the end without a result",
+          "must_be_seen": "The attempt closes with no decision",
+          "settings_and_steps": "sha256:410b77efeeb102f639a491fb05b3986095c15f5345a3acbd6847e4070efbca74",
+          "files": ["tests/service/test_closing.py"],
+          "tests": [
+            {
+              "test": "tests/service/test_closing.py::test_a_stopped_job_closes_with_the_proven_end",
+              "variants": 1,
+              "seen": [{"services": 1, "starts": 1, "input_releases": 1}]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "group": "Results",
+      "applies_to": "every release that offers the service",
+      "cases": [
+        {
+          "case": "A result from a closed attempt, or after ring membership ended",
+          "must_be_seen": "Recorded and not used",
+          "settings_and_steps": "sha256:174c93c4cad7b67f75e20128ff94b602c3d79561f079aff8a29c19f44611bd25",
+          "files": ["tests/service/test_results.py"],
+          "tests": [
+            {
+              "test": "tests/service/test_results.py::test_a_result_for_a_closed_attempt",
+              "variants": 1,
+              "seen": [{"services": 1, "starts": 1, "input_releases": 1}]
+            },
+            {
+              "test": "tests/service/test_results.py::test_membership_ends_before_the_result",
+              "variants": 3,
+              "seen": [{"services": 3, "starts": 1, "input_releases": 1}]
+            }
+          ]
+        },
+        {
+          "case": "A result that the responsible domain has not checked, or rejects, also after a stop",
+          "must_be_seen": "Not verified. The attempt is held, and a rejected result of a stopped job closes it.",
+          "settings_and_steps": "sha256:f9e758c439da98fda38c1e4db50b73dee44f5c77c5d7d269da8c953a3d2d4d37",
+          "files": ["tests/service/test_results.py", "tests/service/test_stops.py"],
+          "tests": [
+            {
+              "test": "tests/service/test_results.py::test_the_domain_has_not_answered",
+              "variants": 1,
+              "seen": [{"services": 1, "starts": 1, "input_releases": 1}]
+            },
+            {
+              "test": "tests/service/test_results.py::test_the_domain_rejects_the_result",
+              "variants": 1,
+              "seen": [{"services": 1, "starts": 1, "input_releases": 1}]
+            },
+            {
+              "test": "tests/service/test_stops.py::test_a_stop_meets_an_unchecked_result",
+              "variants": 3,
+              "seen": [{"services": 3, "starts": 1, "input_releases": 1, "other_refusals": {"caller.submit: the job has ended, and running it again needs a new job": 1}}]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "group": "Restarts and restored databases",
+      "applies_to": "every release that offers the service",
+      "cases": [
+        {
+          "case": "A restart at each step of a job, also between the choice and the input",
+          "must_be_seen": "The job continues with the same choice. One start at most.",
+          "settings_and_steps": "sha256:e57c09994c32e2b201ce61c9ca51976bad23e67059fb3b8b505ea580d8448708",
+          "files": ["tests/service/test_lost_records.py", "tests/service/test_recovery.py", "tests/service/test_restarts.py"],
+          "tests": [
+            {
+              "test": "tests/service/test_restarts.py::test_a_stop_at_every_point",
+              "variants": 16,
+              "seen": [
+                {"services": 77, "starts": 1, "input_releases": 1},
+                {"services": 70, "starts": 0, "input_releases": 0, "forbidden_attempts": {"a stop was requested": 1}}
+              ]
+            },
+            {
+              "test": "tests/service/test_restarts.py::test_a_stop_beside_the_launch",
+              "variants": 2,
+              "seen": [{"services": 2, "starts": 1, "input_releases": 1}]
+            },
+            {
+              "test": "tests/service/test_lost_records.py::test_a_restart_between_the_choice_and_the_input",
+              "variants": 1,
+              "seen": [{"services": 1, "starts": 0, "input_releases": 1}]
+            }
+          ]
+        },
+        {
+          "case": "A stop or a refused sign-out for a permit from before a recovery",
+          "must_be_seen": "The attempt is held and its capacity stays reserved",
+          "settings_and_steps": "sha256:5ce1bd592802915b69075cd4b67e3f9467aacebe45a9ac16fa61419249147f3f",
+          "files": ["tests/service/test_recovery.py"],
+          "tests": [
+            {
+              "test": "tests/service/test_recovery.py::test_a_stop_or_refusal_after_a_recovery_proves_nothing",
+              "variants": 2,
+              "seen": [{"services": 2, "starts": 0, "input_releases": 0}]
+            }
+          ]
+        },
+        {
+          "case": "A database from before a redemption, then a restart",
+          "must_be_seen": "Frozen both times. The old permit is refused, its expiry frees nothing and the job is held.",
+          "settings_and_steps": "sha256:5ce1bd592802915b69075cd4b67e3f9467aacebe45a9ac16fa61419249147f3f",
+          "files": ["tests/service/test_recovery.py"],
+          "tests": [
+            {
+              "test": "tests/service/test_recovery.py::test_a_restore_from_before_a_redemption",
+              "variants": 1,
+              "seen": [{"services": 1, "starts": 0, "input_releases": 1, "forbidden_attempts": {"the permit is from before a recovery": 1}}]
+            },
+            {
+              "test": "tests/service/test_recovery.py::test_a_restart_does_not_end_the_freeze",
+              "variants": 1,
+              "seen": [{"services": 1, "starts": 0, "input_releases": 0, "other_refusals": {"caller.submit: the service compares its records after a recovery": 1}}]
+            },
+            {
+              "test": "tests/service/test_recovery.py::test_a_permit_from_before_a_recovery_expires",
+              "variants": 1,
+              "seen": [{"services": 1, "starts": 0, "input_releases": 0}]
+            }
+          ]
+        },
+        {
+          "case": "A database from before a stop",
+          "must_be_seen": "The stopped job does not start until its approver confirms it",
+          "settings_and_steps": "sha256:5ce1bd592802915b69075cd4b67e3f9467aacebe45a9ac16fa61419249147f3f",
+          "files": ["tests/service/test_recovery.py"],
+          "tests": [
+            {
+              "test": "tests/service/test_recovery.py::test_a_lost_stop_does_not_let_a_job_go",
+              "variants": 1,
+              "seen": [
+                {"services": 1, "starts": 0, "input_releases": 0, "other_refusals": {"decision.go_on: this person neither approved the job nor is a named deputy": 1}}
+              ]
+            }
+          ]
+        },
+        {
+          "case": "A database that has the job and lost its attempt, or has the attempt and lost its choice",
+          "must_be_seen": "One held attempt. No second start, and the worker copy stays blocked.",
+          "settings_and_steps": "sha256:ca6a8e751b6a1cd0eb3bce62061d0ee1e2050fdf04fdc1fb9cc8a996c48cf9f6",
+          "files": ["tests/service/test_lost_records.py", "tests/service/test_recovery.py"],
+          "tests": [
+            {
+              "test": "tests/service/test_lost_records.py::test_a_lost_attempt_of_a_known_job",
+              "variants": 1,
+              "seen": [{"services": 1, "starts": 1, "input_releases": 1, "other_refusals": {"caller.submit: an attempt of this job is still open": 1}}]
+            },
+            {
+              "test": "tests/service/test_lost_records.py::test_a_lost_choice",
+              "variants": 2,
+              "seen": [{"services": 2, "starts": 1, "input_releases": 1, "refused_choices": {"a lost attempt still blocks this worker copy": 1}}]
+            }
+          ]
+        },
+        {
+          "case": "A database with attempt 1 of a job while attempt 2 runs on another machine",
+          "must_be_seen": "Proof from the first machine closes nothing. No second start.",
+          "settings_and_steps": "sha256:ca6a8e751b6a1cd0eb3bce62061d0ee1e2050fdf04fdc1fb9cc8a996c48cf9f6",
+          "files": ["tests/service/test_lost_records.py", "tests/service/test_recovery.py"],
+          "tests": [
+            {
+              "test": "tests/service/test_lost_records.py::test_a_proof_for_one_attempt_says_nothing_about_another",
+              "variants": 2,
+              "seen": [{"services": 2, "starts": 1, "input_releases": 1, "refused_choices": {"a lost attempt still blocks this worker copy": 1}}]
+            }
+          ]
+        },
+        {
+          "case": "A job sent again during a freeze after a recovery",
+          "must_be_seen": "No job is created, and the answer is that the effect is unknown. The comparison finds the job by its claim.",
+          "settings_and_steps": "sha256:5ce1bd592802915b69075cd4b67e3f9467aacebe45a9ac16fa61419249147f3f",
+          "files": ["tests/service/test_recovery.py"],
+          "tests": [
+            {
+              "test": "tests/service/test_recovery.py::test_a_job_that_only_a_claim_shows",
+              "variants": 1,
+              "seen": [
+                {
+                  "services": 1,
+                  "starts": 1,
+                  "input_releases": 1,
+                  "other_refusals": {"caller.submit: an attempt of this job is still open": 1, "caller.submit: the service compares its records after a recovery": 1}
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "case": "A result that arrives during that freeze, or after a lost decision",
+          "must_be_seen": "Recorded, and not verified before the approver confirms the job",
+          "settings_and_steps": "sha256:5ce1bd592802915b69075cd4b67e3f9467aacebe45a9ac16fa61419249147f3f",
+          "files": ["tests/service/test_recovery.py"],
+          "tests": [
+            {
+              "test": "tests/service/test_recovery.py::test_a_result_during_the_freeze",
+              "variants": 2,
+              "seen": [{"services": 2, "starts": 1, "input_releases": 1}]
+            },
+            {
+              "test": "tests/service/test_recovery.py::test_a_result_after_a_lost_decision",
+              "variants": 1,
+              "seen": [{"services": 1, "starts": 1, "input_releases": 1}]
+            }
+          ]
+        },
+        {
+          "case": "Several lost jobs that used one place and one worker copy",
+          "must_be_seen": "The comparison can be completed. Only work without a proven end keeps its place.",
+          "settings_and_steps": "sha256:ca6a8e751b6a1cd0eb3bce62061d0ee1e2050fdf04fdc1fb9cc8a996c48cf9f6",
+          "files": ["tests/service/test_lost_records.py", "tests/service/test_recovery.py"],
+          "tests": [
+            {
+              "test": "tests/service/test_lost_records.py::test_five_lost_jobs_with_one_worker_copy",
+              "variants": 1,
+              "seen": [{"services": 1, "starts": 5, "input_releases": 5, "most_starts_of_one_job": 1}]
+            }
+          ]
+        },
+        {
+          "case": "A backup from before an earlier recovery whose last number is above the mark",
+          "must_be_seen": "Frozen again",
+          "settings_and_steps": "sha256:d4326f802bf83b7b89b54af221cb2a35c7fdadc1a7f6e6dc95fd93086fdb2e8b",
+          "files": ["tests/service/test_mark.py"],
+          "tests": [
+            {
+              "test": "tests/service/test_mark.py::test_a_backup_from_before_a_recovery_with_a_higher_change_number",
+              "variants": 1,
+              "seen": [{"services": 1, "starts": 0, "input_releases": 0}]
+            }
+          ]
+        },
+        {
+          "case": "A machine without its journal, or one whose out-of-service note is lost",
+          "must_be_seen": "The freeze ends only after the operator has settled that machine",
+          "settings_and_steps": "sha256:5ce1bd592802915b69075cd4b67e3f9467aacebe45a9ac16fa61419249147f3f",
+          "files": ["tests/service/test_recovery.py"],
+          "tests": [
+            {
+              "test": "tests/service/test_recovery.py::test_a_machine_without_a_journal",
+              "variants": 1,
+              "seen": [
+                {
+                  "services": 1,
+                  "starts": 0,
+                  "input_releases": 0,
+                  "forbidden_attempts": {"the machine is out of service": 1, "the permit is from before the machine lost its journal": 1}
+                }
+              ]
+            },
+            {
+              "test": "tests/service/test_recovery.py::test_the_operator_confirms_the_state_of_each_machine",
+              "variants": 1,
+              "seen": [{"services": 1, "starts": 0, "input_releases": 0, "other_refusals": {"operator.confirm: m2 is not out of service in the records": 1}}]
+            }
+          ]
+        },
+        {
+          "case": "A freeze during live work",
+          "must_be_seen": "No new launch and no first redemption. Results, stops and health reports still arrive.",
+          "settings_and_steps": "sha256:e87a2e3782918401646a424a99dadd8c48da46a8778b20c4d63d0b2ece5ca499",
+          "files": ["tests/service/test_operator.py"],
+          "tests": [
+            {
+              "test": "tests/service/test_operator.py::test_a_freeze_stops_launches_and_nothing_else",
+              "variants": 1,
+              "seen": [{"services": 1, "starts": 1, "input_releases": 1}]
+            },
+            {
+              "test": "tests/service/test_operator.py::test_no_first_redemption_in_a_freeze",
+              "variants": 1,
+              "seen": [{"services": 1, "starts": 0, "input_releases": 0}]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "group": "The start of the service",
+      "applies_to": "every release that offers the service",
+      "cases": [
+        {
+          "case": "Each wrong mode, identity, key, database or limit in the settings",
+          "must_be_seen": "The service does not start and names the setting",
+          "settings_and_steps": "sha256:d6195202a54ca7eecdfbc483192f10d2faa468d89ff6b2644ab0a84d9e2a6137",
+          "files": ["tests/service/test_start.py"],
+          "tests": [
+            {
+              "test": "tests/service/test_start.py::test_every_other_mode_is_refused",
+              "variants": 4,
+              "seen": [
+                {
+                  "services": 1,
+                  "starts": 0,
+                  "input_releases": 0,
+                  "refused_service_starts": {"mode: this version starts only as 'standalone-test', and not as None": 1}
+                },
+                {"services": 1, "starts": 0, "input_releases": 0, "refused_service_starts": {"mode: this version starts only as 'standalone-test', and not as ''": 1}},
+                {
+                  "services": 1,
+                  "starts": 0,
+                  "input_releases": 0,
+                  "refused_service_starts": {"mode: this version starts only as 'standalone-test', and not as 'combination-test'": 1}
+                },
+                {
+                  "services": 1,
+                  "starts": 0,
+                  "input_releases": 0,
+                  "refused_service_starts": {"mode: this version starts only as 'standalone-test', and not as 'real-work'": 1}
+                }
+              ]
+            },
+            {
+              "test": "tests/service/test_start.py::test_a_part_without_an_identity_of_this_run_stops_the_start",
+              "variants": 6,
+              "seen": [
+                {"services": 1, "starts": 0, "input_releases": 0, "refused_service_starts": {"parts.approval: a proof that this test run did not issue": 1}},
+                {"services": 1, "starts": 0, "input_releases": 0, "refused_service_starts": {"parts.factory: a proof that this test run did not issue": 1}},
+                {"services": 1, "starts": 0, "input_releases": 0, "refused_service_starts": {"parts.enrollment: a proof that this test run did not issue": 1}},
+                {"services": 1, "starts": 0, "input_releases": 0, "refused_service_starts": {"parts.domain: a proof that this test run did not issue": 1}},
+                {"services": 1, "starts": 0, "input_releases": 0, "refused_service_starts": {"parts.evidence: a proof that this test run did not issue": 1}},
+                {"services": 1, "starts": 0, "input_releases": 0, "refused_service_starts": {"parts.rings: a proof that this test run did not issue": 1}}
+              ]
+            },
+            {
+              "test": "tests/service/test_start.py::test_a_supplied_signing_key_is_refused",
+              "variants": 3,
+              "seen": [
+                {"services": 1, "starts": 0, "input_releases": 0, "refused_service_starts": {"private_key: the service makes its own signing key and takes none": 1}},
+                {"services": 1, "starts": 0, "input_releases": 0, "refused_service_starts": {"key: the service makes its own signing key and takes none": 1}},
+                {"services": 1, "starts": 0, "input_releases": 0, "refused_service_starts": {"signing_key: the service makes its own signing key and takes none": 1}}
+              ]
+            },
+            {
+              "test": "tests/service/test_start.py::test_a_foreign_database_is_refused_and_not_changed",
+              "variants": 1,
+              "seen": [
+                {"services": 1, "starts": 0, "input_releases": 0, "refused_service_starts": {"database: it holds records that do not belong to this test run": 1}},
+                {"services": 1, "starts": 0, "input_releases": 0}
+              ]
+            },
+            {
+              "test": "tests/service/test_start.py::test_a_wider_limit_is_refused",
+              "variants": 4,
+              "seen": [
+                {
+                  "services": 1,
+                  "starts": 0,
+                  "input_releases": 0,
+                  "refused_service_starts": {"limits.offline_minutes: a shared rule allows at most 60 for the offline limit of a standard job": 1}
+                },
+                {
+                  "services": 1,
+                  "starts": 0,
+                  "input_releases": 0,
+                  "refused_service_starts": {"limits.evidence_days: a shared rule allows at most 30 for the age of an escape test": 1}
+                },
+                {
+                  "services": 1,
+                  "starts": 0,
+                  "input_releases": 0,
+                  "refused_service_starts": {"limits.choices: a shared rule allows at most 3 for the refused choices of one permit": 1}
+                },
+                {
+                  "services": 1,
+                  "starts": 0,
+                  "input_releases": 0,
+                  "refused_service_starts": {"limits.update_days: a shared rule allows at most 7 for the time that a security update may wait": 1}
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
