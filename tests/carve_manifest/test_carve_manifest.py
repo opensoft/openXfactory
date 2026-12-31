@@ -2734,7 +2734,7 @@ def test_the_exact_commit_resolver_answers_for_a_retired_row_on_purpose(
     `retired:` block is read from the WORKING TREE's manifest and says nothing
     about when the deletion landed. A guard here would apply today's
     retirement to every commit ever asked about and would break the property
-    `hermes_runtime_validation/release.py` is built on — verifying an older
+    `contract_release/release.py` is built on — verifying an older
     commit reads the leg that commit pinned.
 
     At a commit whose pinned leg no longer has the file, the answer is a path
@@ -2863,7 +2863,7 @@ def test_a_probe_that_times_out_is_UNAVAILABLE_never_absent(
     `cat-file`/`ls-tree` probes below `_git_run` are also the paths a partial
     clone or an unreachable promisor remote can HANG rather than fail, and the
     pre-round-5 `_git_run` had no timeout to turn a hang into an answer.
-    `scripts/hermes_runtime_validation/content.py:103-116` already bounds its
+    `scripts/contract_files/content.py:103-116` already bounds its
     own equivalent read at `timeout=30`; this pins the same bound here, and
     that a timeout is read as UNANSWERED — never as the tree's own "no such
     entry", the phantom-absence thesis this whole file exists to refuse, one
@@ -2883,7 +2883,7 @@ def test_a_probe_that_times_out_is_UNAVAILABLE_never_absent(
     def timed_out(argv, **kwargs):
         assert kwargs.get("timeout") == 30, (
             "the probe must be bounded at the same 30s "
-            "scripts/hermes_runtime_validation/content.py uses")
+            "scripts/contract_files/content.py uses")
         raise subprocess.TimeoutExpired(cmd=argv, timeout=30)
 
     monkeypatch.setattr(subprocess, "run", timed_out)
@@ -3082,7 +3082,7 @@ def test_the_retirement_refusal_reaches_its_callers_as_their_own_error(
     cross = _load_by_path("validate-ideation-cross-reference.py",
                           "validate_ideation_cross_reference")
     catalog = importlib.import_module("scripts.hermes_runtime_validation.catalog")
-    release = importlib.import_module("scripts.hermes_runtime_validation.release")
+    release = importlib.import_module("scripts.contract_release.release")
     doxbench = importlib.import_module("ideation_dashboard.doxbench_contracts")
 
     key = "scripts/ideation_dashboard/retired_reader.py"
@@ -5631,7 +5631,7 @@ def test_loading_either_tool_by_path_twice_does_not_grow_sys_path() -> None:
 # declared exit-code/output contract — the same shape as
 # `tests/hermes_runtime_contracts/test_content_resolution.py::
 # test_sanitized_git_environment_removes_redirects_and_command_scope_config`,
-# which pins the sibling copy in `scripts/hermes_runtime_validation/
+# which pins the sibling copy in `scripts/contract_files/
 # content.py`. `resolve_revision`, `tree_at` and the `cat-file blob`/
 # `merge-base --is-ancestor` reads all go through this one helper, so hardening
 # it once covers every git read the validator makes.
@@ -5720,7 +5720,7 @@ def test_git_helper_delegates_to_carved_reachs_sanitized_environment(
 
 
 def test_the_git_environment_scrub_list_agrees_across_content_and_carved_reach() -> None:
-    """`scripts/carved_reach.py` and `scripts/hermes_runtime_validation/
+    """`scripts/carved_reach.py` and `scripts/contract_files/
     content.py` each carry their OWN copy of the ambient-git-environment scrub
     list — `carved_reach`'s own comment says to "keep the two lists equal if
     either changes", duplicated rather than imported because `content` is
@@ -5729,7 +5729,7 @@ def test_the_git_environment_scrub_list_agrees_across_content_and_carved_reach()
     validator does not add a THIRD copy — it delegates to `carved_reach`
     (pinned by the test above) — so what remains to pin here is that the two
     sites which DO still hand-carry the list have not drifted apart."""
-    content = importlib.import_module("scripts.hermes_runtime_validation.content")
+    content = importlib.import_module("scripts.contract_files.content")
     import carved_reach as carved_reach_direct
 
     assert (carved_reach_direct._SCRUBBED_GIT_ENVIRONMENT

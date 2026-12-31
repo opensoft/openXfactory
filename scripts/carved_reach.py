@@ -620,7 +620,7 @@ class ManifestPathUnsafe(ValueError):
 #: question). NOT restricted to an ASCII alphabet — a `destination_path` may
 #: legitimately carry any Unicode filename (`tests/carve_manifest/
 #: test_carve_manifest.py::test_the_row_order_is_bytewise_and_not_by_code_point`
-#: exercises one with U+E000), unlike `scripts/hermes_runtime_validation/
+#: exercises one with U+E000), unlike `scripts/contract_files/
 #: content.py`'s `normalize_repository_path`, whose narrower alphabet this
 #: does not otherwise try to match.
 def _closed_relative_path(value: str, *, source_path: str) -> str:
@@ -950,9 +950,9 @@ def shed_destination(path: str | Path) -> Path | None:
 
 #: Ambient environment that would let `git rev-parse <revision>:<path>` below
 #: resolve from a DIFFERENT object store than the one `repo` names — the same
-#: list `scripts/hermes_runtime_validation/content.py`'s exact-content helper
+#: list `scripts/contract_files/content.py`'s exact-content helper
 #: scrubs. Duplicated rather than imported: every OTHER caller of that helper
-#: is loaded dotted (`scripts.hermes_runtime_validation....`), a context that
+#: is loaded dotted (`scripts.contract_release....`), a context that
 #: guarantees the repository root is on `sys.path`; this module is loaded bare
 #: (`import carved_reach`) with only `scripts/` on `sys.path` at some call
 #: sites (`scripts/ideation-dashboard-serve.py`), where that dotted import
@@ -998,8 +998,8 @@ def _git_run(repo: Path, *arguments: str):
     answer for the directory this module points git AT rather than for whatever
     an ambient `GIT_COMMON_DIR` names.
 
-    BOUNDED AT `timeout=30`, THE SAME 30 SECONDS `scripts/hermes_runtime_
-    validation/content.py:103-116` already gives its own equivalent read
+    BOUNDED AT `timeout=30`, THE SAME 30 SECONDS
+    `scripts/contract_files/content.py:103-116` already gives its own equivalent read
     (`#1048` round 5, Copilot on PR #1051, `carved_reach.py:826`). The
     `cat-file -e`/`ls-tree` probes this function serves are exactly the reads a
     partial clone or an unreachable promisor remote can make HANG rather than
@@ -1121,7 +1121,7 @@ def _tree_entry_absent(repo: Path, revision: str,
     returned for an entry that is there, which is precisely the phantom
     absence this function was added to refuse. `--full-tree` with a
     `:(literal)` pathspec is the root-relative form every other tree reader
-    here already uses (`scripts/hermes_runtime_validation/content.py:148-155`),
+    here already uses (`scripts/contract_files/content.py:148-155`),
     and `:(literal)` is what makes the segment a NAME rather than a pathspec
     expression — MEASURED on the same git: `ls-tree --full-tree HEAD -- :!leg`
     exits 128 with `pathspec magic not supported by this command: 'exclude'`
@@ -1195,7 +1195,7 @@ def shed_commit_object(commit: str, path: str | Path) -> tuple[Path, str, str] |
     """Where a moved row's bytes are AT AN EXACT COMMIT — `(repo, commit, path)`.
 
     `shed_destination()` for the readers that must never touch a working tree.
-    `scripts/hermes_runtime_validation/release.py` verifies a release from one
+    `scripts/contract_release/release.py` verifies a release from one
     commit and reads every member with `content.resolve_git_object`, which reads
     ONE repository's object store; post-shed three members of this repository's
     own registration are `moved_verbatim` rows whose bytes are in a LEG's object
@@ -1261,7 +1261,7 @@ def shed_commit_object(commit: str, path: str | Path) -> tuple[Path, str, str] |
     file. The `retired:` block, meanwhile, is read from the manifest in the
     WORKING TREE and says nothing about when the deletion landed — so a guard
     here would apply today's retirement to every commit ever asked about, and
-    would break the exact property `scripts/hermes_runtime_validation/
+    would break the exact property `scripts/contract_release/
     release.py` is built on: verifying an OLDER commit reads the leg that
     commit pinned, where the member is present and the read is correct.
 
@@ -1269,7 +1269,7 @@ def shed_commit_object(commit: str, path: str | Path) -> tuple[Path, str, str] |
     path with no blob there, and the caller's own absence finding is the right
     verdict and the one it already produces: `scripts/doc_health/
     release_inventory.py` reports the member as VANISHED at that commit, and
-    `hermes_runtime_validation.content.resolve_git_object` raises its own
+    `contract_files.content.resolve_git_object` raises its own
     error. Neither is silent, and neither needs this function to decide for
     it. `tests/carve_manifest/test_carve_manifest.py::
     test_the_exact_commit_resolver_answers_for_a_retired_row_on_purpose` pins

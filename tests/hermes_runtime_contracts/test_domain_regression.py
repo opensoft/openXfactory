@@ -17,14 +17,14 @@ from jsonschema import Draft202012Validator, FormatChecker
 from referencing import Registry, Resource
 from referencing.jsonschema import DRAFT202012
 
-from scripts.hermes_runtime_validation.content import resolve_git_object
-from scripts.hermes_runtime_validation.domain_regression import (
+from scripts.contract_files.content import resolve_git_object
+from scripts.contract_release.domain_regression import (
     DomainRegressionDependencyError,
     build_repository_resolver,
     validate_domain_regression,
 )
 from scripts.hermes_runtime_validation.fixtures import validate_index
-from scripts.hermes_runtime_validation.loader import load_yaml_document
+from scripts.contract_files.loader import load_yaml_document
 from tests.hermes_runtime_contracts.support import (
     commit_files,
     finding_codes,
@@ -514,7 +514,7 @@ def test_derived_negative_fires_when_conformance_wrongly_accepts_duplicate(
 ) -> None:
     # If static conformance were broken (always accepting), the in-memory
     # duplicate-Customer derived negative must catch it on every entry.
-    import scripts.hermes_runtime_validation.domain_regression as module
+    import scripts.contract_release.domain_regression as module
 
     inventory, checkouts, _ = _build_denominator(tmp_path)
     resolver = build_repository_resolver(None, checkouts)

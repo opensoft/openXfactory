@@ -13,13 +13,13 @@ from referencing.jsonschema import DRAFT202012
 import pytest
 import yaml
 
-from scripts.hermes_runtime_validation.content import (
+from scripts.contract_files.content import (
     ContentResolutionError,
     ResolvedGitContent,
     normalize_repository_path,
     resolve_git_object,
 )
-from scripts.hermes_runtime_validation.loader import load_yaml_document
+from scripts.contract_files.loader import load_yaml_document
 from scripts.hermes_runtime_validation.semantics import overlays
 from tests.hermes_runtime_contracts.support import commit_files, init_git_repo, run_command
 

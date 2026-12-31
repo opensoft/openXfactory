@@ -54,7 +54,7 @@ from jsonschema import validators as jsonschema_validators
 from referencing import Registry, Resource
 from referencing.jsonschema import DRAFT202012
 
-from ..hermes_runtime_validation.loader import YamlLoadError, load_yaml_bytes
+from ..contract_files.loader import YamlLoadError, load_yaml_bytes
 from ..signed_execution_chain import canonical
 
 REPO_ROOT = Path(__file__).resolve().parents[2]

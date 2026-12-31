@@ -205,7 +205,7 @@ PINNED_COMMIT_DATE = "2026-07-12T00:00:00+00:00"
 #: never resolves the anchor, so without this `--source-revision HEAD` or
 #: `--source-revision not-a-revision` would exit 0 over a snapshot stamped
 #: with a non-commit (Copilot, PR #1105 round 3). Sha-1 and sha-256 object
-#: ids both, on `hermes_runtime_validation/content.py`'s `_OBJECT_ID`.
+#: ids both, on `contract_files/content.py`'s `_OBJECT_ID`.
 OBJECT_ID = re.compile(r"[0-9a-fA-F]{40}|[0-9a-fA-F]{64}")
 
 #: The repository name the snapshot is stamped with. The determinism suite's,
@@ -473,7 +473,7 @@ _SCRUBBED_GIT_ENVIRONMENT = frozenset({
     # `GIT_CONFIG_KEY_n`/`VALUE_n` pairs leaves ambient `-c` settings — a
     # `core.alternateRefsCommand`, an `include.path` — still reaching these
     # supposedly hermetic object reads. Both of this repository's own scrubs
-    # already carry it — `scripts/hermes_runtime_validation/content.py`:16-25
+    # already carry it — `scripts/contract_files/content.py`:16-25
     # and `scripts/carved_reach.py`:796-806 — so this set MATCHES them rather
     # than exceeding them. (An earlier revision of this comment registered the
     # resolver as MISSING it. That was wrong, and Copilot caught it on round 4:

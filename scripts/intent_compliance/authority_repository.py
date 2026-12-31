@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import override
 
-from scripts.hermes_runtime_validation.content import (
+from scripts.contract_files.content import (
     ContentResolutionError,
     ResolvedGitContent,
     _sanitized_git_environment,

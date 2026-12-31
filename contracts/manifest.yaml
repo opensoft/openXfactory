@@ -186,17 +186,24 @@ contracts:
     source_path: openxFactory/scripts/validate-domain-factory.py
     type: tool
     schema_version: 1
+    sha256: 73eaff328d568de83047343ca484fc80fcfe6886fe53ad6cc456c9ef28b7ab7a
     intended_consumers:
       - every DomainxFactory CI
       - domain starter generator
       - openxFactory contract release checks
     compatibility: canonical_openxfactory_contract
     adapter_owner: openxFactory
+    needed_by_families:
+      - review-councils
+      - hermes
     consumption_rule: >-
       Domain repos must invoke this validator from their pinned openxFactory
       checkout (for example via Makefile target `validate`). Copying the
       validator into a domain repo is a conformance violation; domain repos
       may add domain-specific validators alongside it but not replace it.
+      That rule is for domain repos. A component that owns a contract family
+      may copy this file, at the digest recorded here, because that family's
+      checkers need it.
   # ---- avatar-client (AVC) contract kernel — contract-v1.7 realization (define-avatar-client-contract-kernel) ----
   # Canonical openxFactory-owned neutral kernel; per-file sha256 over the semantic
   # consumed set (validate-avatar-client.py SEMANTIC_GLOBS). Consumed by the
@@ -3802,7 +3809,7 @@ contracts:
   # 2026-10-06) unbundled and unreleased; this change adds the authorization
   # block a deployed service carries, and registers the schema here. It is a
   # registered manifest row and NOT a release-inventory member: membership is
-  # closed over the surface `scripts/hermes_runtime_validation/release.py`
+  # closed over the surface `scripts/contract_release/release.py`
   # enumerates, so the schema's identity travels by this row's per-file
   # `sha256`, verified by `scripts/validate-manifest-digests.py`. The validator,
   # the synthetic examples and the tests are pinned by the release commit.
@@ -3863,3 +3870,266 @@ contracts:
     sha256: c8b83cd53edd031d49bd8dc31a18b24087e73c046267b58b81b4ca690cac0119
     compatibility: canonical_openxfactory_contract
     adapter_owner: openxFactory
+
+  # ---- shared files that contract families need — separate-shared-contract-tools ----
+  # A component that takes over a contract family may copy these files from
+  # openxFactory, at the digest recorded here. `needed_by_families` names the
+  # families that take a copy of a file, because their checkers or their tests
+  # need it. scripts/contract_files/ and scripts/signed_execution_chain/ are
+  # copied whole, so their rows name every family that needs any file in the
+  # folder. The names are the ones in tests/shared_contract_tools/families.yaml.
+  # The test beside that list runs each family's checkers with only its own
+  # files and the registered shared files, and fails when a checker needs a
+  # file whose row does not name its family. It does not run the families' own
+  # tests; the proposal that moves a family does that. The row for
+  # scripts/validate-domain-factory.py near the top has the same field.
+  # These rows add no file to the release list. Some comments above say that
+  # the ontology validator, its examples or the signed chain code have no
+  # per-file digest; that was true when they were written. The ids of the three
+  # signed chain rows do not start with `signed-execution-chain`, because that
+  # prefix names the family's schemas.
+  - id: shared-contract-files-package
+    path: scripts/contract_files/__init__.py
+    source_path: openxFactory/scripts/contract_files/__init__.py
+    type: tool
+    schema_version: 1
+    sha256: b1104ad227b8461662ddb5b6aee303b8ad645e97d542caf1e1c33af3e53319c3
+    compatibility: canonical_openxfactory_contract
+    adapter_owner: openxFactory
+    intended_consumers:
+      - openxFactory contract checkers
+      - components that own a contract family
+    needed_by_families:
+      - review-councils
+      - intent-checks
+      - hermes
+    consumption_rule: >-
+      Marks the shared file reader as a package. Copy it with loader.py and
+      content.py, and add an empty scripts/__init__.py next to the folder. The
+      reader needs no other openxFactory file.
+  - id: shared-contract-files-loader
+    path: scripts/contract_files/loader.py
+    source_path: openxFactory/scripts/contract_files/loader.py
+    type: tool
+    schema_version: 1
+    sha256: 66ba2c5fd702b1894b1de264c58a687812b877b5c71a67c09995b3a80328d9ba
+    compatibility: canonical_openxfactory_contract
+    adapter_owner: openxFactory
+    intended_consumers:
+      - openxFactory contract checkers
+      - components that own a contract family
+    needed_by_families:
+      - review-councils
+      - intent-checks
+      - hermes
+    consumption_rule: >-
+      The strict YAML reader for contract files. It refuses YAML features that
+      could change what a file means. Copy it with the rest of
+      scripts/contract_files/.
+  - id: shared-contract-files-content
+    path: scripts/contract_files/content.py
+    source_path: openxFactory/scripts/contract_files/content.py
+    type: tool
+    schema_version: 1
+    sha256: 7da1f0a9ee908748ac13be57601b0cd99ba57703615379bc3ddc32ea2032e66c
+    compatibility: canonical_openxfactory_contract
+    adapter_owner: openxFactory
+    intended_consumers:
+      - openxFactory contract checkers and release tools
+      - components that own a contract family
+    needed_by_families:
+      - review-councils
+      - intent-checks
+      - hermes
+    consumption_rule: >-
+      Reads repository files by exact path and exact files from Git objects,
+      and refuses anything else. Copy it with the rest of
+      scripts/contract_files/.
+  - id: domain-ontology-validator
+    path: scripts/validate-domain-ontology.py
+    source_path: openxFactory/scripts/validate-domain-ontology.py
+    type: tool
+    schema_version: 1
+    sha256: 035da44675ad5cfcc7c2ca1a2c797752b51a7f787e753a13d5bd2680cd7f41a8
+    compatibility: canonical_openxfactory_contract
+    adapter_owner: openxFactory
+    intended_consumers:
+      - openxFactory release checks
+      - the memory gateway checker
+    needed_by_families:
+      - memory-gateway
+    consumption_rule: >-
+      The canonical domain ontology validator. The memory gateway checker
+      loads it to check semantic contexts, so a component that owns the memory
+      gateway contracts copies it at this digest. The ontology contracts
+      themselves stay in openxFactory.
+  - id: semantic-context-test
+    path: scripts/test-semantic-context.py
+    source_path: openxFactory/scripts/test-semantic-context.py
+    type: tool
+    schema_version: 1
+    sha256: 4e5b9c8c07ca70e456bfb47a4afd6d96ab9495e56854a7f351edefdef76d3119
+    compatibility: canonical_openxfactory_contract
+    adapter_owner: openxFactory
+    intended_consumers:
+      - openxFactory release checks
+      - the memory gateway checker
+    needed_by_families:
+      - memory-gateway
+    consumption_rule: >-
+      The semantic context tests. The memory gateway fixture list names this
+      file and its checker requires it to exist. It needs more ontology
+      examples to run, so it runs in openxFactory only; a component keeps its
+      copy so that the fixture list stays the same.
+  - id: domain-ontology-example-medx-package
+    path: contracts/domain-ontology/examples/pilots/medx/package.yaml
+    source_path: openxFactory/contracts/domain-ontology/examples/pilots/medx/package.yaml
+    type: fixture
+    schema_version: 1
+    sha256: 008538ff49e168f29e138571c52e7272d2d4c572f1f2ce16722f94a75b2da857
+    compatibility: canonical_openxfactory_contract
+    adapter_owner: openxFactory
+    intended_consumers:
+      - openxFactory release checks
+      - the memory gateway checker
+    needed_by_families:
+      - memory-gateway
+    consumption_rule: >-
+      The MedxFactory pilot ontology package. Two memory gateway examples pin
+      it, so a component that owns the memory gateway contracts copies it at
+      this digest.
+  - id: domain-ontology-negative-binding-package-mismatch
+    path: contracts/domain-ontology/examples/negative/binding-package-mismatch.yaml
+    source_path: openxFactory/contracts/domain-ontology/examples/negative/binding-package-mismatch.yaml
+    type: fixture
+    schema_version: 1
+    sha256: 8da3177b62f0b50265a6c6e4e2ee272af3d4f8a6362a128ba1ff9641606d50bb
+    compatibility: canonical_openxfactory_contract
+    adapter_owner: openxFactory
+    intended_consumers:
+      - openxFactory release checks
+      - the memory gateway checker
+    needed_by_families:
+      - memory-gateway
+    consumption_rule: >-
+      A failing ontology example. The memory gateway fixture list names it, so
+      a component that owns the memory gateway contracts copies it at this
+      digest.
+  - id: ontology-kernel-sources
+    path: contracts/domain-ontology/core/sources.yaml
+    source_path: openxFactory/contracts/domain-ontology/core/sources.yaml
+    type: semantic_kernel
+    schema_version: 1
+    sha256: c7a24dcc83052e03f5fa2b10233f3882a4f295be99880b866bf0af0a105ba715
+    compatibility: canonical_openxfactory_contract
+    adapter_owner: openxFactory
+    intended_consumers:
+      - openxFactory release checks
+      - the Omnigent wiring test
+    needed_by_families:
+      - omnigent
+    consumption_rule: >-
+      The source inventory of the xf/core kernel. The Omnigent wiring test
+      compiles a semantic context from the kernel, so a component that owns
+      the Omnigent contracts copies it at this digest.
+  - id: ontology-context-compiler
+    path: scripts/ontology-compile-context.py
+    source_path: openxFactory/scripts/ontology-compile-context.py
+    type: tool
+    schema_version: 1
+    sha256: 0283eaf872027e6651cbfaba3a338b6a822807b0e5e0ea4cd8e3e39cfd6694de
+    compatibility: canonical_openxfactory_contract
+    adapter_owner: openxFactory
+    intended_consumers:
+      - openxFactory release checks
+      - the Omnigent wiring test
+    needed_by_families:
+      - omnigent
+    consumption_rule: >-
+      Compiles a bounded semantic context. The Omnigent wiring test runs it,
+      so a component that owns the Omnigent contracts copies it at this
+      digest.
+  - id: standards-body-registry-reader
+    path: scripts/standards_body_registry.py
+    source_path: openxFactory/scripts/standards_body_registry.py
+    type: tool
+    schema_version: 1
+    sha256: cf4021c85f16b54c461e119a69e865bcd06d3ecaec701b06aa69e804b8330110
+    compatibility: canonical_openxfactory_contract
+    adapter_owner: openxFactory
+    intended_consumers:
+      - openxFactory release checks
+      - the Omnigent contract checker
+    needed_by_families:
+      - omnigent
+    consumption_rule: >-
+      Loads and checks the standards-body registry. The Omnigent contract
+      checker imports it, so a component that owns the Omnigent contracts
+      copies it at this digest.
+  - id: standards-bodies-policy
+    path: contracts/policies/standards-bodies.yaml
+    source_path: openxFactory/contracts/policies/standards-bodies.yaml
+    type: policy
+    schema_version: 1
+    sha256: 7cb7df85b80f62661fe782e3e24c20fd35c502dc93cda7fa2418482059a7d529
+    compatibility: canonical_openxfactory_contract
+    adapter_owner: openxFactory
+    intended_consumers:
+      - openxFactory release checks
+      - the Omnigent contract checker
+    needed_by_families:
+      - omnigent
+    consumption_rule: >-
+      The registry of standards bodies that a domain overlay may map its
+      worker terms to. The Omnigent contract checker reads it, so a component
+      that owns the Omnigent contracts copies it at this digest.
+  - id: shared-chain-package
+    path: scripts/signed_execution_chain/__init__.py
+    source_path: openxFactory/scripts/signed_execution_chain/__init__.py
+    type: tool
+    schema_version: 1
+    sha256: bd7dd399a2463c99354878a277feb93a2088569ceaa8989070551c9ca694fffd
+    compatibility: canonical_openxfactory_contract
+    adapter_owner: openxFactory
+    intended_consumers:
+      - openxFactory signed chain reader
+      - the review council checker
+    needed_by_families:
+      - review-councils
+    consumption_rule: >-
+      Marks the signed chain primitives as a package. Copy it with
+      canonical.py and ed25519.py.
+  - id: shared-chain-canonical-digest
+    path: scripts/signed_execution_chain/canonical.py
+    source_path: openxFactory/scripts/signed_execution_chain/canonical.py
+    type: tool
+    schema_version: 1
+    sha256: 5955d9ac41dd06ed2576142d8a4f7bcf57ae285ea89fb1864e40bc8c3b06bac6
+    compatibility: canonical_openxfactory_contract
+    adapter_owner: openxFactory
+    intended_consumers:
+      - openxFactory signed chain reader
+      - the review council checker
+    needed_by_families:
+      - review-councils
+    consumption_rule: >-
+      The one digest construction in force, xfc-jcs-sha256-1. The review
+      council checker uses it, so a component that owns the review council
+      contracts copies it at this digest.
+  - id: shared-chain-ed25519
+    path: scripts/signed_execution_chain/ed25519.py
+    source_path: openxFactory/scripts/signed_execution_chain/ed25519.py
+    type: tool
+    schema_version: 1
+    sha256: c3a77eccac4785d5cf0e242a9d2b801f7aa999dd0869a73e4011342672c9fe57
+    compatibility: canonical_openxfactory_contract
+    adapter_owner: openxFactory
+    intended_consumers:
+      - openxFactory signed chain reader
+      - the review council tests
+    needed_by_families:
+      - review-councils
+    consumption_rule: >-
+      Ed25519 signature checks. The review council tests use it, so a
+      component that owns the review council contracts copies it at this
+      digest.

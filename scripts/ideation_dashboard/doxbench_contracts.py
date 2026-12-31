@@ -597,7 +597,7 @@ RELEASES_RELDIR = Path("contracts") / "releases"
 #     would otherwise make `Path` discard or escape `contracts/releases/` and
 #     read an inventory from outside the checkout. The grammar is the one the
 #     canonical builder writes and reads
-#     (`scripts/hermes_runtime_validation/release.py`).
+#     (`scripts/contract_release/release.py`).
 REMOVED_MANIFEST_ROWS = frozenset({
     "contracts/schemas/gate-action-record.schema.yaml",
     "contracts/schemas/ideation-dashboard-snapshot-index.schema.yaml",
@@ -849,7 +849,7 @@ def _inventory_digests(root: Path, bundle: Any) -> dict[str, str]:
     # follows symlinked PARENTS, so a `contracts/releases` (or `contracts`)
     # linked out of the tree would still be read. Resolving the whole path and
     # requiring it under the root is the canonical reader's own defense in depth
-    # (`scripts/hermes_runtime_validation/release.py::read_member`, which
+    # (`scripts/contract_release/release.py::read_member`, which
     # refuses `HGR-RELEASE-MEMBER-ESCAPES` on exactly this test) and it closes
     # every spelling of "outside" at once.
     try:

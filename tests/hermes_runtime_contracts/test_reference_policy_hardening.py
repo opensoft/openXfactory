@@ -10,7 +10,7 @@ import pytest
 from jsonschema import Draft202012Validator, FormatChecker
 from referencing import Registry, Resource
 
-from scripts.hermes_runtime_validation.content import resolve_git_object
+from scripts.contract_files.content import resolve_git_object
 from scripts.hermes_runtime_validation.semantics import references
 from tests.hermes_runtime_contracts.support import commit_files, finding_codes, init_git_repo
 
@@ -249,7 +249,7 @@ def test_negative_reference_fixtures_have_complete_unrelated_evidence() -> None:
         Path(__file__).resolve().parents[2]
         / "contracts/hermes-runtime/fixtures/references"
     )
-    from scripts.hermes_runtime_validation.loader import load_yaml_document
+    from scripts.contract_files.loader import load_yaml_document
 
     for path in sorted(fixture_root.glob("*.yaml")):
         fixture = load_yaml_document(path)
@@ -270,7 +270,7 @@ def test_negative_reference_fixtures_have_complete_unrelated_evidence() -> None:
 
 
 def test_fixture_schema_errors_are_limited_to_the_intended_violation() -> None:
-    from scripts.hermes_runtime_validation.loader import load_yaml_document
+    from scripts.contract_files.loader import load_yaml_document
 
     contract_root = Path(__file__).resolve().parents[2] / "contracts/hermes-runtime"
     shared = load_yaml_document(contract_root / "shared-definitions.schema.yaml")

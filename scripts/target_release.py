@@ -444,11 +444,11 @@ def resolves_as_release(token: str, repo_root: Path) -> tuple[bool, bool]:
     `repo_root` land you back where a symlink-free tree would have put you",
     which closes the escape at every component in one test rather than one
     component at a time as each is found. This module's sibling
-    `scripts/hermes_runtime_validation/release.py` already excludes symlinked
+    `scripts/contract_release/release.py` already excludes symlinked
     inventories for exactly this reason (`RepoSource.exists`,
     `list_release_inventories`); the same guard is RESTATED here rather than
     imported, because this module must judge a tree that carries no
-    `scripts/hermes_runtime_validation/` at all — and it is restated more
+    `scripts/contract_release/` at all — and it is restated more
     broadly than that sibling's, because the sibling module's tree never
     faced a symlinked ANCESTOR directory holding a genuine leaf.
     """

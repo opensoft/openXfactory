@@ -250,7 +250,8 @@ validated against `contracts/releases/release-digest-inventory.schema.yaml`.
   UTF-8 order, each with an artifact ID, type, Git file mode, and optional
   schema ID and version.
 - Membership is closed over the release surface: the Hermes runtime contract
-  family, its indexed fixtures, the validators, the hash-locked requirements
+  family, its indexed fixtures, the validators, the shared contract tools in
+  `scripts/contract_files/` and `scripts/contract_release/`, the hash-locked requirements
   files, the PostgreSQL image lock, the inventory schema, the contracts
   manifest, changelog, and README, and every modified normative contract or
   versioning document. Missing, extra, duplicate, out-of-order, symlink,
@@ -259,7 +260,7 @@ validated against `contracts/releases/release-digest-inventory.schema.yaml`.
   would be circular; the annotated tag and the downstream compatibility
   manifest anchor the commit and the inventory digest instead.
 
-`scripts/validate-contract-release.py` enforces this identity with four
+`scripts/validate-contract-release.py` enforces this identity with these
 subcommands: `build --tag <tag> --output <path>` writes a candidate
 inventory from exact bytes; `verify-commit --commit <sha>` reproduces every
 digest from the pinned commit's Git objects; `verify-promotion --commit
@@ -267,8 +268,13 @@ digest from the pinned commit's Git objects; `verify-promotion --commit
 absent, the version is the next available, the reviewed candidate is
 reachable from remote main, and no release-surface blob drifted; and
 `verify-tag --remote <name> --tag <tag>` proves the published annotated tag
-dereferences to the exact commit. Exit codes: 0 pass, 1 findings, 2
-dependency/harness failure.
+dereferences to the exact commit. Three more judge the
+checkout: `verify-candidate` checks the current commit against the inventory
+that the manifest names, `verify-realization` also checks the published tag, and
+`verify-factories` checks only the supported factories. The first two check the
+factories as well. All three find them through `--domain-repo
+<repo>=<checkout>` or `--domain-repo-root <root>`. Exit codes: 0 pass, 1
+findings, 2 dependency/harness failure.
 
 ### What a red `verify-commit` at HEAD means
 
@@ -850,6 +856,26 @@ retroactively invalidate an old pin.
   cut. The ONE-WINDOW property this entry shares with the consumer block above is
   preserved the same way it was the first time — by moving BOTH entries together
   — so a consumer still serves ONE window and still upgrades once.
+
+- **The old names of the shared contract tools.** The file reader and the release tools left the
+  Hermes package ([`separate-shared-contract-tools`](../openspec/changes/separate-shared-contract-tools/proposal.md)).
+  These are Python names and not fields or shapes, but consumers can import them, so they get the
+  same notice:
+
+  | Old name | New name |
+  | --- | --- |
+  | `scripts.hermes_runtime_validation.loader` | `scripts.contract_files.loader` |
+  | `scripts.hermes_runtime_validation.content` | `scripts.contract_files.content` |
+  | `scripts.hermes_runtime_validation.release` | `scripts.contract_release.release` |
+  | `scripts.hermes_runtime_validation.domain_regression` | `scripts.contract_release.domain_regression` |
+
+  An old name returns the same module and gives a `FutureWarning` with the new name. Two uses no
+  longer work: loading an old file by its path, and importing `hermes_runtime_validation` without
+  `scripts.` in front when only `scripts/` is on the import path. Migration: change the import, and
+  put the repository root on the import path. Nothing else changes.
+
+  The release that first publishes the new names fills in "Warned since" here and in the changelog.
+  The owner chooses the removal release, which must be a breaking one, when approving that release.
 
 ## Deprecations Executed
 

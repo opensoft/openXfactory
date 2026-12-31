@@ -8,7 +8,7 @@ from pathlib import Path, PurePosixPath
 from types import MappingProxyType
 from typing import Any, Iterator, Mapping
 
-from .loader import YamlLoadError, load_yaml_document
+from scripts.contract_files.loader import YamlLoadError, load_yaml_document
 
 
 CATALOG_KIND = "openxfactory-hermes-runtime-contract-index"

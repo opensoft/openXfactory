@@ -13,7 +13,7 @@ from referencing import Registry, Resource
 from referencing.jsonschema import DRAFT202012
 
 from scripts.hermes_runtime_validation import migration
-from scripts.hermes_runtime_validation.loader import load_yaml_document
+from scripts.contract_files.loader import load_yaml_document
 from scripts.hermes_runtime_validation.semantics.authority import (
     canonical_record_digest,
 )

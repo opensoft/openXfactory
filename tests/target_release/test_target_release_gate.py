@@ -223,7 +223,7 @@ def test_a_release_shaped_name_with_no_inventory_does_not_resolve(tmp_path):
 # Copilot on #963, post-freeze (thread `PRRT_kwDOTAvnrs6hgEM5`): `Path.is_file()`
 # follows symlinks, so a committed symlinked digest inventory — including one
 # pointing outside the tree — was treated as an estate-defined release. The
-# guard is `scripts/hermes_runtime_validation/release.py`'s own
+# guard is `scripts/contract_release/release.py`'s own
 # (`RepoSource.exists`), restated here rather than imported.
 
 

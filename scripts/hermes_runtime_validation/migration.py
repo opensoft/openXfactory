@@ -44,7 +44,7 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Any, Mapping
 
-from .loader import YamlLoadError, load_yaml_document
+from scripts.contract_files.loader import YamlLoadError, load_yaml_document
 
 DATASET_PROFILE = "xfactory-v1-dataset-binary-v1"
 CATALOG_PROFILE = "xfactory-v1-catalog-v1"

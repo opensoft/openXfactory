@@ -8,7 +8,7 @@ import re
 import uuid
 from typing import Any
 
-from scripts.hermes_runtime_validation.content import ResolvedGitContent, resolve_git_object
+from scripts.contract_files.content import ResolvedGitContent, resolve_git_object
 
 
 _SUBJECT_URN = re.compile(

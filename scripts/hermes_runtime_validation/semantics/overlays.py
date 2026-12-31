@@ -13,13 +13,13 @@ from typing import Any
 
 import yaml
 
-from scripts.hermes_runtime_validation.content import (
+from scripts.contract_files.content import (
     ContentResolutionError,
     ResolvedGitContent,
     normalize_repository_path,
     resolve_git_object,
 )
-from scripts.hermes_runtime_validation.loader import _StrictJsonLoader, _check_json_value
+from scripts.contract_files.loader import _StrictJsonLoader, _check_json_value
 
 
 Resolver = Callable[[str | os.PathLike[str], str, str], ResolvedGitContent]

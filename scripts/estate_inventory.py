@@ -243,7 +243,7 @@ _ORIGIN_RE = re.compile(
 
 #: THE AMBIENT GIT ENVIRONMENT THE CARRIER READ REFUSES TO INHERIT, and THE
 #: ESTATE'S OWN LIST rather than a second one — `scripts/carved_reach.py`,
-#: `scripts/hermes_runtime_validation/content.py` and
+#: `scripts/contract_files/content.py` and
 #: `scripts/report-citation-remainder.py` carried the identical tuple as of
 #: this reader's own round 2. None of the three exposes it as an importable
 #: helper, so it is restated here with its citation rather than reached for
@@ -1638,7 +1638,7 @@ def _git(tree: Path, *arguments: str) -> str | None:
 
     NEVER RAISES, on `tree_origin`'s contract: the caller's one verdict for a
     tree it could not read is NOT RE-CHECKED. The 30-second bound is the
-    estate's own number (`scripts/hermes_runtime_validation/content.py`,
+    estate's own number (`scripts/contract_files/content.py`,
     `scripts/report-citation-remainder.py`): a partial clone, a promisor remote
     or an unhealthy object store can make a read BLOCK rather than fail, and an
     unbounded one would hang a required check instead of reporting. With every

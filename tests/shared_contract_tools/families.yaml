@@ -1,0 +1,337 @@
+# The files of each contract family that has not moved to a component yet.
+#
+# tests/shared_contract_tools/test_run_alone.py reads this list. For each family
+# it builds a folder with the family's files, the registered shared files (rows
+# in contracts/manifest.yaml with a sha256), and the exceptions and stand-ins
+# below. It runs the family's commands there and in the full repository, and
+# fails when the output or the exit code differs.
+#
+# files       exact paths, or a folder ending in "/" for every tracked file
+#             under it. No file may belong to two families.
+# commands    the family's checkers, run with the same Python as the tests.
+# exceptions  a file the family still needs that is not a registered shared
+#             file. Each one is a debt that the family's move must settle. The
+#             test fails when the output stays the same without it.
+# stand_ins   code that finds a component from outside. The test puts the
+#             tracked replacement in its place and adds the component's
+#             tracked files to the folder.
+#
+# Files that stay in openXfactory are not family files, even when a family's
+# checker uses them: scripts/test-semantic-context.py, the supported factories
+# list with its schema, failing examples and test, and the Hermes job envelope,
+# event and run schemas.
+schema_version: 1
+families:
+  memory-gateway:
+    files:
+      - contracts/memory-gateway/
+      - examples/memory-gateway/
+      - openspec/specs/memory-gateway/
+      - scripts/validate-memory-gateway.py
+      - tests/domain_profile/test_memory_gateway_roster.py
+      - xfactory/memory_gateway.py
+    commands:
+      - [scripts/validate-memory-gateway.py]
+    exceptions: []
+    stand_ins: []
+  learning-records:
+    files:
+      - contracts/schemas/adjudication-record.schema.yaml
+      - contracts/schemas/calibration-score.schema.yaml
+      - contracts/schemas/capability-health-report.schema.yaml
+      - contracts/schemas/crystallization-build.schema.yaml
+      - contracts/schemas/crystallization-consent.schema.yaml
+      - contracts/schemas/crystallization-decision.schema.yaml
+      - contracts/schemas/crystallization-spec.schema.yaml
+      - contracts/schemas/crystallized-capability-registry.schema.yaml
+      - contracts/schemas/demotion-execution-receipt.schema.yaml
+      - contracts/schemas/dispatch-record.schema.yaml
+      - contracts/schemas/pattern-ledger-crystallization-candidate.schema.yaml
+      - contracts/schemas/pattern-ledger-episode.schema.yaml
+      - contracts/schemas/pattern-ledger-outcome-label.schema.yaml
+      - contracts/schemas/pattern-ledger-recurrence-family.schema.yaml
+      - contracts/schemas/pattern-ledger-recurrence-forecast.schema.yaml
+      - contracts/schemas/savings-entry.schema.yaml
+      - contracts/schemas/sentinel-policy.schema.yaml
+      - contracts/schemas/xfactory-derived-model-conformance.schema.yaml
+      - examples/capability-steward/
+      - examples/crystallizer/
+      - examples/derived-models/
+      - examples/pattern-ledger/
+      - openspec/specs/capability-health/
+      - openspec/specs/crystallization-build/
+      - openspec/specs/crystallization-consent/
+      - openspec/specs/crystallization-decision/
+      - openspec/specs/crystallization-dispatch/
+      - openspec/specs/crystallized-capability-registry/
+      - openspec/specs/governed-derived-model/
+      - openspec/specs/pattern-ledger/
+      - scripts/validate-capability-steward.py
+      - scripts/validate-crystallizer-contracts.py
+      - scripts/validate-derived-models.py
+      - scripts/validate-pattern-ledger.py
+    commands:
+      - [scripts/validate-capability-steward.py]
+      - [scripts/validate-crystallizer-contracts.py]
+      - [scripts/validate-derived-models.py]
+      - [scripts/validate-pattern-ledger.py]
+    exceptions: []
+    stand_ins: []
+  omnigent:
+    files:
+      - contracts/omnigent/
+      - openspec/specs/omnigent-domain-overlay/
+      - openspec/specs/omnigent-install-manifest/
+      - scripts/test-omnigent-semantic-wiring.py
+      - scripts/validate-omnigent-contracts.py
+    commands:
+      - [scripts/validate-omnigent-contracts.py]
+      - [scripts/test-omnigent-semantic-wiring.py]
+    exceptions: []
+    stand_ins: []
+  avatar:
+    files:
+      - contracts/avatar-client/
+      - contracts/avatar-client-lab/
+      - contracts/schemas/avatar-first-ui-profile.schema.yaml
+      - examples/avatar-first-ui/
+      - openspec/specs/avatar-brokered-call-feasibility/
+      - openspec/specs/avatar-client-lab/
+      - openspec/specs/avatar-client-runtime/
+      - openspec/specs/avatar-first-ui/
+      - openspec/specs/avatar-lab-evidence/
+      - openspec/specs/avatar-reference-runtime/
+      - scripts/avatar-metering-alert.py
+      - scripts/validate-avatar-client.py
+      - scripts/validate-avatar-first-ui.py
+      - scripts/validate-avatar-runtime.py
+      - tests/avatar_client_validator/
+      - tests/avatar_runtime/
+      - xfactory/avatar_runtime/
+    commands:
+      - [scripts/validate-avatar-client.py]
+      - [scripts/validate-avatar-first-ui.py]
+      - [scripts/validate-avatar-runtime.py]
+    exceptions:
+      - path: contracts/manifest.yaml
+        reason: >-
+          The client checker reads the bundle version and the avatar digests
+          here. Without it, the checker skips that check and adds a note.
+      - path: docs/sops/avatar-internal-live-kill-switch.md
+        reason: >-
+          The canary policy names this document as its kill switch, and the
+          client checker requires it to exist.
+      - path: openspec/changes/archive/2026-08-09-qualify-avatar-brokered-call-feasibility/evidence/f0-interface-impact.yaml
+        reason: >-
+          The client checker checks this F0 evidence against its pinned schema.
+          Without it, the checker adds a note that the F0 gate is blocked.
+      - path: openspec/changes/archive/2026-08-09-qualify-avatar-brokered-call-feasibility/evidence/f0-results.json
+        reason: >-
+          The client checker reads the F0 source commit here. Without it, the
+          checker adds a note that the F0 gate is blocked.
+      - path: openspec/changes/archive/2026-08-09-qualify-avatar-brokered-call-feasibility/supporting-docs.tar.gz
+        reason: >-
+          The client checker reads the pinned F0 evidence schema from this
+          archive. Without it, the checker adds a note that the F0 gate is
+          blocked.
+      - path: templates/ui/avatar-first.yaml
+        reason: >-
+          The avatar-first UI checker reads this template and fails without it.
+    stand_ins: []
+  intent-checks:
+    files:
+      - contracts/intent-compliance/
+      - scripts/intent_compliance/
+      - scripts/validate-intent-compliance.py
+      - tests/intent-compliance/
+    commands:
+      - [scripts/validate-intent-compliance.py]
+    exceptions: []
+    stand_ins: []
+  review-councils:
+    files:
+      - contracts/council-convening/
+      - scripts/council_convening/
+      - scripts/validate-council-convening.py
+      - tests/council_convening/
+    commands:
+      - [scripts/validate-council-convening.py]
+    exceptions: []
+    stand_ins:
+      - path: scripts/factory_components.py
+        reason: >-
+          The council checker loads openXmind through this file, which checks
+          the component's gitlink from outside. Inside openXmind it is not
+          needed.
+        replacement: tests/shared_contract_tools/stand_ins/factory_components.py
+        component: components/openXmind
+  # The Hermes exceptions were measured with PostgreSQL results that match
+  # their inputs. While the recorded results are out of date, the Hermes
+  # checker stops before it reads the four archived specs, and the test
+  # reports them as not needed.
+  hermes:
+    files:
+      - contracts/hermes-domain-overlay/
+      - contracts/hermes-runtime/README.md
+      - contracts/hermes-runtime/acceptance-map.yaml
+      - contracts/hermes-runtime/approval-decision-policy.schema.yaml
+      - contracts/hermes-runtime/approval-decision.schema.yaml
+      - contracts/hermes-runtime/approval-request.schema.yaml
+      - contracts/hermes-runtime/approval-supersession-event.schema.yaml
+      - contracts/hermes-runtime/artifact-lifecycle-event.schema.yaml
+      - contracts/hermes-runtime/artifact-record.schema.yaml
+      - contracts/hermes-runtime/authority-grant-revocation.schema.yaml
+      - contracts/hermes-runtime/authority-grant.schema.yaml
+      - contracts/hermes-runtime/consumer-handoff-receipt.schema.yaml
+      - contracts/hermes-runtime/contract-index.yaml
+      - contracts/hermes-runtime/cross-layer-binding-revocation.schema.yaml
+      - contracts/hermes-runtime/cross-layer-binding.schema.yaml
+      - contracts/hermes-runtime/customer-subject-reference-profile.schema.yaml
+      - contracts/hermes-runtime/database-principal-binding-revocation.schema.yaml
+      - contracts/hermes-runtime/database-principal-binding.schema.yaml
+      - contracts/hermes-runtime/evidence-register.yaml
+      - contracts/hermes-runtime/hermes-job-envelope-v2.schema.yaml
+      - contracts/hermes-runtime/hermes-job-event-v2.schema.yaml
+      - contracts/hermes-runtime/hermes-job-run-v2.schema.yaml
+      - contracts/hermes-runtime/hermes-operational-postgres-v2.sql
+      - contracts/hermes-runtime/installation-lifecycle-event.schema.yaml
+      - contracts/hermes-runtime/installation-trust-anchor-event.schema.yaml
+      - contracts/hermes-runtime/installation-trust-anchor.schema.yaml
+      - contracts/hermes-runtime/layer-lifecycle-event.schema.yaml
+      - contracts/hermes-runtime/legacy-quarantine-record.schema.yaml
+      - contracts/hermes-runtime/operation-authorization.schema.yaml
+      - contracts/hermes-runtime/overlay-manifest.schema.yaml
+      - contracts/hermes-runtime/principal-lifecycle-event.schema.yaml
+      - contracts/hermes-runtime/principal.schema.yaml
+      - contracts/hermes-runtime/runtime-topology.schema.yaml
+      - contracts/hermes-runtime/shared-definitions.schema.yaml
+      - contracts/hermes-runtime/stack-lifecycle-event.schema.yaml
+      - contracts/hermes-runtime/traceability-edge.schema.yaml
+      - contracts/hermes-runtime/fixtures/index.yaml
+      - contracts/hermes-runtime/fixtures/approvals/
+      - contracts/hermes-runtime/fixtures/artifacts/
+      - contracts/hermes-runtime/fixtures/authority/
+      - contracts/hermes-runtime/fixtures/isolation/
+      - contracts/hermes-runtime/fixtures/jobs/
+      - contracts/hermes-runtime/fixtures/migration/
+      - contracts/hermes-runtime/fixtures/pins/
+      - contracts/hermes-runtime/fixtures/references/
+      - contracts/hermes-runtime/fixtures/release/
+      - contracts/hermes-runtime/fixtures/topology/
+      - contracts/hermes-runtime/fixtures/traceability/
+      - contracts/hermes-runtime/migrations/
+      - contracts/schemas/hermes-operational-postgres.sql
+      - openspec/specs/hermes-customer-subject-runtime/
+      - openspec/specs/hermes-domain-overlay/
+      - openspec/specs/hermes-governed-record-integrity/
+      - scripts/apply-hermes-runtime-postgres-v2.py
+      - scripts/hermes-runtime-dataset-digest.py
+      - scripts/hermes_runtime_validation/
+      - scripts/run-hermes-runtime-postgres-tests.sh
+      - scripts/validate-hermes-domain-overlay.py
+      - scripts/validate-hermes-runtime-contracts.py
+      - scripts/validate-hermes-runtime-postgres.py
+      - tests/hermes_runtime_contracts/__init__.py
+      - tests/hermes_runtime_contracts/conftest.py
+      - tests/hermes_runtime_contracts/static_evidence_helpers.py
+      - tests/hermes_runtime_contracts/support.py
+      - tests/hermes_runtime_contracts/test_acceptance_parity.py
+      - tests/hermes_runtime_contracts/test_artifact_approval_trace.py
+      - tests/hermes_runtime_contracts/test_authority_and_bindings.py
+      - tests/hermes_runtime_contracts/test_catalog_and_schema.py
+      - tests/hermes_runtime_contracts/test_consumer_handoff.py
+      - tests/hermes_runtime_contracts/test_content_resolution.py
+      - tests/hermes_runtime_contracts/test_domain_factory_deprecation_retirements.py
+      - tests/hermes_runtime_contracts/test_domain_factory_subject_scope_and_profile_kind.py
+      - tests/hermes_runtime_contracts/test_fixture_index.py
+      - tests/hermes_runtime_contracts/test_migration_contracts.py
+      - tests/hermes_runtime_contracts/test_overlay_and_pins.py
+      - tests/hermes_runtime_contracts/test_overlay_and_pins_hardening.py
+      - tests/hermes_runtime_contracts/test_reference_policy_hardening.py
+      - tests/hermes_runtime_contracts/test_release_inventory.py
+      - tests/hermes_runtime_contracts/test_static_evidence_collection_boundaries.py
+      - tests/hermes_runtime_contracts/test_static_evidence_edge_cases.py
+      - tests/hermes_runtime_contracts/test_static_evidence_provenance.py
+      - tests/hermes_runtime_contracts/test_static_evidence_security.py
+      - tests/hermes_runtime_contracts/test_static_evidence_suppression.py
+      - tests/hermes_runtime_contracts/test_topology_and_identity.py
+      - tests/hermes_runtime_contracts/test_topology_lifecycle.py
+      - tests/hermes_runtime_contracts/test_v2_jobs.py
+      - tests/hermes_runtime_contracts/test_validator_cli.py
+      - tests/hermes_runtime_contracts/postgres/
+    commands:
+      - [scripts/validate-hermes-runtime-contracts.py]
+      - [scripts/validate-hermes-domain-overlay.py]
+    exceptions:
+      - path: contracts/hermes-runtime/domain-regression-inventory.schema.yaml
+        reason: >-
+          The supported factories schema stays in openXfactory, but the Hermes
+          contract index still lists it.
+      - path: contracts/hermes-runtime/fixtures/domain-regression-inventory.yaml
+        reason: >-
+          The supported factories list stays in openXfactory, but the Hermes
+          example index still runs it as a case.
+      - path: contracts/hermes-runtime/fixtures/regression/digest-mismatch.yaml
+        reason: >-
+          A failing example of the supported factories list. It stays in
+          openXfactory, but the Hermes example index still runs it as a case.
+      - path: contracts/hermes-runtime/fixtures/regression/duplicate-repository.yaml
+        reason: >-
+          A failing example of the supported factories list. It stays in
+          openXfactory, but the Hermes example index still runs it as a case.
+      - path: contracts/hermes-runtime/fixtures/regression/missing-exclusion-reason.yaml
+        reason: >-
+          A failing example of the supported factories list. It stays in
+          openXfactory, but the Hermes example index still runs it as a case.
+      - path: contracts/schemas/demotion-execution-receipt.schema.yaml
+        reason: >-
+          A learning records schema that the Hermes contract index lists as one
+          of its members.
+      - path: docs/opendox-carve-manifest.yaml
+        reason: >-
+          scripts/carved_reach.py reads it to find the Hermes contract members
+          that moved to openDox and openXdox.
+      - path: openDox/spec/contracts/schemas/xfactory-workbench-chat-turn.schema.yaml
+        reason: >-
+          A member of the Hermes contract index that moved to openDox. The
+          checker finds it through scripts/carved_reach.py.
+      - path: openDox/spec/contracts/schemas/xfactory-workbench-model-catalog.schema.yaml
+        reason: >-
+          A member of the Hermes contract index that moved to openDox. The
+          checker finds it through scripts/carved_reach.py.
+      - path: openXdox/spec/contracts/schemas/gate-action-record.schema.yaml
+        reason: >-
+          A member of the Hermes contract index that moved to openXdox. The
+          checker finds it through scripts/carved_reach.py.
+      - path: openspec/changes/archive/2026-08-27-add-hermes-customer-subject-runtime-contract/specs/hermes-customer-subject-runtime/spec.md
+        reason: >-
+          The Hermes checker counts the requirements and scenarios of its
+          ratified change in this archived spec.
+      - path: openspec/changes/archive/2026-08-27-add-hermes-customer-subject-runtime-contract/specs/hermes-governed-record-integrity/spec.md
+        reason: >-
+          The Hermes checker counts the requirements and scenarios of its
+          ratified change in this archived spec.
+      - path: openspec/changes/archive/2026-08-27-add-hermes-customer-subject-runtime-contract/specs/neutral-job-envelope/spec.md
+        reason: >-
+          The Hermes checker counts the requirements and scenarios of its
+          ratified change in this archived spec.
+      - path: openspec/changes/archive/2026-08-27-add-hermes-customer-subject-runtime-contract/specs/shared-contract-ownership/spec.md
+        reason: >-
+          The Hermes checker counts the requirements and scenarios of its
+          ratified change in this archived spec.
+      - path: scripts/carved_reach.py
+        reason: >-
+          Finds the Hermes contract members that moved to openDox and openXdox.
+      - path: scripts/contract_release/domain_regression.py
+        reason: >-
+          The Hermes command imports the release tools. They stay in
+          openXfactory and are not copied to components.
+      - path: scripts/contract_release/release.py
+        reason: >-
+          The Hermes command imports the release tools. They stay in
+          openXfactory and are not copied to components.
+      - path: scripts/run-hermes-v1-to-v2-migration.sh
+        reason: >-
+          The PostgreSQL case lists this migration script as an input of the
+          recorded database results.
+    stand_ins: []

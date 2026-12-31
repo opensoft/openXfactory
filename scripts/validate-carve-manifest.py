@@ -853,7 +853,7 @@ def _git(repo: Path, *args: str,
     a read from a DIFFERENT object store than the one `repo` names — reading
     a commit the tested revision does not actually carry. Same fix, same
     reason, as `scripts/carved_reach.py`'s `_git_object_id` (commit
-    `c7d290da`) and `scripts/hermes_runtime_validation/content.py`'s `_git`;
+    `c7d290da`) and `scripts/contract_files/content.py`'s `_git`;
     `carved_reach._sanitized_git_environment()` is REUSED rather than a third
     copy of its scrub list — see the `import carved_reach` comment above for
     why that import is safe here.

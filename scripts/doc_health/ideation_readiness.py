@@ -888,7 +888,7 @@ def cluster_skeleton(entry: dict) -> dict:
 
 # The same 30 s bound `corpus.RealGit` (#1098/PR #1102), `pin_class._git`
 # (#1128), `carved_reach._git_run` (#1048 round 5) and
-# `hermes_runtime_validation/content.py`'s `_git` bind. Declared beside its one
+# `contract_files/content.py`'s `_git` bind. Declared beside its one
 # call site, as `corpus.py` declares its own, so a test can turn it down and
 # prove the BOUND fired (#1128).
 _GIT_TIMEOUT_SECONDS = 30

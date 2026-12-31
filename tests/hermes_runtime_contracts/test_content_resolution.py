@@ -33,7 +33,7 @@ def git_repo(tmp_path: Path) -> Path:
 @pytest.fixture
 def content() -> ModuleType:
     try:
-        return importlib.import_module("scripts.hermes_runtime_validation.content")
+        return importlib.import_module("scripts.contract_files.content")
     except ModuleNotFoundError as exc:
         pytest.fail(f"planned exact-object resolver is missing: {exc}")
 
