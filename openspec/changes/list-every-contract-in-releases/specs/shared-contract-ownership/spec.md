@@ -55,8 +55,6 @@ repository.
 - **WHEN** a consumer remains on an older valid bundle pin during an additive release
 - **THEN** that consumer remains conformant to its pinned contract until it deliberately upgrades
 
-**Removed from canon by refresh-install-repository-enumerations-opsxfactory-gateway (2026-10-08):** ``**WHEN** `Hermes-Install`, `Omnigent-Install`, `Keycloak-Install`, `OpenXPKI-Install`, or `OmniWorker-Install` consumes a shared contract`` — the bullet is REPLACED rather than deleted, by the widened trigger above it. The edit is a list extension and nothing else: `OpsxFactory-Gateway-Install` is appended in canon's own order and canon's own spelling, and canon's own `or` moves to stand before the last name, as it did when the fifth name was added, so the serial comma is preserved and every other word is canon's. Every other clause of this requirement is canon's words, the Gate G0 handoff sentence included: that sentence requires one remote for one consumer receipt and is not an index of install repositories, so it is carried unchanged and not widened.
-
 #### Scenario: A required contract is held by a component
 - **WHEN** an install repository requires a contract that its pinned release lists at a component commit
 - **THEN** it MUST verify the file's digest at that commit
