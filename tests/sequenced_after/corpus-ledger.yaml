@@ -191,10 +191,11 @@ rows:
   add-workbench-bullseye-and-create: {state: archived, class: co-modifier, declares: absent, prose: false, moved_by: "#623", moved_on: "2026-09-03"}
   add-workbench-integrated-editor-chat: {state: archived, class: co-modifier, declares: absent, prose: false, moved_by: "#623", moved_on: "2026-09-03"}
   add-worker-credential-by-reference: {state: archived, class: co-modifier, declares: absent, prose: false, moved_by: "#623", moved_on: "2026-09-03"}
-  add-worker-enrollment-broker: {state: active, class: co-modifier, declares: absent, prose: false, moved_by: "#1404", moved_on: "2026-12-28"}
+  add-worker-enrollment-broker: {state: active, class: co-modifier, declares: absent, prose: false, moved_by: "#1413", moved_on: "2026-12-29"}
   add-worker-input-budget: {state: archived, class: co-modifier, declares: absent, prose: false, moved_by: "#1258", moved_on: "2026-10-06"}
   add-workload-factory-binding: {state: active, class: sole, declares: absent, prose: false, moved_by: "#1304", moved_on: "2026-11-11"}
   add-xfactory-installer-repository: {state: archived, class: co-modifier, declares: absent, prose: false, moved_by: "#1386", moved_on: "2026-12-23"}
+  admit-ci-on-omninodes: {state: active, class: co-modifier, declares: [add-clearing-dispatch-boundary, add-worker-enrollment-broker], depth: 1, prose: false, moved_by: "#1413", moved_on: "2026-12-29"}
   admit-client01-browser-acceptance: {state: active, class: sole, declares: absent, prose: false, moved_by: "#1373", moved_on: "2026-12-04"}
   admit-code-leg-under-pinned-root: {state: archived, class: co-modifier, declares: [], depth: 0, prose: false, moved_by: "#1174", moved_on: "2026-09-27"}
   admit-deliberation-clearing-operation: {state: active, class: sole, declares: absent, prose: false, moved_by: "#645", moved_on: "2026-09-04"}
@@ -279,6 +280,7 @@ rows:
   establish-headscale-install-ownership: {state: active, class: sole, declares: [add-private-connectivity], depth: 1, prose: false, moved_by: "#1301", moved_on: "2026-11-10"}
   establish-openxsoft-hosted-connectivity: {state: active, class: sole, declares: [add-private-connectivity], depth: 1, prose: false, moved_by: "#1301", moved_on: "2026-11-10"}
   exclude-worktrees-from-notebook-projection: {state: archived, class: co-modifier, declares: absent, prose: false, moved_by: "#623", moved_on: "2026-09-03"}
+  extend-headless-api-shape: {state: active, class: co-modifier, declares: [define-headless-api-shape], depth: 2, prose: false, moved_by: "#1432", moved_on: "2026-12-31"}
   extend-merge-master-envelope-to-floor-bot-lanes: {state: active, class: co-modifier, declares: [mirror-floor-regeneration-automation, codexFactory:add-floor-regeneration-automation, add-substantive-review-lane], depth: 2, prose: false, moved_by: "#959", moved_on: "2026-09-11"}
   extend-private-connectivity-cut-validation: {state: active, class: sole, declares: [publish-private-connectivity-production-contract, register-private-connectivity-release-members, commission-private-connectivity-production-evidence], depth: 5, prose: false, moved_by: "#1336", moved_on: "2026-11-17"}
   extend-private-connectivity-source-ci: {state: active, class: sole, declares: [commission-private-connectivity-production-evidence, amend-private-connectivity-evidence-bootstrap], depth: 6, prose: false, moved_by: "#1310", moved_on: "2026-11-14"}
@@ -309,6 +311,7 @@ rows:
   implement-openxpki-install-repo: {state: active, class: co-modifier, declares: absent, prose: false, moved_by: "#623", moved_on: "2026-09-03"}
   implement-private-connectivity-binding: {state: active, class: sole, declares: [add-private-connectivity], depth: 1, prose: false, moved_by: "#1301", moved_on: "2026-11-10"}
   ledgerlinc-qa-omni001: {state: active, class: sole, declares: absent, prose: false, moved_by: "#1380", moved_on: "2026-12-07"}
+  list-every-contract-in-releases: {state: active, class: co-modifier, declares: [move-contracts-to-components, separate-shared-contract-tools], depth: 4, prose: false, moved_by: "#1431", moved_on: "2026-12-30"}
   migrate-canonical-policy-to-openxfactory: {state: archived, class: co-modifier, declares: absent, prose: false, moved_by: "#623", moved_on: "2026-09-03"}
   mirror-floor-addition-grace: {state: archived, class: sole, declares: [codexFactory:add-floor-addition-grace], depth: 0, prose: false, moved_by: "#699", moved_on: "2026-09-05"}
   mirror-floor-regeneration-automation: {state: archived, class: co-modifier, declares: [codexFactory:add-floor-regeneration-automation, mirror-floor-addition-grace], depth: 1, prose: false, moved_by: "#894", moved_on: "2026-09-10"}

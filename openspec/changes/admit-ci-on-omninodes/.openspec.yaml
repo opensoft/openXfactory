@@ -1,0 +1,13 @@
+schema: spec-driven
+created: 2026-12-29
+origin:
+  kind: ad_hoc
+  id: openXfactory:adhoc:2026-12-29-admit-ci-on-omninodes
+  reason: >-
+    Two ratified rules stop a factory from sending ordinary CI to machines that
+    omniGate manages. Brett Heap decided on 2026-12-27 to amend both, and asked
+    on 2026-12-29 for the wording.
+  proposed_by: Claude at Brett Heap's request
+  proposed_on: 2026-12-29
+  approved_by: Brett Heap
+  approved_on: 2026-12-29
