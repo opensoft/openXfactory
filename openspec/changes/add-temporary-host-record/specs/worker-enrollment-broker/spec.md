@@ -6,8 +6,8 @@ A worker whose app version is below the floor, or whose lease has been refused, 
 The only exception to needing a lease is a current temporary host record, as the
 `foundry-orchestration` requirement "Temporary host record for first tests" defines. A host
 that holds one MAY run the test attempts and test repository work that the record allows,
-under an omniGate permit and without a lease, for the one factory worker that the record
-names. The record is not a lease and does not make the host an enrolled worker. The broker
+under an omniGate permit and without a lease, for the one copy of one factory worker that the
+record names. The record is not a lease and does not make the host an enrolled worker. The broker
 SHALL NOT accept it for enrollment, renewal, a registration token or a remove token. It
 SHALL NOT permit lane work or restore a refused, expired or revoked lease.
 

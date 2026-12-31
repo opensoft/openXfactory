@@ -43,8 +43,12 @@ other, so one replaceable slot for both would not make either replaceable.
 - Let the machine [choose the worker](design.md#placement-and-evidence). omniGate sends a job
   to one omniNode. The manager there picks a free worker copy and the program that does the
   work. omniGate checks that choice before it releases any input.
-- Run every agent [inside openBot](design.md#every-agent-runs-inside-openbot) for now. A trial
-  compares it with Claude Code alone, and then the owner decides again.
+- List [the checks](design.md#every-agent-runs-inside-openbot) that every executor must pass
+  before it may run an agent. Each Foundry's owner approves the executors that it allows. This
+  one allows only openBot for now. A trial compares it with Claude Code alone, and then the
+  owner decides again.
+- Connect agents in [two layers](design.md#two-layers-of-adapters). omniManager reaches every
+  executor through one contract, and each agent has its own tested adapter.
 - Send a job for a team only to a worker with exactly that installation, team, role and
   subject.
 - Call the local host manager **omniManager**. It manages the workers on
@@ -97,11 +101,11 @@ other, so one replaceable slot for both would not make either replaceable.
 
 ### New Capabilities
 
-- [`foundry-orchestration`](specs/foundry-orchestration/spec.md) defines the
-  separation of communication and execution, the caller API, rings, test attempts,
-  permits, the choice of worker, offline limits, the launcher contract, agent and model choice, isolation
-  levels, privileged sandboxes, record lookups, the approval of node repairs, held jobs
-  and who signs off a result.
+- [`foundry-orchestration`](specs/foundry-orchestration/spec.md) defines the separation of
+  communication and execution, the caller API, rings, test attempts, permits, the choice of
+  worker, the checks for executors, offline limits, the launcher contract, agent and model
+  choice, isolation levels, privileged sandboxes, record lookups, the approval of node repairs,
+  held jobs and who signs off a result.
 
 ### Modified Capabilities
 

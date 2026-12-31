@@ -17,9 +17,9 @@ The only exception to needing a current lease is a current temporary host record
 `foundry-orchestration` requirement "Temporary host record for first tests" defines. For
 the test attempts and test repository work that the record allows, under an omniGate
 permit, omniGate MAY accept it in place of the lease. The record SHALL name exactly one
-ring, the private ring of the factory instance that runs the test, and one worker. It SHALL
-satisfy the lease check, including the lease's link between that worker and the host, and
-nothing else. Membership, device selection, owner limits, workload, isolation, data release
+ring, the private ring of the factory instance that runs the test, and one copy of one factory
+worker. It SHALL satisfy the lease check, including the lease's link between a worker and the
+host, for that copy and nothing else. Membership, device selection, owner limits, workload, isolation, data release
 and every other check in this requirement SHALL still pass. The record SHALL NOT serve
 another ring, a community ring or volunteer hardware. It SHALL NOT give ring rights to any
 lease.

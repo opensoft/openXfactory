@@ -12,6 +12,8 @@ These rules call on three of them, the Domain, Tenant and Subject Formen.
 
 A **worker copy** is one installed copy of a worker on one node. It has the worker's ID and
 its own copy number. A signed copy of the worker record is a document and not a worker copy.
+An **installation** and a **job for a team** mean what the `foundry-orchestration` capability
+says.
 
 ## ADDED Requirements
 
@@ -202,13 +204,13 @@ and on the factory's approval of that worker to use it. Copying a persona,
 profile or skill procedure SHALL NOT copy the worker's identity, history,
 permissions or approvals to a new worker.
 
-For agent work, the configuration SHALL identify the harness build, model provider and exact
-model revision, inference settings, persona revision, prompt and rule versions, skill
-procedures, tool manifest, applicable policies and retrieval configuration including any
-approved corpus version. The approved work order SHALL bind the exact set of permitted
-configurations, their roles, limits and selected voice settings. An unresolved model alias
-or a combination lacking qualification SHALL prevent placement. Only a test attempt MAY run
-an exact combination that has no qualification yet.
+For agent work, the configuration SHALL identify the harness build, the version of its agent
+adapter, model provider and exact model revision, inference settings, persona revision, prompt
+and rule versions, skill procedures, tool manifest, applicable policies and retrieval
+configuration including any approved corpus version. The approved work order SHALL bind the exact
+set of permitted configurations, their roles, limits and selected voice settings. An unresolved
+model alias or a combination lacking qualification SHALL prevent placement. Only a test attempt
+MAY run an exact combination that has no qualification yet.
 
 #### Scenario: A second worker uses Atlas's template
 
@@ -289,7 +291,7 @@ messages.
 #### Scenario: Atlas changes machines and harnesses
 
 - **WHEN** medXfactory worker W-127 completes J-17 on node A with Claude Code and qualifies for J-18 with Codex on an independently authorized node B after release of A
-- **THEN** the worker history links both attempts and the input record for the empty session on B proves delivery of the permitted lesson, with no old session, private marker, credential, permit or unapproved context
+- **THEN** the worker history links both attempts, and the input record for the empty session on B shows no lesson from J-17 and no old session, private marker, credential, permit or unapproved context
 
 #### Scenario: Same worker and different patient
 
@@ -332,7 +334,7 @@ existing gates.
 
 #### Scenario: A harness substitutes an installed copy
 
-- **WHEN** a personal procedure shadows the approved version, a dependency digest differs or an adapter cannot enforce the approved constraints
+- **WHEN** a personal procedure shadows the approved version, a dependency digest differs or the agent adapter cannot enforce the approved constraints
 - **THEN** the affected run is refused before executing any procedure or granting any action
 
 #### Scenario: A maintainer withdraws a version
@@ -397,16 +399,17 @@ or on several. Each SHALL have its own check-out and SHALL do one job at a time.
 SHALL give every copy a number that it never reuses for that worker, SHALL record the node
 that holds it and SHALL set the largest number of copies that each worker may have.
 
-omniGate SHALL request each check-out after it has accepted a node's choice of worker copy. A
-copy SHALL act as the worker only while the factory's record authorizes it. Matching
+omniGate SHALL request each check-out after it has accepted a node's choice of worker copy.
+A copy SHALL act as the worker only while the factory's record authorizes it. Matching
 content SHALL NOT be enough. When two nodes present the same check-out and the record cannot
-show which is genuine, both SHALL stop. The worker's other copies SHALL stay usable. During
-the attempt, harness, permissions and approved procedures SHALL stay fixed. The worker MAY
-keep notes that end with the attempt.
+show which is genuine, both SHALL stop. The worker's other copies SHALL stay usable, apart
+from the limit below for a worker with an agent ID. During the attempt, harness, permissions
+and approved procedures SHALL stay fixed. The worker MAY keep notes that end with the
+attempt.
 
 Withdrawing a worker, or its approval for a configuration, SHALL end new check-outs for every
-copy that it affects. Work that has already started SHALL follow the stop rules for a
-withdrawn approval.
+copy that it affects. A copy that is signed out and has not started SHALL NOT start. Work that
+has already started SHALL follow the stop rules for a withdrawn approval.
 
 The owning factory SHALL keep the worker record, including its check-outs, in one service
 of its own. That service SHALL be separate from omniGate and from the approval service. It
@@ -429,28 +432,32 @@ check-in there and SHALL confirm an open check-out at the interval that the regi
 openAgent's record SHALL NOT decide a check-out, and an outage there SHALL NOT stop the
 factory's own jobs. The registry recognizes one signed-out copy of an agent at a time. Until
 it can recognize more, the factory SHALL sign out at most one copy at a time of a worker that
-has an agent ID there.
+has an agent ID there. While a copy of such a worker stays signed out, also because its node is
+lost or its check-out is disputed, no other copy of that worker SHALL be signed out.
 
 Every attempt with a check-out SHALL end with a check-in, even when nothing changed. The
 factory SHALL record it when omniGate reports that the attempt has closed and its capacity
 is released, so that the old work can no longer run. A repeated report SHALL change nothing.
 After that report the factory SHALL refuse a check-out for the same attempt. The check-in
 SHALL carry proposals, each with its source copy, worker version and attempt. Proposals
-SHALL stay apart from the worker's record until approved. The worker MAY take new work on
-its current version while they wait.
+SHALL stay apart from the worker's record. The worker MAY take new work on its current version
+while they wait.
 
-Accepted changes SHALL be tested where they alter a qualified configuration
+An accepted change to the worker SHALL be tested where it alters a qualified configuration
 and SHALL be published as the next, higher worker version. Undoing a version
 SHALL publish a further version. A copy that is working SHALL finish on the
 version it was signed out with, and each new check-out SHALL use the current
 version. Rejected proposals SHALL be recorded and never reused. A missing
-node SHALL leave its worker copy checked out until the attempt is resolved
-and SHALL NOT block the worker's other copies.
+node SHALL leave its worker copy checked out until the attempt is resolved. It
+SHALL NOT block the worker's other copies, apart from the limit above for a
+worker with an agent ID.
 
 Until the owner decides otherwise, nothing that a copy learned SHALL change the worker or
 reach another job or another copy. The factory SHALL keep the proposals of each copy apart.
 Starting to use them, and merging, splitting or removing what several copies learned, SHALL
-need that later decision.
+need that later decision. Where another rule here says how a lesson, a procedure or a worker
+version is approved, published or delivered, it SHALL apply to anything that a copy learned only
+after that decision.
 
 #### Scenario: An unauthorized perfect copy starts
 
@@ -469,7 +476,7 @@ need that later decision.
 
 #### Scenario: A worker has reached its largest number of copies
 
-- **WHEN** a node asks for another copy of Atlas and he already has as many as the factory allows
+- **WHEN** another copy of Atlas is installed on a node and he already has as many as the factory allows
 - **THEN** the factory gives that copy no number and never signs it out
 
 #### Scenario: Atlas is withdrawn while his copies work
@@ -479,13 +486,18 @@ need that later decision.
 
 #### Scenario: One node with a copy is lost
 
-- **WHEN** a node is lost while its copy of Atlas is working and another node holds a free copy
+- **WHEN** Atlas has no agent ID from openAgent, a node is lost while its copy of him is working and another node holds a free copy
 - **THEN** the lost copy stays checked out until its attempt is resolved, and the other copy can take new work
 
 #### Scenario: A worker with an agent ID is asked for twice
 
 - **WHEN** Atlas has an agent ID from openAgent, one of his copies is signed out and omniGate asks for a second one
 - **THEN** the factory refuses the second check-out while the registry recognizes only one
+
+#### Scenario: A worker with an agent ID loses a node
+
+- **WHEN** Atlas has an agent ID from openAgent, the node with his signed-out copy is lost and another node holds a free copy
+- **THEN** the factory signs out no copy of Atlas until the lost attempt is resolved, and a job that needs him waits
 
 #### Scenario: The worker record does not answer
 
@@ -520,7 +532,7 @@ need that later decision.
 #### Scenario: Two copies claim the same check-out
 
 - **WHEN** two nodes present the same check-out and the record cannot show which is genuine
-- **THEN** both stop, the check-out stays held until the attempt is settled under the rules for held work and only one node can still act, and the other copies of that worker stay usable
+- **THEN** both stop, the check-out stays held until the attempt is settled under the rules for held work and at most one of the two nodes still holds that worker copy, and the other copies stay usable unless the worker has an agent ID from openAgent
 
 #### Scenario: Atlas returns with a lesson
 
@@ -632,7 +644,7 @@ NOT restore a revoked grant or change an open attempt's configuration.
 
 #### Scenario: A provider changes the selected model
 
-- **WHEN** the provider offers a different revision under the same alias, or a harness, rule, persona, tool or skill procedure changes
+- **WHEN** the provider offers a different revision under the same alias, or a harness, agent adapter, rule, persona, tool or skill procedure changes
 - **THEN** W-127 keeps its history, the new configuration cannot inherit the old result and an open attempt cannot switch to the replacement
 
 #### Scenario: Evidence expires between placement and redemption

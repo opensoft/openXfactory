@@ -21,14 +21,22 @@ Domain, Tenant and Subject Formen.
 
 A **worker copy** is one installed copy of an omniWorker on one node. It has the worker's ID
 and its own copy number. An **executor** is the program on a node that runs the work of an
-attempt. For agent work it is openBot, and the agent runs inside it. The action executor is a
-smaller part inside the sandbox.
+attempt. For agent work each Foundry approves which executors it allows. An **agent adapter**
+is the part that connects one agent, such as Claude Code, to an executor. The action executor
+is a smaller part inside the sandbox.
+
+An **installation** is the factory installation that the job envelope names by its installation
+ID. It is not a machine and not a program on one. A **job for a team** is a job whose approved
+work order names a team. The **safety limits** of a job are its execution class, isolation level,
+allowed actions, network addresses, spending cap and time limits, as the permit and the approved
+work order set them.
 
 Four parts are defined in `foundry-operations`. The **agent runtime** runs the agents of one
 attempt. The **action gate** checks and records every action an agent asks for. The **key
-broker** uses a model key for an agent without revealing it. The gate and the key broker
-belong to openBot. The **recovery number** rises when omniGate or a host may have lost
-records, so that older permits stop working.
+broker** uses a model key for an agent without revealing it. Every executor that a Foundry
+allows for agent work has a gate and a key broker. In this Foundry they belong to openBot. The
+**recovery number** rises when omniGate or a host may have lost records, so that older permits
+stop working.
 
 ## ADDED Requirements
 
@@ -170,7 +178,7 @@ of the level under test.
 #### Scenario: A new node takes its first escape test
 
 - **WHEN** a node that has passed no level runs the approved test programs as a test attempt
-- **THEN** it needs no skill qualification or isolation evidence, every other check applies and the node gets no ordinary job until omniGate accepts the result
+- **THEN** it needs no skill qualification or isolation evidence, its permit marks the skill references as not applicable, every other check applies and the node gets no ordinary job until omniGate accepts the result
 
 #### Scenario: The test programs differ from the approval
 
@@ -189,6 +197,7 @@ job's safety limits to every executor.
 omniManager SHALL NOT approve its own choice. omniGate SHALL accept a choice only when all
 of these hold:
 
+- the attempt is open and has no accepted choice yet, and no freeze of launches applies to it
 - it comes from the host that the permit names, with the same proof as a redemption, before
   the permit expires
 - the current binding places that worker copy on that node, and no other attempt holds it
@@ -197,7 +206,9 @@ of these hold:
   currently qualified
 - the approved work order allows the executor by version and digest, and the node's isolation
   evidence covers it where the job has an isolation level
-- for a job of a team, the worker's record shows exactly the installation, team, role and
+- for agent work, the Foundry still allows that executor, and its evidence covers the exact
+  version of every chosen agent
+- for a job for a team, the worker's record shows exactly the installation, team, role and
   subject that the approved work order names, and no subject when it names none
 - the worker is the one that a clearing operation, a review decision or a crew's record has
   named, where one of these has named a worker
@@ -211,8 +222,10 @@ check-out of an accepted choice, the attempt SHALL close as never started, unles
 could be read before redemption.
 
 When no worker copy on the node fits, omniManager SHALL return the permit unused, with proof
-that nothing started. The job SHALL then wait, go to another node under a new attempt or be
-refused. A worker that is only similar SHALL NOT receive it.
+that nothing started. The job SHALL then go to another node under a new attempt, as
+`foundry-operations` allows. When no other node fits, it SHALL wait, and an operator SHALL be
+able to see why. omniGate SHALL refuse it only when the job itself may no longer run, such as
+after its approval has ended. A worker that is only similar SHALL NOT receive it.
 
 #### Scenario: A node has several copies of one worker
 
@@ -224,20 +237,63 @@ refused. A worker that is only similar SHALL NOT receive it.
 - **WHEN** omniManager chooses a worker copy that is in use or bound to another node, or a worker without a current approval
 - **THEN** omniGate refuses the choice, releases no input and records the refusal
 
+#### Scenario: A choice arrives after the job was cancelled
+
+- **WHEN** a job is cancelled while omniManager is still choosing, and its choice then arrives before the permit expires
+- **THEN** omniGate refuses the choice, no worker copy is taken and the factory is not asked for a check-out
+
 #### Scenario: A choice goes beyond the permit
 
-- **WHEN** omniManager chooses dangerBot for a standard job, an executor that the approved work order does not allow, or an agent configuration that the permit does not allow
+- **WHEN** omniManager chooses an executor that the approved work order does not allow, or an agent configuration that the permit does not allow
 - **THEN** omniGate refuses the choice and nothing starts
 
 #### Scenario: Only another subject's worker is free
 
-- **WHEN** a job names subject A's Forman and the node has only subject B's Forman, with the same skill
-- **THEN** omniGate refuses that worker, nothing of subject B's memory is opened and the job waits or is refused
+- **WHEN** the approved work order names the Forman role of subject A's team, and the node has only the Forman of subject B's team, with the same skill
+- **THEN** omniGate refuses that worker, nothing of subject B's memory is opened and the job goes to another node or waits
 
 #### Scenario: No worker on the node fits
 
 - **WHEN** omniManager finds no fitting worker copy on its node and returns the permit unused
 - **THEN** the attempt closes as never started, its reservation is released once and another node may receive the job under a new attempt, unless its inputs could be read before redemption
+
+### Requirement: Executors for agent work pass the same checks
+
+omniManager SHALL reach every executor through one versioned contract for start, stop, limits,
+status and results. A Foundry SHALL allow an executor for agent work only after evidence shows
+all of these for every agent that it may run:
+
+- it checks and records each action before the action runs, in a way that the agent cannot skip
+- it keeps model keys away from the agent
+- it refuses a model call that could pass the job's spending cap
+- it keeps the agent within the job's other safety limits
+- it stops the work when omniManager asks
+
+The evidence SHALL name the exact versions of the executor, the agent adapter and the agent. It
+SHALL come from tests that are not jobs of the Foundry. A sandbox that comes with an agent SHALL
+NOT count as this evidence by itself. The evidence SHALL NOT take the place of a node's isolation
+evidence or of the qualification of a configuration.
+
+The Foundry owner SHALL approve the list of executors that the Foundry allows for agent work,
+each by version and digest. omniGate SHALL refuse any other executor for agent work, also for a
+test attempt. Taking an executor off the list SHALL prevent every new start with it. When a
+failed check is the reason, that SHALL also count as a withdrawn approval for running work. The
+list of one Foundry SHALL NOT change what another Foundry allows.
+
+#### Scenario: An agent can skip the action check
+
+- **WHEN** the tests of an executor show that an agent can run an action without a recorded check
+- **THEN** the Foundry does not allow that executor, and omniGate issues no permit for a work order that lists it for agent work
+
+#### Scenario: Another Foundry allows another executor
+
+- **WHEN** the owner of a second Foundry approves another executor with evidence for every check
+- **THEN** that Foundry's jobs may use it, and the list of this Foundry does not change
+
+#### Scenario: An executor is taken off the list
+
+- **WHEN** the Foundry owner takes an openBot release off the list after a job was approved with it and before its permit is redeemed
+- **THEN** omniGate issues no permit, accepts no choice and redeems no permit for that release, and no input is released
 
 ### Requirement: Host-redeemed start permit
 
@@ -246,12 +302,13 @@ node and reserved capacity. The permit SHALL bind the recovery number, job, atte
 node, lease, qualified skill and profile references, permitted configurations or fixed
 command, policy, input digests, runtime capability grant reference, launcher, ring, class,
 isolation level, sandbox if any, remaining allowance, start deadline, run deadline and
-offline limit. For a job of a team it SHALL bind the installation, team, role and subject.
+offline limit. For a job for a team it SHALL bind the installation, team, role and subject.
 It SHALL name the mode that omniGate runs in, as the `factory-component-assembly` rules
 define it. It SHALL bind the digest of the approved work order. Only a key grant, a
 remaining allowance, an isolation level or the fields of a team MAY be marked as not
-applicable, when the job has no use for them. omniGate SHALL check that marking against the
-approved work order.
+applicable, when the job has no use for them. So MAY the qualified skill references of a test
+attempt for which "Test attempts produce evidence" waives or replaces them. omniGate SHALL check
+that marking against the approved work order.
 
 The permit SHALL name no worker and SHALL say that the worker is still open. The one
 exception is a worker that a clearing operation, a review decision or a crew's record has
@@ -264,24 +321,25 @@ From then on these SHALL bind the attempt as the permit's own fields do.
 The **approved work order** SHALL be a separate record that the approval service signs when
 the job is approved. It SHALL hold only what is known by then and SHALL NOT change
 afterward. It SHALL name every allowed action and network address, and every executor that
-the job may use by version and digest. For agent work it SHALL list only releases of openBot
-as executors, because no agent runs outside it. It SHALL identify the fixed command or the
-approved runtime and agent configurations as applicable. For agent work it SHALL bind the
-persona and applicable behavioral evidence references. It SHALL also bind any selected
-procedure releases. omniGate SHALL issue no permit for a work order that lacks that signature
-or lists another executor for agent work. Work whose digest differs from the permit's SHALL
-NOT start.
+the job may use by version and digest. For agent work it SHALL list only executors that the
+Foundry allows for agent work. It SHALL identify the fixed command or the approved runtime and
+agent configurations as applicable. For agent work it SHALL bind the persona and applicable
+behavioral evidence references. It SHALL also bind any selected procedure releases. omniGate
+SHALL issue no permit for a work order that lacks that signature or lists an executor for agent
+work that the Foundry does not allow. Work whose digest differs from the permit's SHALL NOT
+start.
 
 omniManager SHALL check the local worker mapping and redeem the permit before receiving
-usable inputs or starting work. It SHALL authenticate as the bound host with a
-short-lived host proof, issued by the Enrollment Broker, that names the host, lease and
-permit. At redemption omniGate SHALL recheck approval, any required clearing admission
-record, ring membership and selection, consent, lease revision, isolation evidence, the
-accepted choice, check-out, context packets, capability grant, qualifications and
-reservation. Only then SHALL it count the permit as redeemed and release the input. An
-accepted choice alone SHALL NOT redeem a permit, and the permit of a closed attempt SHALL NOT
-be redeemed. A lease renewal that changes neither the host, the profile nor the binding of
-the chosen worker copy SHALL NOT invalidate a permit. A failed check SHALL release no input.
+usable inputs or starting work. It SHALL authenticate as the bound host with a short-lived
+host proof, issued by the Enrollment Broker, that names the host, lease and permit. At
+redemption omniGate SHALL recheck approval, any required clearing admission record, ring
+membership and selection, consent, lease revision, isolation evidence, the accepted choice,
+the factory's current approval of the chosen worker, check-out, context packets, capability
+grant, qualifications and reservation. Only then SHALL it count the permit as redeemed and
+release the input. An accepted choice alone SHALL NOT redeem a permit, and the permit of a
+closed attempt SHALL NOT be redeemed. A lease renewal that changes neither the host, the
+profile nor the binding of the chosen worker copy SHALL NOT invalidate a permit. A failed
+check SHALL release no input.
 
 omniManager SHALL journal its intent before redemption and the attempt number
 before a start. It SHALL refuse a number equal to or lower than the highest it has
@@ -305,6 +363,11 @@ when the factory refuses the check-out, the job is cancelled or another check fa
 - **WHEN** omniGate has accepted a choice and the factory refuses the check-out or does not answer
 - **THEN** the permit is not redeemed, no input is released and nothing starts, and a refusal closes the attempt as never started unless its inputs could be read before redemption
 
+#### Scenario: The worker is withdrawn after the check-out
+
+- **WHEN** the factory has signed out a copy of Atlas and then withdraws Atlas before the permit is redeemed
+- **THEN** no input is released, the attempt closes as never started unless its inputs could be read before redemption, and once it has closed the factory checks that copy in
+
 #### Scenario: A permit is misused
 
 - **WHEN** a permit is replayed, has expired or is presented by a different host
@@ -318,16 +381,16 @@ when the factory refuses the check-out, the job is cancelled or another check fa
 #### Scenario: A work order changes after approval
 
 - **WHEN** one allowed action or address in a work order differs from the approved digest
-- **THEN** openBot refuses the work order, or omniManager refuses it for a fixed command, and nothing starts
+- **THEN** the agent's executor refuses the work order, or omniManager refuses it for a fixed command, and nothing starts
 
 #### Scenario: A work order was not signed
 
 - **WHEN** a work order reaches omniGate without the approval service's signature
 - **THEN** omniGate issues no permit and records the refusal
 
-#### Scenario: A work order lets an agent run outside openBot
+#### Scenario: A work order lists an executor that is not allowed
 
-- **WHEN** the approved work order of an agent job lists Claude Code itself, or any other program than openBot, as an executor
+- **WHEN** the approved work order of an agent job lists Claude Code itself, or any other program that the Foundry does not allow for agent work, as an executor
 - **THEN** omniGate issues no permit, records the refusal and nothing starts
 
 #### Scenario: A launch arrives without a valid permit

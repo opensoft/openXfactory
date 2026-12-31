@@ -44,7 +44,7 @@ its host to omniGate.
 | What it allows | Lane work within its trust tier | Test attempts and work on one test repository, from omniGate, with no protected data |
 | How long it lasts | Renewed on a schedule | At most 30 days, with no renewal |
 | How it stops early | The next renewal is refused | The Foundry owner withdraws it |
-| Which worker | The one it names | The one factory worker it names |
+| Which worker | The one it names | The one copy of one factory worker that it names |
 | GitHub runner | Registers one | Registers none |
 | Ring | None today | Names one ring, the factory instance's private ring |
 

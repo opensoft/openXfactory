@@ -32,7 +32,7 @@ follows to its own specification.
 | --- | --- | --- |
 | Using the Foundry | The omniGate API, chat kept apart from job approval, one ring per job, clearing | |
 | Starting work | The start permit, who chooses the worker and what is checked, offline limits, temporary host record, launcher contract, test attempts | How a choice is offered, refused or handed back, reserving capacity, tracking where a worker copy is |
-| Agents | Which agent, model and key a job may use, its spending cap, record lookups | openBot, the agent runtime, agent runs, the spending balance, cost records, new kinds of work |
+| Agents | Which agent, model and key a job may use, its spending cap, record lookups, what an executor must prove | openBot, the agent adapters, the agent runtime, agent runs, the spending balance, cost records, new kinds of work |
 | Isolation levels and sandboxes | The levels, the job classes, who decides, who approves packages and tests | Escape tests, WSL accounts, sandbox records and snapshots |
 | Node repair | Who reviews and approves, the two-hour limit | Emptying the node, off-node records, the check afterward |
 | Uncertain work and results | One open attempt per job, who settles a held one, three separate result records | Receipts, attempt numbers, stop requests, late results, recovery |
@@ -50,7 +50,9 @@ Formen, which Hermes runs today. Older documents call them the xFactory Foremen.
 
 A **worker copy** is one installed copy of an omniWorker on one node, with the worker's ID and
 its own copy number. An **executor** is the program on a node that runs the work. For agent
-work it is openBot, and [the agent runs inside it](#every-agent-runs-inside-openbot).
+work this Foundry allows only openBot, and
+[the agent runs inside it](#every-agent-runs-inside-openbot). An **agent adapter** connects one
+agent, such as Claude Code, to an executor.
 
 ### What the sources establish
 
@@ -62,7 +64,7 @@ The pilot is in a private repository, so this table describes it without a link.
 | What does Omnigent run? | The pilot starts Omnigent with an agent file, inside a container that something else started. | Omnigent is an **agent runtime**. The inspected revision shows no Omnigent scheduler or server. |
 | Is there scheduling logic to wrap? | The pilot has only a simple matching step for testing. | Treat it as a pilot fixture. omniGate defines placement. |
 | Who else needs a launcher? | The [enrollment successor in PR #1389](https://github.com/opensoft/openXfactory/pull/1389) enrolls no general runner on personal or managed Connect devices. | Those devices need a launcher that does not depend on a runner service. |
-| Where may a worker run? | The released [lease](../../../contracts/worker-enrollment/worker-lease.schema.yaml) names one worker and one runner on a host. PR #1389 proposes one lease per installation with a set of workers. | Several workers on one node depend on that successor. |
+| Where may a worker run? | The released [lease](../../../contracts/worker-enrollment/worker-lease.schema.yaml) names one worker and one runner on a host. PR #1389 proposes one lease for each host installation with a set of workers. | Several workers on one node depend on that successor. |
 | Who defines attempts and capacity? | [Omnigate Rings](../../../specs/051-omnigate-ring-contracts/data-model.md) defines `attempt`, `reservation`, `control` and `receipt`. The [headless profile](../../../specs/050-headless-factory-profile/contracts/profile.md) defines recovery after an uncertain send. | Follow the headless recovery rules. omniGate keeps its own attempt record, and every attempt names its ring. |
 
 These are source observations. They give no assurance that a particular node is
@@ -189,9 +191,9 @@ flowchart TB
 | Clearing | The required check for every governed host | Be skipped or replaced as if it were only a launcher | No. A governed host needs it whichever launcher delivers the work. |
 | omniWorker | Assigned work, a persistent factory identity, skills and attributable history | Qualify itself or inherit rights from a tool | Each attempt names one worker. |
 | omniManager | The choice of worker copy, executor and agent for a job sent to its node, local worker health, renewal requests, permit redemption, isolation, safety limits for every executor, journal and results | Approve its own choice, issue a lease or start work on a launcher's word alone | The host enforces the contract for all its workers. |
-| openBot | Action checks, key use and the sandbox for one attempt | Approve work, raise its own rights or take work from anyone but omniManager | Yes, by qualifying a new worker profile. Each profile pins one release. |
+| openBot | Action checks, key use, the agent adapters and the sandbox for one attempt | Approve work, raise its own rights or take work from anyone but omniManager | Yes, by an executor that passes [the same checks](#every-agent-runs-inside-openbot) and a new qualification of the worker profile. Each profile pins one release. |
 | Agent runtime | Coordination of agent instances within one attempt | Reach Hermes, the broker, omniGate or a launcher | Yes |
-| Harness | The model loop, context assembly and requests for permitted actions | Choose its own authority, approve an action or change the pinned model | Yes, after qualification |
+| Harness | The model loop, context assembly and requests for permitted actions | Choose its own authority, approve an action or change the pinned model | Yes, with a [tested adapter](#two-layers-of-adapters) and after qualification |
 | Enrollment Broker | Issuing, renewing and revoking leases | Know which launcher or runtime is in use | Outside this change |
 
 **Alternative considered: one provider slot.** A runner service and Omnigent
@@ -231,18 +233,21 @@ node with none that fits, and never as permission.
 | --- | --- | --- |
 | 1. Place | omniGate | Chooses the node, reserves capacity and issues a permit that names no worker |
 | 2. Choose | omniManager | Picks a free worker copy on its node, an executor that the job allows and, for agent work, an agent that the job allows |
-| 3. Check | omniGate | Accepts or refuses the choice. omniManager cannot approve its own. |
+| 3. Check | omniGate | Accepts or refuses the choice, and only while the attempt is open. omniManager cannot approve its own. |
 | 4. Sign out | The owning factory | Signs that one worker copy out for this attempt |
 | 5. Release | omniGate | Rechecks everything, counts the permit as redeemed and releases the input |
 
 **A choice changes who does the work and never what is allowed.** The approved work order lists
 the executors and agents that a job may use. omniManager applies the job's safety limits to
-every one of them. No choice can raise the execution class, lower the isolation level or go
-around the action gate or the key broker.
+every one of them. These are its execution class, isolation level, allowed actions, network
+addresses, spending cap and time limits. No choice can raise the execution class, lower the
+isolation level or go around the action gate or the key broker.
 
 **A job for a team finds its exact worker.** The work order names the installation, team, role
-and subject, and the worker's record has to show the same ones. When no such worker is free,
-the job waits or is refused. It never goes to a similar worker, because that worker may carry
+and subject, and the worker's record has to show the same ones. The installation is the
+factory installation in the job envelope, and not a machine. When no such worker is free, the
+job goes to another node or waits. omniGate refuses it only when it may no longer run, such as
+after its approval has ended. It never goes to a similar worker, because that worker may carry
 another subject's memory. A caller still cannot name a worker or a machine.
 
 [openXfoundry's draft](https://github.com/opensoft/openXfoundry-spec/pull/2) gives the
@@ -250,9 +255,9 @@ detailed rules for placement and capacity.
 
 #### Every agent runs inside openBot
 
-A job that needs Claude Code, Codex or another agent starts openBot, and openBot starts the
-agent. omniManager still picks the agent, from those the job allows. A fixed command has no
-agent and may use a plain sandbox.
+This Foundry allows only openBot as the executor for agent work. A job that needs Claude Code,
+Codex or another agent starts openBot, and openBot starts the agent. omniManager still picks the
+agent, from those the job allows. A fixed command has no agent and may use a plain sandbox.
 
 A sandbox that comes with an agent does not take openBot's place. Claude Code's own sandbox
 [limits its shell commands and not its file tools](https://code.claude.com/docs/en/sandboxing).
@@ -265,7 +270,42 @@ openBot and with Claude Code alone. It compares the quality, the time and the co
 with Claude Code alone are not Foundry jobs. They use a test repository without protected data,
 and they qualify nothing.
 
-This rule is for jobs in this Foundry. omniGate can also serve one that makes another choice.
+**Another Foundry may allow another executor.** The shared rules require no particular product.
+They list five checks that an executor has to pass for every agent that it runs:
+
+| Check | How openBot does it |
+| --- | --- |
+| Every action is checked and recorded before it runs, and the agent cannot skip this | The action gate |
+| Model keys stay away from the agent | The key broker |
+| No model call can pass the spending cap | The key broker |
+| The agent stays within the job's other safety limits | The sandbox, the gate and separate environments |
+| The work stops when omniManager asks | The stop signal, and the host if openBot does not stop in time |
+
+Each Foundry's owner approves its own list of executors, by version and digest. omniGate checks
+every work order, choice and redemption against that list and prefers no product. Taking a
+release off the list stops every new start with it, and running work too when a check has
+failed. A test attempt needs a listed executor too, so the five checks are proven first, in
+tests that are no Foundry jobs.
+
+#### Two layers of adapters
+
+| Layer | What it connects | Who builds and tests it |
+| --- | --- | --- |
+| Executor contract | omniManager to every executor: start, stop, limits, status and results | openXfoundry writes the contract. Each executor follows it, and openBot is the first. |
+| Agent adapter | One agent to its executor | The maker of the executor. openBot's adapters are part of its releases. |
+
+**openBot does not remove the need for adapters.** Every agent needs one, wherever it runs. What
+openBot saves is building the safety checks again for each agent. The gate, the key broker and
+the spending cap exist once, and each adapter connects its agent to them.
+
+**The first adapter is for Claude Code.** One for Codex waits until a job needs it. It probably
+also needs a second request format in the key broker. The Codex jobs in the Atlas examples show
+how a second agent would work and do not schedule one.
+
+An update of an agent can break its adapter. An executor therefore starts only the exact agent
+versions that its evidence covers. The price is that a new version of an agent waits for tests
+and a new openBot release. [openXfoundry's draft](https://github.com/opensoft/openXfoundry-spec/pull/2)
+holds the rules for openBot's adapters.
 
 #### Who owns each fact
 
@@ -358,7 +398,7 @@ to receive the work.
 1. omniGate chooses the node, creates the attempt and reservation together and issues the
    **permit**. The short-lived, single-use permit binds the job and attempt to the node,
    lease, allowed profiles and configurations, isolation level, key grant, remaining spending
-   allowance, deadlines and expiry. For a job of a team it names the installation, team, role
+   allowance, deadlines and expiry. For a job for a team it names the installation, team, role
    and subject. It says that the worker is still open. It names the
    [mode that omniGate runs in](#dependencies-on-other-decisions), so that a real machine
    refuses a permit made for a test. It carries the current recovery number and the digest of
@@ -377,7 +417,8 @@ to receive the work.
    fits. When the factory refuses, the attempt closes, because an accepted choice cannot
    change.
 5. omniGate rechecks approval, any clearing admission record, ring membership,
-   consent, reservation, binding, isolation level, check-out and skill evidence. For agents,
+   consent, reservation, binding, isolation level, the factory's approval of the worker,
+   check-out and skill evidence. For agents,
    recheck behavioral qualification for each bound configuration. Recheck any bound memory
    packet, access decision and skill release. Reject stale, missing,
    revoked or mismatched evidence before releasing inputs. Only now does the permit count as
@@ -398,11 +439,11 @@ to receive the work.
    its capacity is released, omniGate reports the end to the factory, which checks that
    worker copy in.
 
-The **approved work order** lists every allowed action and network address, with the
-job's ring, agent, model, provider, key reference and spending cap. It lists the executors
-that the job may use, which for agent work are only releases of openBot. For a job of a team
-it also names the installation, team, role and subject. The approval service signs it when
-the job is approved, and nothing in it changes afterward.
+The **approved work order** lists every allowed action and network address, with the job's
+ring, agent, model, provider, key reference and spending cap. It lists the executors that the
+job may use. For agent work those are only executors that the Foundry allows, here releases of
+openBot. For a job for a team it also names the installation, team, role and subject. The
+approval service signs it when the job is approved, and nothing in it changes afterward.
 
 Some facts exist only later. The attempt number goes in the permit. The chosen worker, its
 copy, the executor, the chosen agent, the check-out and the memory packets for that worker
@@ -748,7 +789,7 @@ This draft changes none of these. Each belongs to its own owner and record.
 | [Naming, PR #1392](https://github.com/opensoft/openXfactory/pull/1392) | A follow-up change, once this PR lands, with the owner's [four naming answers](#settled-questions). The [current record](../../../docs/omniworker-naming.md) keeps omniWorker for the worker-host product as well. agentTower routes sessions, omniGate chooses the omniNode, omniManager chooses the omniWorker and controls local starts, and Omnigent coordinates agents within an attempt. The [diagram at f4a2fef](https://github.com/opensoft/openXfactory/blob/f4a2fefc4f34e4b2e3286b989039d1d9e7c2b60c/docs/product-naming-and-terminology.md#the-foundry) still gives worker selection to Omnigent, so the follow-up change replaces it. |
 | [Collaboration, PR #1390](https://github.com/opensoft/openXfactory/pull/1390) | Keep session routing and conversations within openAgent under xMesh. Preserve independent checks for job submission, placement and evidence. |
 | [PR #1378](https://github.com/opensoft/openXfactory/pull/1378) | One meaning for the name. This pull request calls the whole execution layer Omnigate. The owner refused that on December 29, 2026. omniGate is the Foundry's entry point and not the whole execution layer. |
-| [Enrollment successor, PR #1389](https://github.com/opensoft/openXfactory/pull/1389) | One lease per installation with a set of host-local workers, which may include several copies of one factory worker. Retain the factory worker mapping separately. |
+| [Enrollment successor, PR #1389](https://github.com/opensoft/openXfactory/pull/1389) | One lease for each host installation with a set of host-local workers, which may include several copies of one factory worker. Retain the factory worker mapping separately. |
 | [Clearing boundary](../add-clearing-dispatch-boundary/proposal.md) | Write an admission record before any host job starts. Pass checked results to omniGate. Keep inputs unreadable until redemption before sensitive work uses this route. Confirm how a request submitted by omniGate satisfies the origin fields. Amend the boundary before host pull serves a governed host. Allow input during a job before an agent looks up records on one. Register each maintenance operation before it runs on one. |
 | [Rings rules](../add-omnigate-rings/proposal.md) | A working private ring, membership, device plan and consent before stage 3. omniGate holds these records. Accept a reference to omniGate's attempt record. Allow the temporary host record as the only exception to a lease, and give the candidate Rings records a way to show one. A [separate draft](../add-temporary-host-record/proposal.md) carries this. A governed host also needs a ring binding from the enrollment successor, because existing leases carry no ring rights. |
 | [Formen](https://github.com/opensoft/openXfactory/blob/d253f975eff0051904fdbc9b010bcc3cc2af126d/docs/architecture.md#hermes) | A way for the Domain, Tenant and Subject layers to answer with an isolation level and to review a repair. Each answer is bound to the digest of the job or repair. The same layers settle a held job that only agents approved. The owner decides isolation levels and those held jobs until all three are in service. Repairs wait for them. |
@@ -775,6 +816,7 @@ each work order. The [settled questions](#settled-questions) list the answers.
 | Risk | Mitigation and cost |
 | --- | --- |
 | Two contracts cost more than one | Each is smaller, and the runtime contract is local to the node. |
+| Every agent needs its own adapter, and an update of the agent can break it | Start with one agent. Only tested versions start, so updates arrive later. |
 | The rules live in two repositories and could drift apart | Each rule has one home. openXfoundry follows an exact revision of the shared rules, and the shared rule wins when the two disagree. |
 | A first test host runs without a normal lease | One named host per record, one test repository, no protected data and an end within 30 days. The owner can withdraw it. omniGate refuses the host afterward. |
 | Approval lives in Hermes and attempts in omniGate, so no single transaction covers both | Recheck at redemption. A short window remains between that check and the start. |
@@ -797,8 +839,8 @@ each work order. The [settled questions](#settled-questions) list the answers.
 
 | Stage | Owner and deliverable | Exit evidence |
 | --- | --- | --- |
-| 1. Specify | openXfactory writes candidate contracts for callers, launchers, permits and work orders with an offline conformance suite, one set of shared stand-ins and the minimum list of omniGate tests. openXfoundry writes the runtime contract, which only the Foundry uses, and the tests for its own rules. Each contract stays a candidate until two real implementations use it. | Two fake launchers and two fake runtimes pass in every combination. No production access. |
-| 2. Prepare | Hermes makes its claim and approval changes. openBot runs one real agent through the gate and key broker. The factory's private ring, membership, consent and device plan work for one node. xFactory-Installer delivers the signed installer. codeXfactory runs its worker record service. omniManager can run test attempts for level 1 isolation and the ring. Owners settle what stage 3 needs. | Hermes passes its fault tests. The agent fixes one test bug. The installer's signature is verified on the node. Each dependency for stage 3 is accepted. |
+| 1. Specify | openXfactory writes candidate contracts for callers, launchers, permits and work orders with an offline conformance suite, one set of shared stand-ins and the minimum list of omniGate tests. openXfoundry writes the contracts for executors, agent adapters and the runtime, which only the Foundry uses, and the tests for its own rules. Each contract stays a candidate until two real implementations use it. | Two fake launchers and two fake runtimes pass in every combination. No production access. |
+| 2. Prepare | Hermes makes its claim and approval changes. openBot runs one real agent through its adapter, the gate and the key broker. The owner puts that release on the list of allowed executors. The factory's private ring, membership, consent and device plan work for one node. xFactory-Installer delivers the signed installer. codeXfactory runs its worker record service. omniManager can run test attempts for level 1 isolation and the ring. Owners settle what stage 3 needs. | Hermes passes its fault tests. The agent fixes one test bug. The evidence covers all five checks for that agent version. The installer's signature is verified on the node. Each dependency for stage 3 is accepted. |
 | 3. First workstation | omniGate and omniManager run on hosts the organization owns, outside the governed estate, using host pull. Pass the level 1 isolation tests first. Qualify one fixed command, then pass the ring test with it. Run that command as a job next. Then run the agent's qualifying tests and one direct Claude Code command inside openBot. Last, run [the trial](#every-agent-runs-inside-openbot) that compares it with Claude Code alone. | An approved job goes from request to recorded result. A withdrawn, reused or expired permit starts nothing. The owner has the results of the trial. |
 | 4. Second runtime | Add Omnigent. Qualify each profile revision for the direct command and Omnigent, then a second model. | Observe Atlas against the same behavioral cases on each candidate. Switch and roll back runtimes without changing enrollment or launcher. |
 | 5. Observe a governed lane | xFactory runs omniGate read-only beside one existing lane. | At least 14 days and 20 jobs with no unexplained difference in placement or state. |
@@ -876,10 +918,15 @@ placement, openBot, costs, sandboxes, recovery and replacement are in
 | A node has three copies of one worker and three jobs | Each job gets its own copy, choice and check-out. Three starts. |
 | Two attempts choose the same worker copy | One choice is accepted. The other is refused and releases nothing. |
 | The factory refuses to sign out an accepted worker copy | The attempt closes as never started. Zero inputs released. Its capacity returns once. |
+| A choice arrives after the job was cancelled, while its permit is still valid | Refused. No worker copy is taken and no check-out is requested. |
+| The factory withdraws the worker after the check-out and before the redemption | Zero inputs released. The attempt closes and the copy is checked in once. |
 | omniManager chooses a copy that is bound to another node, an unapproved worker, or an executor or agent that the job does not allow | Refused every time, with a record. Zero inputs released. |
 | The work order of an agent job lists Claude Code itself as an executor | No permit is issued. Zero starts. |
+| An executor lets an agent run an action without a recorded check | The Foundry does not allow it. No permit names it for agent work. |
+| A second Foundry allows another executor that passes every check | Its jobs may use it. The first Foundry still refuses it. |
+| The owner takes an openBot release off the list after a job was approved with it | No new permit, accepted choice or redemption with that release. Zero inputs released. |
 | omniManager reports a start without an accepted choice or a check-out | The permit was not redeemed. Zero inputs released. |
-| A job for subject A finds only subject B's worker, with the same skill | Refused. The job waits, and nothing of subject B is opened. |
+| A job for subject A finds only subject B's worker, with the same skill | Refused. The job goes to another node or waits, and nothing of subject B is opened. |
 | A team job names no subject and its envelope names one | Not refused for that. Only a worker without a subject fits, and nothing of that subject is opened. |
 | No worker copy on the node fits | The permit comes back unused with proof that nothing started. The capacity returns once. Another node may get the job under a new attempt. |
 | A caller names a worker, a copy, an executor or a machine | Refused before placement |
@@ -1037,7 +1084,7 @@ The owner then confirmed how the work is divided and what each other part must p
 
 | Question | Answer |
 | --- | --- |
-| What does omniGate answer for? | Admitting jobs, choosing workers, the claim, and the records of attempts, capacity and rings. It now chooses the node and [checks the worker](#the-later-choice-of-worker). |
+| What does omniGate answer for? | Admitting jobs, choosing the node, the claim, and the records of attempts, capacity and rings. omniManager [picks the worker](#the-later-choice-of-worker) and omniGate checks that choice. |
 | What does the factory answer for? | Approving its workers, issuing key grants and deciding whether a result may be used. Its own service signs workers out and in. |
 | Where do a job's ring, agent, model and spending cap go? | In the approved work order, a separate signed record. The job envelope does not change. |
 | Is Omnigate a name for the whole execution layer? | No. omniGate is the Foundry's entry point. |
@@ -1094,3 +1141,10 @@ answers that belong there.
 | What if the factory refuses to sign out the chosen worker copy? | That attempt closes. The job needs a new one. |
 | What if no worker copy on the node fits? | The job goes to another node or waits. It returns to the same node only when something there changes or an operator allows it. |
 | Who may do a job for a team? | Only a worker with exactly that installation, team, role and subject. Otherwise the job waits or is refused. |
+
+The owner chose [two layers of adapters](#two-layers-of-adapters) later that day.
+
+| Question | Answer |
+| --- | --- |
+| How do agents connect to the Foundry? | In two layers. omniManager reaches every executor through one contract. In openBot each agent has its own tested adapter, and Claude Code comes first. |
+| Must every Foundry use openBot? | No. The shared rules list the checks that every executor has to pass. This Foundry allows only openBot for now. |

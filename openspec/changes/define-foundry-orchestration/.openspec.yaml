@@ -19,6 +19,8 @@ origin:
     On 2026-12-29 Brett Heap moved the choice of worker from omniGate to the
     omniManager on the chosen node, and allowed several copies of one worker.
     On 2026-12-30 Brett Heap decided that every agent runs inside openBot until a
-    trial compares it with Claude Code alone.
+    trial compares it with Claude Code alone. Later that day Brett Heap chose two
+    layers of adapters. The shared rules list the checks for every executor, and
+    this Foundry allows only openBot for now.
   proposed_by: Codex at Brett Heap's request
   proposed_on: 2026-12-26

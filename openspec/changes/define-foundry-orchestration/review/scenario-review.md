@@ -12,13 +12,13 @@ and the changed text was read again.
 
 | Result | Scenarios |
 | --- | --- |
-| Holds as first written | 40 |
-| Holds after a fix | 22 |
-| New | 23 |
-| Total | 85 |
+| Holds as first written | 39 |
+| Holds after a fix | 23 |
+| New | 28 |
+| Total | 90 |
 
 The results apply to the text with this SHA-256:
-`a3f5fbc8d35e65b5e8c43b1a047565a2266b337c921912c8dd5313a9123739db`.
+`11661e386165122e176eeea984a8689ccb3faedff0fd8608a8dc3c84bb0f20fc`.
 
 After a final read of all the drafts that day, the owner approved fixes 23 to 40. The
 table below lists the ones that touch this draft. The changed text was read again.
@@ -39,6 +39,19 @@ scenarios were compared with the design.
 A fresh reader then compared all the drafts again and found ten more points. The owner approved
 the fix for each on the same day. Fixes 49 to 58 carry them, and the table below lists the ones
 that touch this draft. The scenarios that they add or change were compared with the design.
+
+A second independent reader compared the drafts that day and found thirteen points. The owner
+approved fixing all of them. Fixes 49 to 58 had already covered three of them and part of a
+fourth. Fixes 59 to 66 carry the others, and the table below lists the ones that touch this
+draft. The scenarios that they add or change were compared with the design. One point was left
+for the owner: whether the rule that every agent runs inside openBot binds every Foundry or only
+this one.
+
+Later that day the owner chose [two layers of adapters](../design.md#two-layers-of-adapters). The
+choice was offered with the answer to the open point: the shared rules list the checks for every
+executor, this Foundry allows only openBot for now and another Foundry may allow another executor.
+Fixes 67 and 68 carry it. The scenarios that they add or change were compared with the design.
+The exact wording is part of the decision to ratify.
 
 This is a review of the text. No test has run, and nothing here is ratified.
 
@@ -81,6 +94,14 @@ This is a review of the text. No test has run, and nothing here is ratified.
 | 55 | Point to the change in omniGate's ratified rule on a machine's proof |
 | 57 | Send a held job to the owner when one of the Formen may not take part |
 | 58 | Say that only the Foundry uses the runtime contract |
+| 59 | Accept a choice only while the attempt is open, so that a cancelled job leaves no worker copy signed out |
+| 60 | Let the permit of a test attempt mark the skill references that do not apply to it |
+| 63 | Check the factory's approval of the chosen worker again when the permit is redeemed |
+| 64 | Say what an installation, a job for a team and the safety limits are |
+| 65 | Name one worker copy in the temporary host record, and correct wording that earlier changes left behind |
+| 66 | Say when a worker copy is left for a job, how often a node may choose again and when a job waits |
+| 67 | List the checks that every executor for agent work must pass, and let each Foundry approve its own list |
+| 68 | Give each agent its own tested adapter, and make the adapter part of the configuration |
 
 ## Results
 
@@ -120,7 +141,7 @@ openXfoundry are in that repository's `define-foundry-operations` draft.
 | --- | --- | --- | --- |
 | A new configuration is tested | [Test attempts come before evidence](../design.md#test-attempts-come-before-evidence) | 3.11 | Holds after fix 1 |
 | Real work is marked as a test | [Test attempts come before evidence](../design.md#test-attempts-come-before-evidence) | 3.11 | Holds |
-| A new node takes its first escape test | [Test attempts come before evidence](../design.md#test-attempts-come-before-evidence) | 3.11 | Holds |
+| A new node takes its first escape test | [Test attempts come before evidence](../design.md#test-attempts-come-before-evidence) | 2.12, 3.11 | Holds after fix 60 |
 | The test programs differ from the approval | [Test attempts come before evidence](../design.md#test-attempts-come-before-evidence) | 3.11 | Holds |
 
 ### omniManager chooses the worker and omniGate checks the choice
@@ -129,9 +150,18 @@ openXfoundry are in that repository's `define-foundry-operations` draft.
 | --- | --- | --- | --- |
 | A node has several copies of one worker | [Placement and evidence](../design.md#placement-and-evidence) | 3.2 | New, from fix 42 |
 | A choice fails a check | [Placement and evidence](../design.md#placement-and-evidence), [Let the host redeem a permit before it receives anything](../design.md#3-let-the-host-redeem-a-permit-before-it-receives-anything) | 3.3 | New, from fix 41 |
-| A choice goes beyond the permit | [Placement and evidence](../design.md#placement-and-evidence) | 3.3 | New, from fix 41 and 45 |
-| Only another subject's worker is free | [Placement and evidence](../design.md#placement-and-evidence) | 3.3 | New, from fix 43 |
+| A choice arrives after the job was cancelled | [Placement and evidence](../design.md#placement-and-evidence) | 3.3 | New, from fix 59 |
+| A choice goes beyond the permit | [Placement and evidence](../design.md#placement-and-evidence) | 3.3 | New, from fix 41 and 45, reworded by fix 65 |
+| Only another subject's worker is free | [Placement and evidence](../design.md#placement-and-evidence) | 3.3 | New, from fix 43, reworded by fix 65 |
 | No worker on the node fits | [Placement and evidence](../design.md#placement-and-evidence), [Hold what is uncertain](../design.md#7-hold-what-is-uncertain) | 3.2 | New, from fix 41, reworded by fix 52 |
+
+### Executors for agent work pass the same checks
+
+| Scenario | Design | Test | Result |
+| --- | --- | --- | --- |
+| An agent can skip the action check | [Every agent runs inside openBot](../design.md#every-agent-runs-inside-openbot) | 2.15, 3.2 | New, from fix 67 |
+| Another Foundry allows another executor | [Every agent runs inside openBot](../design.md#every-agent-runs-inside-openbot) | 2.15, 3.2 | New, from fix 67 |
+| An executor is taken off the list | [Every agent runs inside openBot](../design.md#every-agent-runs-inside-openbot) | 3.2, 3.3 | New, from fix 67 |
 
 ### Host-redeemed start permit
 
@@ -139,11 +169,12 @@ openXfoundry are in that repository's `define-foundry-operations` draft.
 | --- | --- | --- | --- |
 | Permission changes after launch | [Let the host redeem a permit before it receives anything](../design.md#3-let-the-host-redeem-a-permit-before-it-receives-anything) | 3.3 | Holds |
 | The chosen worker is not signed out | [Let the host redeem a permit before it receives anything](../design.md#3-let-the-host-redeem-a-permit-before-it-receives-anything) | 3.2 | New, from fix 41, reworded by fix 52 |
+| The worker is withdrawn after the check-out | [Let the host redeem a permit before it receives anything](../design.md#3-let-the-host-redeem-a-permit-before-it-receives-anything) | 3.3 | New, from fix 63 |
 | A permit is misused | [Let the host redeem a permit before it receives anything](../design.md#3-let-the-host-redeem-a-permit-before-it-receives-anything) | 3.3 | Holds |
 | The answer to a redemption is lost | [Let the host redeem a permit before it receives anything](../design.md#3-let-the-host-redeem-a-permit-before-it-receives-anything) | 3.3 | Holds |
-| A work order changes after approval | [Let the host redeem a permit before it receives anything](../design.md#3-let-the-host-redeem-a-permit-before-it-receives-anything) | 3.2 | Holds after fix 5, 24 and 37 |
+| A work order changes after approval | [Let the host redeem a permit before it receives anything](../design.md#3-let-the-host-redeem-a-permit-before-it-receives-anything) | 3.2 | Holds after fix 5, 24, 37 and 67 |
 | A work order was not signed | [Let the host redeem a permit before it receives anything](../design.md#3-let-the-host-redeem-a-permit-before-it-receives-anything) | 2.2, 3.2 | New, from fix 24 |
-| A work order lets an agent run outside openBot | [Every agent runs inside openBot](../design.md#every-agent-runs-inside-openbot) | 2.2, 3.2 | New, from fix 45 |
+| A work order lists an executor that is not allowed | [Every agent runs inside openBot](../design.md#every-agent-runs-inside-openbot) | 2.2, 3.2 | New, from fix 45, reworded by fix 67 |
 | A launch arrives without a valid permit | [Let the host redeem a permit before it receives anything](../design.md#3-let-the-host-redeem-a-permit-before-it-receives-anything) | 3.2 | Holds |
 | Files arrived before redemption | [Let the host redeem a permit before it receives anything](../design.md#3-let-the-host-redeem-a-permit-before-it-receives-anything) | 3.2 | Holds after fix 7 and 52 |
 | A permit expires unredeemed | [Let the host redeem a permit before it receives anything](../design.md#3-let-the-host-redeem-a-permit-before-it-receives-anything), [Hold what is uncertain](../design.md#7-hold-what-is-uncertain) | 3.3 | Holds after fix 41 |

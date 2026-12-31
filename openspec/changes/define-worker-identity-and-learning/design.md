@@ -65,6 +65,9 @@ may be shared in the skill library. W-127's own practice and assessment
 records explain how he acquired that skill. Protect those links with
 the same access boundaries as their sources.
 
+The rows on lesson `L-8` and on the procedure made from it wait for the later decision on
+learning, because nothing that a worker copy learned is used yet.
+
 | At this point | What the factory knows about W-127 | What a job can rely on |
 | --- | --- | --- |
 | Before `J-17` | Atlas has a persona and existing test-writing qualifications. | Only currently supported skills and authorized context |
@@ -110,7 +113,7 @@ job `J-17`. All revisions and instance IDs below are illustrative.
 | **Worker identity** | Owning factory and `W-127`, displayed as Atlas | The name, node and tools can change. Preserve the ID and attributable history. A worker copy on another node keeps the ID and gets its own copy number. A copy that goes on to live separately gets a different ID and its own approvals. |
 | **Persona** | Atlas v1.2, a careful, concise engineer | A versioned character description and allowed voice settings. Other workers can use the same persona. |
 | **Worker profile** | Python testing v3 permits sandboxed test authoring | A reusable specification of required skills, permitted configurations, class, limits and evidence. A qualification connects a configuration to a skill under that profile. |
-| **Agent configuration** | Configuration A uses Claude Code, an approved provider, an exact model revision and persona v1.2 | Record the complete versioned combination described below. Any component change creates a distinct candidate for qualification. |
+| **Agent configuration** | Configuration A uses Claude Code with its tested agent adapter, an approved provider, an exact model revision and persona v1.2 | Record the complete versioned combination described below. Any component change creates a distinct candidate for qualification. |
 | **Agent instance** | `I-31` runs configuration A for `J-17`, attempt 1 | Record its attempt-scoped ID, start, termination or unresolved state and evidence. Each additional instance has its own record. The worker remains after the instance ends. |
 
 The job asks for a **skill** through the existing `capability_ids` field.
@@ -128,9 +131,12 @@ A runtime such as Omnigent coordinates the instances. In a direct invocation
 one program may do both jobs. Its role in each must still be clear.
 openBot enforces the attempt's boundaries outside the agent's discretion.
 
-Bind each approved configuration to the exact harness build, provider and
+Bind each approved configuration to the exact harness build, agent adapter, provider and
 model revision, inference settings, persona revision, prompt and rule
 versions, skill procedures, tool manifest, policy and retrieval configuration.
+The [agent adapter](../define-foundry-orchestration/design.md#two-layers-of-adapters) connects
+the harness to openBot. It decides how the agent sees its tools, so a changed adapter can change
+what the agent does.
 Include the applicable corpus version when one is used. Record the execution
 profile, runtime, openBot release and permitted voice settings alongside it.
 The tested range belongs to the configuration. A voice setting inside
@@ -419,10 +425,10 @@ Patient Hermes can keep a patient's history private while Domain Hermes
 makes an independently reviewed testing lesson available to Atlas.
 There is no domain-wide right to read a patient's record.
 
-**Personal learning and shared learning.** A coaching note approved for
-Atlas can guide his next attempt without making it available to other
-workers. Apply both the existing source restrictions and the worker
-restriction. If either cannot be enforced, withhold the note. Sharing it
+**Personal learning and shared learning.** After the later decision on
+learning, a coaching note approved for Atlas could guide his next attempt
+without making it available to other workers. Apply both the existing source
+restrictions and the worker restriction. If either cannot be enforced, withhold the note. Sharing it
 more widely requires a separate review. Revocation prevents later use.
 A lesson may guide judgment within an existing persona. Changing the
 persona, standing instructions, corpus or tested procedure requires a
@@ -495,7 +501,7 @@ the [Agent Skills format](https://agentskills.io/specification) with a
 `SKILL.md` procedure and referenced files. Pin the contents of every
 dependency. A changed file creates a new candidate.
 
-Select an exact, permitted release before placement. The approved harness
+Select an exact, permitted release before placement. The approved agent
 adapter must reproduce the tested instructions and tool constraints.
 Verify the package digest before use and reject unsupported combinations.
 Loading the package runs no code and grants no tools. Actions still go
@@ -573,7 +579,8 @@ the factory also confirms that the copy is still signed out, as often as the reg
 
 **One registry rule is narrower.** openAgent recognizes one signed-out copy of an agent at a
 time. A worker with an agent ID there can therefore have only one copy signed out until that
-rule changes. A worker without one has no such limit.
+rule changes. If the node with that copy is lost, or two nodes dispute it, the whole worker
+waits until the attempt is resolved. A worker without an agent ID has no such limit.
 
 ##### Check out and check in
 
@@ -589,7 +596,7 @@ number and sets the largest number of copies.
 | What happens | Which copies it affects |
 | --- | --- |
 | A copy is working | Only that copy is taken |
-| A node is lost | Only its copies stay checked out |
+| A node is lost | Only its copies stay checked out. A worker with an agent ID [waits as a whole](#where-the-worker-record-lives). |
 | Atlas is withdrawn | Every copy stops getting new work |
 | Atlas gets a new version | A working copy finishes on its version. Every new check-out uses the new one. |
 | Atlas's work needs a review | None of his copies may do it |
@@ -651,7 +658,7 @@ for authorized audit without restoring an old permission.
 
 **Using Hermes.** The [Hermes memory](https://hermes-agent.nousresearch.com/docs/user-guide/features/memory)
 and [skill](https://hermes-agent.nousresearch.com/docs/user-guide/features/skills)
-features can help an adapter collect experience and propose procedures.
+features can help collect experience and propose procedures.
 In the Foundry, keep local writes within the attempt. Reject a harness
 that cannot isolate its automatic recall and updates. Use the same
 factory decisions when the next harness is Codex or Claude Code.
@@ -660,24 +667,32 @@ factory decisions when the next harness is Codex or Claude Code.
 
 Use synthetic data. The example assumes both nodes can be authorized for
 medXfactory and no patient information is required. Each node has its own worker copy of
-Atlas. Using lesson `L-8` belongs to the later design, because no lesson is loaded at first.
+Atlas. Lesson `L-8` is kept to read and not used, because using it needs the later decision on
+learning.
 
 | Stage | What changes | Evidence of continuity or refusal |
 | --- | --- | --- |
 | `J-17` on A | Instance `I-31` uses Claude Code to write tests. It detects a UTC comparison bug and proposes lesson `L-8`. | The attempt records its outcome under `medXfactory + W-127`. The draft lesson stays private. |
 | Between assignments | Close the attempt, settle usage and verify that the old work on A can no longer execute. Check that copy in. | Atlas is idle. His record and scoped references remain available to the factory. |
-| Review | Reviewers accept “Check the time zone before comparing timestamps.” The library releases `check-log-timezones` v1. | These are separate decisions. Codex must still pass skill and behavioral checks with that release. |
-| `J-18` on B | Use the worker copy on B. Verify the new owner decision, broker mapping, health, limits, grants and qualification. Prepare a fresh packet with `L-8` for unrelated code review. Start Codex instance `I-52` after redemption. | Same worker, new job, configuration, packet, permit and sandbox. No imports from A's home directory. |
+| Review | The owner reads `L-8`: “Check the time zone before comparing timestamps.” | The lesson stays apart from Atlas's record. No procedure, worker version or job uses it. |
+| `J-18` on B | Use the worker copy on B. Verify the job's own approval, the check-out, broker mapping, health, limits, grants and qualification. Prepare a fresh packet for unrelated code review, without `L-8`. Start Codex instance `I-52` after redemption. | Same worker, new job, configuration, packet, permit and sandbox. No lesson from `J-17` and no imports from A's home directory. |
 | `J-19` | A separate approved attempt runs a qualified fixed command. | Same history. Zero agent instances and no automatic memory retrieval. |
 
-To demonstrate transfer, start B with empty local state. Use a new pair
+To demonstrate the move, start B with empty local state. Verify in the controlled
+input record that no lesson from `J-17` was delivered, and that a synthetic marker
+from A is absent. No test may grant access to a previous job's private input.
+
+**After the later decision on learning,** the same example can demonstrate the
+transfer of a lesson. Reviewers accept `L-8` and the library releases
+`check-log-timezones` v1. These are separate decisions, and Codex must still pass
+skill and behavioral checks with that release. Use a new pair
 of values on the same date. Atlas should recognize that `15:15 −08:00`
 equals `23:15 UTC` and flag a missing zone as unknown. Verify the approved
 lesson reference and procedure digest in the controlled input record.
 A correct answer alone cannot show that a lesson was delivered. Repeat with
 a synthetic marker available only in the approved packet, then deny reuse
 and verify the marker is absent. Hold the job when the lesson is required
-and unavailable. No test may grant access to a previous job's private input.
+and unavailable.
 
 ### 4. What omniGate checks
 
@@ -690,8 +705,8 @@ records which facts it reads and who owns each one.
 | For a [test attempt](../define-foundry-orchestration/design.md#test-attempts-come-before-evidence) | Everything below except the evidence that the attempt is meant to produce and an approval that cannot exist before it. For an escape test, the Foundry owner's approval of the test programs also takes the place of the skill evidence and the worker approval. |
 | Before it reserves capacity | A current qualification for every requested skill, a tested configuration and an approved procedure release |
 | For agent work | Current behavioral evidence for the exact configuration as well |
-| When omniManager offers its choice | The factory's current approval of that worker for a permitted configuration, a free worker copy that is bound to that node, and an executor that the job allows |
-| For a job of a team | The same installation, team, role and subject in the worker's record as in the work order |
+| When omniManager offers its choice | The factory's current approval of that worker for a permitted configuration, a free worker copy that is bound to that node, and an executor that the job allows and that the Foundry allows for that agent |
+| For a job for a team | The same installation, team, role and subject in the worker's record as in the work order |
 | At permit redemption | The same evidence again, with the exact context binding and its current authorization |
 | After it accepts the choice | Any required context packet for this worker and attempt, with its current authorization, and a check-out that the factory's worker record gives live. A saved record does not count. |
 | Without a check-out record | The permit is not redeemed and no input is released, even for a perfect copy |
@@ -763,13 +778,13 @@ the independent observer from the
 | Test | Required evidence |
 | --- | --- |
 | Two workers, one configuration | One qualification serves both. Withdrawing one worker's approval blocks only that worker. |
-| [Several copies](#check-out-and-check-in) | Two copies on one node and one on another do three jobs at once, each with its own check-out. A lost node keeps only its own copy checked out. A copy above the largest number gets no number and no check-out. A withdrawal stops new work for every copy. A working copy finishes on its version. Two copies with conflicting lessons change nothing. |
-| A worker with an agent ID in openAgent's registry | A second copy is refused while one is signed out. |
+| [Several copies](#check-out-and-check-in) | Two copies on one node and one on another do three jobs at once, each with its own check-out. A lost node keeps only its own copy checked out, for a worker without an agent ID. A copy above the largest number gets no number and no check-out. A withdrawal stops new work for every copy. A working copy finishes on its version. Two copies with conflicting lessons change nothing. |
+| A worker with an agent ID in openAgent's registry | A second copy is refused while one is signed out, also when the node with that copy is lost. |
 | [Exact team and subject](#worker-identity-and-skills) | A worker of another installation, team, role or subject is refused, even with the same skill. |
 | [Check-out](#check-out-and-check-in) | An exact copy without a check-out gets nothing. Two nodes with one check-out both stop when the record cannot show which is genuine. An unreachable record gives no check-out and no input, whatever a saved record says. A lost answer or a lost report leaves one check-out and one check-in. A job stops when its signed copy of the record ends, and the worker copy stays checked out. Waiting proposals reach no job. An undone version creates a higher version. |
 | [Review levels](#independent-review) | The author and every copy of it are refused, including a copy with its own ID. A reviewer on the same model is refused for important work, also when only the reviewer's node offers that model. An author cannot lower the level or choose the reviewer. With one worker, routine work goes to the Domain Forman and important work waits. |
-| [What changed for Atlas](#what-makes-atlas-atlas) | Distinguish the same worker before learning, after restricted acceptance, after assessment and after expiry. Another worker with the same profile obtains no private lesson or evidence. |
-| [Cold start on B](#atlas-moves-between-nodes-and-harnesses) | One factory identity, two separate job bindings and a verifiable lesson reference. No inherited session or private marker. A copy that is still in use on A does not block the copy on B. |
+| [What changed for Atlas](#what-makes-atlas-atlas) | For now, an approved lesson changes nothing that a job relies on. After the later decision on learning, distinguish the same worker before learning, after restricted acceptance, after assessment and after expiry. Another worker with the same profile obtains no private lesson or evidence. |
+| [Cold start on B](#atlas-moves-between-nodes-and-harnesses) | One factory identity and two separate job bindings. No lesson from the first job, no inherited session and no private marker. A copy that is still in use on A does not block the copy on B, for a worker without an agent ID. |
 | [Gateway restrictions](#worker-memory-and-the-memory-gateway) | A revoked, wrong-subject, wrong-tenant or substituted packet yields zero releases. A restore cannot revive it. Optional omission requires a permitted decision before binding. |
 | [Skill release](#the-skill-library) | A substituted dependency, withdrawn procedure or missing qualification blocks the affected configuration. No action runs on load. |
 | [Learning decisions](#worker-development) | A replay produces one candidate. A conflict waits for review. No promotion, release, practice result or self-review can authorize a job. |
@@ -861,8 +876,9 @@ The owner agreed to the detailed rules on December 30, 2026 (Pacific time), from
 | How many copies may a worker have? | The factory sets the largest number. A worker with an agent ID from openAgent can have only one signed out at a time for now. |
 | What happens to what a copy learned? | It is kept for the owner to read and never used, until the owner decides otherwise. |
 
-The owner settled this later that day.
+The owner settled these later that day.
 
 | Question | Answer |
 | --- | --- |
 | Who makes sure that an important review uses another model? | The three Formen name the allowed models with the reviewer. The review job's work order lists only those, and omniGate checks it. |
+| What if the lost copy belongs to a worker with an agent ID from openAgent? | That worker takes no other job until the lost attempt is resolved. This is accepted until openAgent can recognize several copies. |

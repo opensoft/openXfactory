@@ -12,13 +12,13 @@ The owner approved every fix it led to on the same day, and the changed text was
 
 | Result | Scenarios |
 | --- | --- |
-| Holds as first written | 32 |
-| Holds after a fix | 18 |
-| New | 14 |
-| Total | 64 |
+| Holds as first written | 30 |
+| Holds after a fix | 20 |
+| New | 15 |
+| Total | 65 |
 
 The results apply to the text with this SHA-256:
-`7d3079c15f953b09f515ff098350815a9343ae4064b277dd7ae56748f9a7ac67`.
+`140238ad4b0a934176e28f7a7839ed56b257c956595af2d961041ad46d7ad560`.
 
 The owner then added one sentence to the check-out rule. The factory confirms an open
 check-out to openAgent at the interval that its registry sets. The scenarios were read
@@ -36,6 +36,16 @@ ratify. The scenarios that they add or change were compared with the design agai
 On December 30 a fresh reader compared all the drafts again and found ten more points. The owner
 approved the fix for each on the same day. Fix 56 is the one that touches this draft. Its new
 scenario was compared with the design.
+
+A second independent reader compared the drafts that day and found thirteen points. The owner
+approved fixing all of them. Fixes 61 to 65 are the ones that touch this draft. The scenarios
+that they add or change were compared with the design. The scenario in which Atlas changes
+machines had been marked as holding, although it still passed on a lesson. Fix 61 corrects that.
+
+Later that day the owner chose [two layers of
+adapters](../../define-foundry-orchestration/design.md#two-layers-of-adapters). Fix 68 makes the
+agent adapter part of a worker's configuration. The two scenarios that it changes were compared
+with the design.
 
 This is a review of the text. No test has run, and nothing here is ratified.
 
@@ -61,6 +71,12 @@ This is a review of the text. No test has run, and nothing here is ratified.
 | 43 | Give a job for a team only to a worker with exactly that installation, team, role and subject |
 | 44 | Say that a Forman is the xMan that leads a team, and name the Domain, Tenant and Subject Formen where all three act |
 | 56 | Name the models that the reviewer of important work may use, in the review job's work order |
+| 61 | Keep what a worker copy learned out of every later job, also in the examples and the tests |
+| 62 | Say that a lost or disputed copy blocks the whole worker while it has an agent ID from openAgent |
+| 63 | Check the factory's approval of the chosen worker again when the permit is redeemed |
+| 64 | Say what an installation, a job for a team and the safety limits are |
+| 65 | Name one worker copy in the temporary host record, and correct wording that earlier changes left behind |
+| 68 | Give each agent its own tested adapter, and make the adapter part of the configuration |
 
 ## Results
 
@@ -124,7 +140,7 @@ The test column names the task that will test the scenario.
 
 | Scenario | Design | Test | Result |
 | --- | --- | --- | --- |
-| Atlas changes machines and harnesses | [Atlas moves between nodes and harnesses](../design.md#atlas-moves-between-nodes-and-harnesses) | 3.6 | Holds |
+| Atlas changes machines and harnesses | [Atlas moves between nodes and harnesses](../design.md#atlas-moves-between-nodes-and-harnesses) | 3.6 | Holds after fix 61 |
 | Same worker and different patient | [Worker memory and the Memory Gateway](../design.md#worker-memory-and-the-memory-gateway) | 3.7 | Holds |
 | Context changes between placement and launch | [Worker memory and the Memory Gateway](../design.md#worker-memory-and-the-memory-gateway) | 3.7 | Holds |
 | A lesson becomes unavailable | [Worker memory and the Memory Gateway](../design.md#worker-memory-and-the-memory-gateway) | 3.7 | Holds after fix 24 and 41 |
@@ -135,7 +151,7 @@ The test column names the task that will test the scenario.
 | Scenario | Design | Test | Result |
 | --- | --- | --- | --- |
 | Another worker uses the same library | [The skill library](../design.md#the-skill-library) | 3.10 | Holds |
-| A harness substitutes an installed copy | [The skill library](../design.md#the-skill-library) | 3.9 | Holds |
+| A harness substitutes an installed copy | [The skill library](../design.md#the-skill-library) | 3.9 | Holds after fix 68 |
 | A maintainer withdraws a version | [The skill library](../design.md#the-skill-library) | 3.9 | Holds |
 
 ### Reviewed worker development
@@ -154,17 +170,18 @@ The test column names the task that will test the scenario.
 | An unauthorized perfect copy starts | [Check out and check in](../design.md#check-out-and-check-in) | 3.11 | Holds after fix 41 |
 | A worker copy is already signed out | [Check out and check in](../design.md#check-out-and-check-in) | 3.2 | New, from fix 22 and 42 |
 | Several copies of Atlas work at once | [Check out and check in](../design.md#check-out-and-check-in) | 3.11 | New, from fix 42 |
-| A worker has reached its largest number of copies | [Check out and check in](../design.md#check-out-and-check-in) | 2.11, 3.2 | New, from fix 42 |
+| A worker has reached its largest number of copies | [Check out and check in](../design.md#check-out-and-check-in) | 2.11, 3.2 | New, from fix 42, reworded by fix 65 |
 | Atlas is withdrawn while his copies work | [Check out and check in](../design.md#check-out-and-check-in) | 3.11 | New, from fix 42 |
-| One node with a copy is lost | [Check out and check in](../design.md#check-out-and-check-in) | 3.11 | New, from fix 42 |
+| One node with a copy is lost | [Check out and check in](../design.md#check-out-and-check-in) | 3.11 | New, from fix 42, reworded by fix 62 |
 | A worker with an agent ID is asked for twice | [Where the worker record lives](../design.md#where-the-worker-record-lives) | 2.11, 3.2 | New, from fix 42 |
+| A worker with an agent ID loses a node | [Where the worker record lives](../design.md#where-the-worker-record-lives) | 2.11, 3.2 | New, from fix 62 |
 | The worker record does not answer | [Where the worker record lives](../design.md#where-the-worker-record-lives) | 3.11 | Holds after fix 4 and 41 |
 | The worker record is restored | [Where the worker record lives](../design.md#where-the-worker-record-lives) | 3.2 | New, from fix 4 and 42 |
 | The answer to a check-out is lost | [Check out and check in](../design.md#check-out-and-check-in) | 3.11 | Holds after fix 4 and 42 |
 | An attempt ends without a start | [Check out and check in](../design.md#check-out-and-check-in) | 3.11 | Holds after fix 3 and 42 |
 | The signed copy ends during a job | [Where the worker record lives](../design.md#where-the-worker-record-lives) | 3.11 | Holds after fix 42 |
 | openAgent is unavailable | [Where the worker record lives](../design.md#where-the-worker-record-lives) | 3.2 | Holds |
-| Two copies claim the same check-out | [Check out and check in](../design.md#check-out-and-check-in) | 3.11 | Holds after fix 15, 31 and 42 |
+| Two copies claim the same check-out | [Check out and check in](../design.md#check-out-and-check-in) | 3.11 | Holds after fix 15, 31, 42 and 62 |
 | Atlas returns with a lesson | [Check out and check in](../design.md#check-out-and-check-in) | 2.11 | Holds |
 | Two copies learn different things | [Check out and check in](../design.md#check-out-and-check-in) | 3.11 | New, from fix 42 |
 | A new version appears during a job | [Check out and check in](../design.md#check-out-and-check-in) | 3.11 | New, from fix 42 |
@@ -180,7 +197,7 @@ The test column names the task that will test the scenario.
 | The owner and the AI judge disagree | [Behavioral qualification tests](../design.md#behavioral-qualification-tests) | 3.3 | Holds |
 | A Domain Forman judges its own work | [Who accepts the evidence](../design.md#who-accepts-the-evidence) | 3.3 | Holds after fix 21 |
 | A domain has no Forman yet | [Who accepts the evidence](../design.md#who-accepts-the-evidence) | 3.2 | Holds after fix 21 |
-| A provider changes the selected model | [Who accepts the evidence](../design.md#who-accepts-the-evidence) | 3.5 | Holds after fix 1 |
+| A provider changes the selected model | [Who accepts the evidence](../design.md#who-accepts-the-evidence) | 3.5 | Holds after fix 1 and 68 |
 | Evidence expires between placement and redemption | [Who accepts the evidence](../design.md#who-accepts-the-evidence), [What omniGate checks](../design.md#4-what-omnigate-checks) | 3.5 | Holds |
 | Scheduled checks find drift | [Who accepts the evidence](../design.md#who-accepts-the-evidence) | 3.5 | Holds after fix 2 and 21 |
 
