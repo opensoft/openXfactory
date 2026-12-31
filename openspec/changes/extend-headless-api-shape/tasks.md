@@ -4,7 +4,7 @@
 
 - [x] 1.1 Have a separate reviewer compare this change with the [ratified shape](../define-headless-api-shape/design.md) and the [headless standard](../standardize-headless-api-first-factories/proposal.md). Fix what they find.
 - [ ] 1.2 Record the owner's answers to the four [open decisions](design.md#owner-decisions) and approval of an exact revision under `review/`. Start nothing below before this.
-- [ ] 1.3 When a pull request exists, add the `README.md` record and the sequencing ledger row with its real number. Require `scripts/validate-sequenced-after.py . --ledger-diff` to pass.
+- [x] 1.3 When a pull request exists, add the `README.md` record and the sequencing ledger row with its real number. Require `scripts/validate-sequenced-after.py . --ledger-diff` to pass.
 
 ## 2. Add to the feature that builds the shape
 

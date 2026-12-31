@@ -275,6 +275,7 @@ rows:
   establish-headscale-install-ownership: {state: active, class: sole, declares: [add-private-connectivity], depth: 1, prose: false, moved_by: "#1301", moved_on: "2026-11-10"}
   establish-openxsoft-hosted-connectivity: {state: active, class: sole, declares: [add-private-connectivity], depth: 1, prose: false, moved_by: "#1301", moved_on: "2026-11-10"}
   exclude-worktrees-from-notebook-projection: {state: archived, class: co-modifier, declares: absent, prose: false, moved_by: "#623", moved_on: "2026-09-03"}
+  extend-headless-api-shape: {state: active, class: co-modifier, declares: [define-headless-api-shape], depth: 2, prose: false, moved_by: "#1432", moved_on: "2026-12-31"}
   extend-merge-master-envelope-to-floor-bot-lanes: {state: active, class: co-modifier, declares: [mirror-floor-regeneration-automation, codexFactory:add-floor-regeneration-automation, add-substantive-review-lane], depth: 2, prose: false, moved_by: "#959", moved_on: "2026-09-11"}
   extend-private-connectivity-cut-validation: {state: active, class: sole, declares: [publish-private-connectivity-production-contract, register-private-connectivity-release-members, commission-private-connectivity-production-evidence], depth: 5, prose: false, moved_by: "#1336", moved_on: "2026-11-17"}
   extend-private-connectivity-source-ci: {state: active, class: sole, declares: [commission-private-connectivity-production-evidence, amend-private-connectivity-evidence-bootstrap], depth: 6, prose: false, moved_by: "#1310", moved_on: "2026-11-14"}
