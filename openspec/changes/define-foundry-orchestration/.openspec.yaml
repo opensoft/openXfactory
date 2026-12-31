@@ -1,0 +1,26 @@
+schema: spec-driven
+created: 2026-12-26
+origin:
+  kind: ad_hoc
+  id: openXfactory:adhoc:2026-12-26-define-foundry-orchestration
+  reason: >-
+    Brett Heap requested a separate local proposal for a layered Foundry
+    with omniGate as its stable API and Omnigent as a replaceable provider.
+    On the same day Brett Heap chose to split that provider into a launcher
+    and an agent runtime, and Claude redrafted the packet accordingly.
+    Brett Heap then added privileged sandboxes and node maintenance, and chose
+    openBot, containing safeBot and dangerBot, to run agents on a node.
+    Brett Heap later moved worker numbers and wallet checks to a draft of their
+    own, which waits for the agent ID proposal. On 2026-12-27 Brett Heap moved the
+    worker rules to their own draft, define-worker-identity-and-learning, and
+    chose to keep the change to the lease rule in its own draft,
+    add-temporary-host-record. On 2026-12-28 Brett Heap chose which rules move to
+    openXfoundry's own specification, and Claude split the draft accordingly.
+    On 2026-12-29 Brett Heap moved the choice of worker from omniGate to the
+    omniManager on the chosen node, and allowed several copies of one worker.
+    On 2026-12-30 Brett Heap decided that every agent runs inside openBot until a
+    trial compares it with Claude Code alone. Later that day Brett Heap chose two
+    layers of adapters. The shared rules list the checks for every executor, and
+    this Foundry allows only openBot for now.
+  proposed_by: Codex at Brett Heap's request
+  proposed_on: 2026-12-26

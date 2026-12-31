@@ -1,0 +1,12 @@
+schema: spec-driven
+created: 2026-12-27
+origin:
+  kind: ad_hoc
+  id: openXfactory:adhoc:2026-12-27-add-temporary-host-record
+  reason: >-
+    The local define-foundry-orchestration draft lets a first test host run
+    under a temporary host record, and the ratified enrollment rule stops a
+    worker that has no lease. Brett Heap asked for the exception and chose to
+    keep the rule change in its own small draft.
+  proposed_by: Claude at Brett Heap's request
+  proposed_on: 2026-12-27

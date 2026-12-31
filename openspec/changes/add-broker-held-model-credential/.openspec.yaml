@@ -1,0 +1,12 @@
+schema: spec-driven
+created: 2026-12-27
+origin:
+  kind: ad_hoc
+  id: openXfactory:adhoc:2026-12-27-add-broker-held-model-credential
+  reason: >-
+    The local define-foundry-orchestration draft keeps model keys in openBot's
+    key broker, and the released worker credential rule delivers them into the
+    job's environment. Brett Heap asked for a small local proposal that lets the
+    key broker hold the key.
+  proposed_by: Claude at Brett Heap's request
+  proposed_on: 2026-12-27
