@@ -2,7 +2,7 @@
 Status: draft
 Authored: 2026-12-31
 Kind: governance
-code_surface: openxFactory (scripts/verify-factory-components.py, a new scripts/moved_families, a new tests/moved_families, the component workflow, the code owners file, and the family list in tests/shared_contract_tools)
+code_surface: openxFactory (scripts/verify-factory-components.py, a new scripts/moved_families, a new tests/moved_families, scripts/contract_release, the component workflow, the code owners file, the list of governed paths in AGENTS.md, and the family list in tests/shared_contract_tools)
 target_release: deferred-allocation
 sequenced_after: [move-contracts-to-components, separate-shared-contract-tools, list-every-contract-in-releases]
 ---
@@ -30,30 +30,36 @@ pass.
 ## What Changes
 
 - **One file list for each move.** It says for every file whether it moves, stays, is shared or only
-  mentions the family. A search finds the files that the list forgot.
+  mentions the family. The check looks through the family's folders and searches everything else, to
+  find files that the list forgot.
+- **Copies are compared in every pull request.** Nobody can edit the new copy too early, or an old copy
+  alone.
 - **One answer for every case.** A small program in openXfactory, the *judge*, gives each case to the
   component's checker and reads the answer. A skipped case fails, and so does one that is refused for
   the wrong reason.
 - **A record of every changed rule.** Each new component version comes with a list of the
-  requirements, schemas and checker files that changed. The check flags what may be weaker, and only
+  requirements, contracts and checker files that changed. The check flags what may be weaker, and only
   the owner can clear a flag.
-- **The checks can stop a merge, and cannot pass by doing nothing.** A missing list or a component that
-  cannot be read is a failure.
+- **The checks cannot pass by doing nothing.** A missing list or a component that cannot be read is a
+  failure.
 
 This change only sets the rules. It moves no file, selects no component version and cuts no release.
+The ring rules keep their own checks.
 
 ## Decision for the owner
 
 **What should happen with examples that nothing tests today?** The approved rules say that every
-example becomes a case with an expected result. For at least 68 examples nobody can say what the
-checker answers, because it never reads them.
+example becomes a case with an expected result. At least 68 have none: the 49 descriptions and 11
+unread files of the memory gateway, and 8 Hermes examples that no command or test reads. The memory
+gateway would move with about 18 tested cases and 60 untested ones.
 
-- **List them openly as *not judged* (recommended, and written into this draft).** They are protected
-  against changes, the test run shows them apart from the passed cases, and a new example may not join
-  them. The first move does not have to wait. The gap stays as large as it is today, but it becomes
-  visible.
-- **Make them real tests first.** No family moves until something tests each of its examples. That
-  closes the gap, but the memory gateway needs 60 new tests before it can move.
+- **List them openly as *not judged* (recommended, and written into this draft).** They cannot change
+  without your approval, every run names them, and a new example may not join them. The first move does
+  not have to wait. The gap stays as large as it is today, but everybody can see it.
+- **List them, with an end.** The same, but the old locations of a family stay until each such example
+  is tested or you agree to keep it. The gap closes, and the breaking release may have to wait for it.
+- **Test them first.** No family moves until something tests each of its examples. The memory gateway
+  then needs 60 new tests before it can move.
 
 ## Capabilities
 
@@ -63,19 +69,21 @@ None.
 
 ### Modified Capabilities
 
-- [`factory-component-assembly`](specs/factory-component-assembly/spec.md) gains four requirements: the
-  file list, the answer for each case, the record of changed rules, and checks that cannot pass by
-  doing nothing. One approved requirement, "A moved contract is judged from outside", gains the
-  exception for examples that are not judged.
+- [`factory-component-assembly`](specs/factory-component-assembly/spec.md) gains five requirements: the
+  file list, the comparison of copies, the answer for each case, the record of changed rules, and
+  checks that cannot pass by doing nothing. One approved requirement, "A moved contract is judged from
+  outside", gains two exceptions: examples that are not judged, and fixtures whose checker stays here.
 
 ## Impact
 
 - **openXfactory** gets a folder with the lists, judges and records of moved families, and the code
   that checks them. The owner reviews every change to them.
-- **Component repositories** need nothing new. Their checkers do not have to change.
+- **Component repositories** need no change to their checkers. For two families the judge calls a
+  function inside the checker. If the component renames it, the judge changes too, with the owner's
+  review.
 - **Each selection of a new component version** needs a record, and the owner decides on every flag.
-  Since 2026-07-01, 102 changes on `main` touched the rules of these families. In 22 of them an
-  existing schema changed, or a line of a requirement was removed or changed.
+  Since 2026-07-01, 100 changes on `main` touched the rules of these families. About 40 of them would
+  have been flagged. One selection usually brings several changes together.
 - **The required checks on `main`** change once, before the first move. That needs the owner's approval
   at that time.
 - **Consumers** notice nothing.
