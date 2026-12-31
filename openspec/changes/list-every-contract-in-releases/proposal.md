@@ -44,18 +44,15 @@ in those rules. **It moves no contract and cuts no release.**
 
 The [design](design.md) shows the new list and the exact policy changes.
 
-## Decision for the owner
+## Decided by the owner
 
-**What should happen when a newly listed file changes between two releases?**
+**A change to a newly listed file between two releases is only noted.** Brett Heap chose this on
+2026-12-30. The nightly check mentions the change, the next release records it, and nobody has to act.
+Files that are listed today keep their strict rule. This decision does not ratify the change.
 
-| Choice | Effect |
-| --- | --- |
-| **Note it (recommended)** | The nightly check mentions the change, and the next release records it. Nobody has to act. |
-| Require a release | Every change to a contract file needs its own release, as it does today for the strictly listed files. |
-
-Since `contract-v2.0` there were 23 releases. In that time 99 other changes on `main` edited contract
-files that no release listed, and no strictly listed file. The second choice would have needed a
-release for each of them.
+The other choice was a release for every such change. Since `contract-v2.0` there were 23 releases. In
+that time 99 other changes on `main` edited contract files that no release listed, and no strictly
+listed file. Each of them would have needed its own release.
 
 ## Capabilities
 
