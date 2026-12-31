@@ -133,7 +133,7 @@ Core domain-neutral docs:
 - [One API shape for headless factories](openspec/changes/define-headless-api-shape/proposal.md)
   — [ratified 2026-12-30](openspec/changes/define-headless-api-shape/review/ratification.md). Opt-in common routes, operation states and base error codes that each domain extends ([PR #1426](https://github.com/opensoft/openXfactory/pull/1426)). Not built yet.
 - [What a shared client needs from that API shape](openspec/changes/extend-headless-api-shape/proposal.md)
-  — draft [PR #1432](https://github.com/opensoft/openXfactory/pull/1432) that adds shared catalogues, a named purpose for private records, finding one's own work by its key and approval by a standing policy. Not ratified.
+  — [ratified 2026-12-30](openspec/changes/extend-headless-api-shape/review/ratification.md). Shared catalogues, a named purpose for private records, finding one's own work by its key and approval by a standing policy ([PR #1432](https://github.com/opensoft/openXfactory/pull/1432)). Not built yet.
 
 - [Remote lifecycle physical accounting proposal (draft)](openspec/changes/bound-remote-lifecycle-accounting/proposal.md): [design](openspec/changes/bound-remote-lifecycle-accounting/design.md), [requirements](openspec/changes/bound-remote-lifecycle-accounting/specs/remote-lifecycle-accounting/spec.md), [policy and call inventory](openspec/changes/bound-remote-lifecycle-accounting/supporting-docs/call-inventory.md), [source-only handoff](openspec/changes/bound-remote-lifecycle-accounting/tasks.md). Exact paired acceptance is pending.
 

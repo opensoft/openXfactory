@@ -5,5 +5,7 @@ origin:
   id: openXfactory:adhoc:2026-12-30-extend-headless-api-shape
   reason: >-
     A shared client for xMind needs points that the API shape leaves open. Brett Heap chose to add them to the shape. Its pull request had already been merged, so they are a change of their own.
+  approved_by: Brett Heap in session, recorded in review/ratification.md
+  approved_on: '2026-12-30'
   proposed_by: Claude at Brett Heap's request
   proposed_on: 2026-12-30

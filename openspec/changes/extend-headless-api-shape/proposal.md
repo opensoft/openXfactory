@@ -1,5 +1,6 @@
 ---
-Status: draft
+Status: ratified
+Ratified: 2026-12-30 by Brett Heap at 3c99657e1 (review/ratification.md)
 Authored: 2026-12-30
 Kind: governance
 code_surface: openxFactory
@@ -48,7 +49,7 @@ None.
 
 ## Impact
 
-- **The feature that builds the shape** should include these rules, if the owner agrees. If it writes its record formats first, they have to change again.
+- **The feature that builds the shape** includes these rules from the start, as the owner decided. If it writes its record formats first, they have to change again.
 - **Every factory that accepts commands** adds the lookup by key and the rule for late withdrawal.
 - **A factory with private records** makes sure that somebody can always close uncertain work, also after a consent ends.
 - **A factory without private records or shared catalogues** says so with empty lists.

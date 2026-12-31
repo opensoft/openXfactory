@@ -1,6 +1,7 @@
 # Design: what a shared client needs from the API shape
 
-Status: draft
+Status: ratified
+Ratified by: extend-headless-api-shape
 
 ## Context
 
@@ -90,9 +91,9 @@ A caller may see a record while hidden work holds it. A command then gets `resou
 
 ## Owner decisions
 
-Brett Heap chose on 30 December 2026 to add these points to the shape, before its pull request was found to be merged. That isn't approval of this text. Still open:
+Brett Heap accepted all four recommendations on 30 December 2026 ([record](review/ratification.md)).
 
 1. **Approve this exact text as part of version 1,** although it changes two meanings? Recommended.
 2. **Does the feature that builds the shape include it from the start?** Recommended, because it affects the record formats and routes that are built first.
 3. **Accept that a busy reply hints at hidden work?** Recommended. The reply names nobody.
-4. **Must a domain with private records always name somebody who can close uncertain work after a consent ends?** Recommended, because the work would otherwise hold its resource for ever. The cost is that this person sees one operation about a patient who withdrew consent. This rule is new and was not among the points that the owner chose.
+4. **Must a domain with private records always name somebody who can close uncertain work after a consent ends?** Recommended, because the work would otherwise hold its resource for ever. The cost is that this person sees one operation about a patient who withdrew consent. This rule came from the review of the draft, after the owner had chosen the other points.
