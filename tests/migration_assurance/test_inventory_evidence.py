@@ -619,6 +619,107 @@ def test_unrelated_or_unverified_draft_is_ineligible(handoff, proposal):
 FORK = "https://github.com/example/openXfactory.git"
 
 
+def _commit_packet(repo, handoff, origin):
+    inventory.git(repo, "remote", "add", "origin", origin)
+    for side in handoff[2:]:
+        shutil.copytree(side, repo, dirs_exist_ok=True)
+        inventory.git(repo, "add", "openspec")
+        inventory.git(repo, "-c", "user.name=Fixture", "-c", "user.email=test@example.invalid",
+                      "commit", "-qm", side.name)
+    return inventory.git(repo, "rev-parse", "HEAD").decode().strip()
+
+
+def _report_without_install(monkeypatch, tmp_path, repo, before, after):
+    def rehearse(_out, _temp, _left, _right, _candidate, _slug, report):
+        report.update(validation={}, archives=[])
+
+    monkeypatch.setattr(command, "rehearse", rehearse)
+    manifest = tmp_path / "candidate.yaml"
+    manifest.write_text("fixture")
+    monkeypatch.setenv(command.SELECTOR, str(manifest))
+    out = tmp_path / "report"
+    assert command.main(["compare", "--repo", str(repo), "--before", before,
+                         "--after", after, "--candidate-pin", str(manifest),
+                         "--output", str(out)]) == 1
+    return json.loads((out / "report.json").read_bytes())
+
+
+@pytest.mark.parametrize("linked,origin", [(False, FORK), (True, FORK), (True, FACTORY)])
+def test_lease_command_reads_requested_checkout_despite_inherited_git(
+        handoff, tmp_path, monkeypatch, linked, origin):
+    chosen, other = tmp_path / "chosen", tmp_path / "other"
+    _init_git(monkeypatch, chosen)
+    _init_git(monkeypatch, other)
+    canonical = origin == FACTORY
+    expected = _commit_packet(chosen, handoff, origin)
+    parent = inventory.git(chosen, "rev-parse", "HEAD^").decode().strip()
+    (other / "unrelated").touch()
+    inventory.git(other, "add", "unrelated")
+    assert _commit_packet(other, handoff, FORK if canonical else FACTORY) != expected
+    if linked:
+        target = tmp_path / "linked"
+        inventory.git(chosen, "worktree", "add", "-q", "--detach", str(target), "HEAD")
+    else:
+        target = chosen
+    foreign = other / ".git"
+    monkeypatch.setenv("GIT_DIR", str(foreign))
+    monkeypatch.setenv("GIT_WORK_TREE", str(other if canonical else target))
+    monkeypatch.setenv("GIT_COMMON_DIR", str(foreign))
+    monkeypatch.setenv("GIT_OBJECT_DIRECTORY", str(foreign / "objects"))
+    monkeypatch.setenv("GIT_INDEX_FILE", str(foreign / "index"))
+    report = _report_without_install(monkeypatch, tmp_path, target, "HEAD^", "HEAD")
+    assert report["repository"] == ("opensoft/openXfactory" if canonical else "example/openXfactory")
+    assert (report["before"], report["after"]) == (parent, expected)
+    assert report["verdict"] == ("REVIEW" if canonical else "BLOCKED")
+    assert not report["release_authorized"]
+    assert any("unchecked owner verification" in why for _, why in report["review"]) == canonical
+    assert os.environ["GIT_DIR"] == str(foreign)
+
+
+def test_lease_command_rejects_another_linked_checkout(tmp_path, monkeypatch):
+    repo = tmp_path / "repo"
+    _init_git(monkeypatch, repo)
+    inventory.git(repo, "-c", "user.name=Fixture", "-c", "user.email=test@example.invalid",
+                  "commit", "--allow-empty", "-qm", "fixture")
+    linked = tmp_path / "linked"
+    inventory.git(repo, "worktree", "add", "-q", "--detach", str(linked), "HEAD")
+    alias = tmp_path / "alias"
+    alias.mkdir()
+    shutil.copyfile(linked / ".git", alias / ".git")
+    with pytest.raises(ValueError, match="checkout"):
+        command._check_checkout(alias)
+
+
+@pytest.mark.parametrize("scope", ["worktree", "include", "global"])
+def test_lease_origin_requires_a_checkout_binding(tmp_path, monkeypatch, scope):
+    repo = tmp_path / "repo"
+    _init_git(monkeypatch, repo)
+    if scope == "worktree":
+        inventory.git(repo, "config", "extensions.worktreeConfig", "true")
+        inventory.git(repo, "config", "--worktree", "remote.origin.url", FACTORY)
+    else:
+        config = tmp_path / "origin.config"
+        inventory.git(repo, "config", "--file", str(config), "remote.origin.url", FACTORY)
+        if scope == "global":
+            monkeypatch.setenv("GIT_CONFIG_GLOBAL", str(config))
+            with pytest.raises(ValueError, match="No repository or worktree origin"):
+                command._checkout_origin(repo)
+            return
+        inventory.git(repo, "config", "include.path", str(config))
+    assert command._checkout_origin(repo) == FACTORY
+    assert command._review_origin(repo, FACTORY) == FACTORY
+
+
+def test_lease_command_keeps_external_url_rewrites_visible(tmp_path, monkeypatch):
+    repo = tmp_path / "repo"
+    _init_git(monkeypatch, repo)
+    inventory.git(repo, "remote", "add", "origin", FACTORY)
+    config = tmp_path / "external.config"
+    inventory.git(repo, "config", "--file", str(config), f"url.{FORK}.insteadOf", FACTORY)
+    monkeypatch.setenv("GIT_CONFIG_GLOBAL", str(config))
+    assert command._review_origin(repo, FACTORY) is None
+
+
 @pytest.mark.parametrize("urls,rewrite,verdict", [
     ([FACTORY], False, "REVIEW"),
     ([FORK, FACTORY], False, "BLOCKED"),
@@ -643,19 +744,8 @@ def test_lease_command_requires_one_matching_fetch_url(
         shutil.copytree(handoff[i + 2], dest)
         return {**handoff[i], "commit": ref}
 
-    def rehearse(_out, _temp, _left, _right, _candidate, _slug, report):
-        report.update(validation={}, archives=[])
-
     monkeypatch.setattr(command, "snapshot", snapshot)
-    monkeypatch.setattr(command, "rehearse", rehearse)
-    manifest = tmp_path / "candidate.yaml"
-    manifest.write_text("fixture")
-    monkeypatch.setenv(command.SELECTOR, str(manifest))
-    out = tmp_path / "report"
-    assert command.main(["compare", "--repo", str(repo), "--before", "before",
-                         "--after", "after", "--candidate-pin", str(manifest),
-                         "--output", str(out)]) == 1
-    report = json.loads((out / "report.json").read_bytes())
+    report = _report_without_install(monkeypatch, tmp_path, repo, "before", "after")
     assert report["verdict"] == verdict and not report["release_authorized"]
     assert any(p == LEASE_FILE for p, _ in report["blocks"]) == (verdict == "BLOCKED")
     assert any("unchecked owner verification" in why for _, why in report["review"]) == (

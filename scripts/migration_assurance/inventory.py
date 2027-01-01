@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import difflib
 import hashlib
+import os
 import re
 import subprocess
 from collections import Counter
@@ -28,10 +29,27 @@ def digest(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
+# Git hooks export repository-local state that can override even an explicit -C.
+# Preserve the caller's URL rewrite rules so a redirected fetch still refuses.
+_REPOSITORY_ENV = frozenset({
+    "GIT_DIR", "GIT_WORK_TREE", "GIT_IMPLICIT_WORK_TREE", "GIT_COMMON_DIR",
+    "GIT_INDEX_FILE", "GIT_OBJECT_DIRECTORY", "GIT_ALTERNATE_OBJECT_DIRECTORIES",
+    "GIT_CONFIG", "GIT_PREFIX", "GIT_GRAFT_FILE", "GIT_SHALLOW_FILE",
+    "GIT_REPLACE_REF_BASE", "GIT_QUARANTINE_PATH",
+})
+
+
+def git_environment():
+    """Use local objects only and never modify the caller's environment."""
+    env = {k: v for k, v in os.environ.items() if k not in _REPOSITORY_ENV}
+    env.update(GIT_ALLOW_PROTOCOL="", GIT_NO_LAZY_FETCH="1", GIT_TERMINAL_PROMPT="0")
+    return env
+
+
 def git(repo: Path, *args: str, data=None) -> bytes:
     return subprocess.run(
         ["git", "--no-replace-objects", "-C", str(repo), *args], input=data,
-        stdout=subprocess.PIPE, check=True, timeout=180,
+        stdout=subprocess.PIPE, check=True, timeout=180, env=git_environment(),
     ).stdout
 
 

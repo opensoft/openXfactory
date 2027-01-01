@@ -78,6 +78,29 @@ def test_gate_without_a_matching_completion_is_incomplete(tmp_path, monkeypatch,
         run_shared(tmp_path, monkeypatch, body)
 
 
+def test_shared_gate_uses_selected_identity_over_inherited_git(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+    from unittest.mock import patch
+
+    repo = tmp_path / "target"
+    (repo / "openspec").mkdir(parents=True)
+    inherited = "'remote.origin.url=https://example.invalid/other.git'"
+    monkeypatch.setenv("GIT_CONFIG_PARAMETERS", inherited)
+    monkeypatch.setenv("GIT_DIR", str(tmp_path / "foreign"))
+    monkeypatch.setattr(rh, "validate", lambda *args: {})
+
+    def invoke(_out, _argv, shared, env):
+        assert "GIT_DIR" not in env
+        with patch.dict(os.environ, env, clear=True):
+            assert rh.verifier.repository_identity(shared) == "selected"
+        return SimpleNamespace(returncode=0, stdout=rh.completion(shared, 0).encode())
+
+    monkeypatch.setattr(rh, "invoke", invoke)
+    rh._validation_runs(tmp_path, repo, rh._hashes(repo), tmp_path / "pin",
+                        "example/selected.git", None, rh.git_environment())
+    assert os.environ["GIT_CONFIG_PARAMETERS"] == inherited
+
+
 def test_completed_gate_preserves_original_candidate_exception(tmp_path, monkeypatch):
     receipt = run_shared(tmp_path, monkeypatch, "return 1")
     assert receipt["shared_gate"] == 1 and receipt["shared_completed"]
@@ -100,9 +123,11 @@ def test_original_manifest_rotation_cannot_change_installer_or_gate(candidate, t
     tree = tmp_path / "tree"
     (tree / "openspec/specs/one").mkdir(parents=True)
     (tree / "openspec/specs/one/spec.md").write_text("initial")
+    monkeypatch.setenv("GIT_DIR", str(tmp_path / "foreign"))
     reads = []
 
     def invoke(out, argv, cwd, env):
+        assert "GIT_DIR" not in env
         if "--pin" in argv:
             selected = Path(argv[argv.index("--pin") + 1])
             assert str(selected) == env[rh.SELECTOR]

@@ -60,7 +60,7 @@ def test_broken_candidate_is_an_incomplete_run(tmp_path, monkeypatch, capsys, bo
     def fake_git(root, *parts):
         if parts[0] == "rev-parse":
             return str(repo).encode()
-        return b"https://github.com/example/factory.git"
+        return b"local\0https://github.com/example/factory.git\0"
 
     def snapshot(root, ref, dest):
         Path(dest).mkdir()
