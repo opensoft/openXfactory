@@ -159,6 +159,7 @@ Core domain-neutral docs:
 - [Factory MCP Conformance — Validator and Implementation Records](docs/factory-mcp-conformance.md)
 - [Factory MCP authorization profile: Speckit feature 039](specs/039-factory-mcp-auth-profile/spec.md) (the realization of the ratified `amend-factory-mcp-conformance-auth-profile` (#1274, landed `93d13d6c`): the authorization block a deployed declaration carries, with its RS256 baseline, audience binding and RFC 9728 metadata path; the *Unavailable dependency* scenario narrowed to error-inventory codes; and per-domain error vocabularies. [Plan](specs/039-factory-mcp-auth-profile/plan.md), [research](specs/039-factory-mcp-auth-profile/research.md), [tasks](specs/039-factory-mcp-auth-profile/tasks.md), [verification](specs/039-factory-mcp-auth-profile/verification.md))
 - [Architecture](docs/architecture.md)
+- [Public contributions](docs/public-contributions.md) (draft plan: how a change from a fork is reviewed, tested and merged)
 - [Terminology And Repository Topology](docs/terminology-and-repo-topology.md)
 - [openXdox — Capability Naming Record](docs/openxdox-naming.md) (the neutral review-and-disposition workbench; handle `dox`, surface `doxBench`)
 - [omniWorker — Product And Machine Naming Record](docs/omniworker-naming.md) (the worker-host product; repository `OmniWorker-Install`, machine keys `omniworker`; Cloud PC template `%USERNAME:7%-%RAND:5%`, rendering `Omni001-XEAON` — **amended 2026-09-08, see that record's Amendments § A1**, which supersedes the `CPC-OXF-%USERNAME:7%` this line carried: Windows 365 requires a random `%RAND:y%` segment in every device-name template)
@@ -635,6 +636,9 @@ Every DomainxFactory must validate against the canonical contract:
   · [Public assemblies and checks](openspec/changes/split-factory-components/review/qualification.md)
   · [Foundry mount merged](https://github.com/opensoft/openXmuscle/pull/1)
   · Reference stack adoption pending
+
+- [accept-public-contributions](openspec/changes/accept-public-contributions/proposal.md)
+  — draft [PR #1416](https://github.com/opensoft/openXfactory/pull/1416) that reviews pull requests from forks before testing them. Not ratified.
 
 - [give-omnigate-its-own-triad](openspec/changes/give-omnigate-its-own-triad/proposal.md)
   — [ratified 2026-12-29](openspec/changes/give-omnigate-its-own-triad/review/ratification.md). Gives omniGate its own public repositories, selected by openXfoundry ([PR #1414](https://github.com/opensoft/openXfactory/pull/1414)). The [three repositories](https://github.com/opensoft/omniGate) exist. No code has moved yet.

@@ -1,0 +1,11 @@
+schema: spec-driven
+created: 2026-12-29
+origin:
+  kind: ad_hoc
+  id: openXfactory:adhoc:2026-12-29-accept-public-contributions
+  reason: >-
+    The repository is public, but no rule says how a contribution from outside is
+    reviewed, tested and merged. Brett Heap asked on 2026-12-29 for review before
+    testing, with every merge approved by the owner in this first step.
+  proposed_by: Claude at Brett Heap's request
+  proposed_on: 2026-12-29
