@@ -293,6 +293,7 @@ rows:
   gate-code-surface-declarations: {state: archived, class: co-modifier, declares: [], depth: 0, prose: false, moved_by: "#1108", moved_on: "2026-09-18"}
   gate-realization-axis-vocabulary: {state: archived, class: co-modifier, declares: [], depth: 0, prose: false, moved_by: "#1022", moved_on: "2026-09-13"}
   give-omnigate-its-own-triad: {state: active, class: co-modifier, declares: [split-factory-components], depth: 1, prose: false, moved_by: "#1414", moved_on: "2026-12-29"}
+  give-openxteams-its-own-triad: {state: active, class: co-modifier, declares: [give-omnigate-its-own-triad], depth: 2, prose: false, moved_by: "#1422", moved_on: "2026-12-30"}
   govern-archived-record-edits: {state: archived, class: co-modifier, declares: [govern-openspec-corpus-membership], depth: 1, prose: false, moved_by: "#845", moved_on: "2026-09-09"}
   govern-derived-pin-reachability: {state: archived, class: sole, declares: absent, prose: false, moved_by: "#623", moved_on: "2026-09-03"}
   govern-openspec-corpus-membership: {state: archived, class: co-modifier, declares: absent, prose: false, moved_by: "#623", moved_on: "2026-09-03"}
