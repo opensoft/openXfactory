@@ -4,7 +4,9 @@ Status: draft
 
 This is the required domain-neutral xFactory workflow contract from approved intent through final enforcement.
 
-`openxFactory` defines the rail. Domain factory repos define the domain-specific execution.
+`openxFactory` defines the workflow rail. Domain factory repos define the
+work that runs through xFactory Omnigate. Omnigent is the current execution
+provider.
 
 ## Required Workflow
 
@@ -13,7 +15,7 @@ This is the required domain-neutral xFactory workflow contract from approved int
 3. The appropriate domain factory accepts the approved scope.
 4. The domain factory decomposes the scope into bounded, traceable, reviewable work units.
 5. openxFactory/xFactory gates determine which work units are admitted for execution.
-6. The domain Omnigent layer runs bounded domain agents under the approved scope.
+6. xFactory Omnigate runs bounded domain agents under the approved scope.
 7. Deterministic checks or domain-specific validation run where applicable.
 8. Domain review runs before any external enforcement or clinical/business action.
 9. Hermes or the configured governance layer approves admission to the next state.
@@ -29,7 +31,7 @@ Hermes-approved intent
   -> openxFactory/xFactory contract and gate context
   -> domain factory accepts the work
   -> domain factory decomposes into bounded work units
-  -> domain Omnigent executes approved domain work
+  -> xFactory Omnigate executes approved domain work
   -> deterministic/domain validation runs
   -> domain review package is produced
   -> Hermes/governance admits next state

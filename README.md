@@ -24,6 +24,8 @@ Use these terms precisely:
   Domain, Tenant, and Subject layers. Hermes is the current management provider.
   The [released layer vocabulary](contracts/policies/layer-vocabulary.yaml)
   defines the Hermes display names and role keys.
+- **xFactory Omnigate** is the execution layer for bounded domain work.
+  Omnigent is the current execution provider.
 - A `DomainxFactory` is an instantiated domain stack such as `MedxFactory`,
   `LedgerxFactory`, `OpsxFactory`, `AdxFactory`, or `codexFactory`.
 
@@ -57,10 +59,10 @@ xFactory layer
 Domain factory repos
   own domain-specific execution behavior.
 
-Domain Omnigent layers
-  run bounded domain agents under Hermes policy and xFactory layer gates,
-  including expert memory and knowledge DB access through xFactory context
-  packets.
+xFactory Omnigate
+  runs bounded domain work under Foremen policy and xFactory layer gates.
+  Omnigent is the current execution provider. Workers access expert memory
+  and knowledge databases through xFactory context packets.
 
 External enforcement systems
   enforce final state where applicable.
