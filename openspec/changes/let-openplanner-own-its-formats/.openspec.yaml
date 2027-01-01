@@ -1,0 +1,10 @@
+schema: spec-driven
+created: 2026-12-31
+origin:
+  kind: ad_hoc
+  id: openXfactory:adhoc:2026-12-31-let-openplanner-own-its-formats
+  reason: >-
+    Brett Heap decided that openPlanner owns its plan format, so that it can run
+    without the factory, and asked for the rule change that this needs.
+  proposed_by: Claude at Brett Heap's request
+  proposed_on: '2026-12-31'
