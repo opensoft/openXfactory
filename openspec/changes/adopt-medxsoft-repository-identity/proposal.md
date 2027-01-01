@@ -1,6 +1,6 @@
 ---
-code_surface: openxFactory (RENAME at realization, `opensoft/MedxFactory` -> `MedxSoft/MedxFactory`, twenty occurrences across fifteen files: `contracts/hermes-runtime/fixtures/domain-regression-inventory.yaml` — the entry ALSO moves to the head of `entries`, because the list is bytewise sorted by repository and `M` sorts before `o`; `contracts/hermes-runtime/fixtures/regression/digest-mismatch.yaml`, `duplicate-repository.yaml`, `missing-exclusion-reason.yaml`; `contracts/hermes-runtime/README.md`; `contracts/omnigent/examples/fixtures/negative/manifest-dual-domain-overlay.yaml`; `examples/installation/domain-overlay-examples.yaml`; `tests/hermes_runtime_contracts/test_domain_regression.py` — `PINNED_TABLE` respelled AND reordered in the same commit as the fixture, its `sorted(..., key=lambda value: value.encode("utf-8"))` assertion being the thing that makes the reorder mandatory rather than cosmetic; and the live documents `docs/architecture.md`, `docs/workflow-contract.md`, `docs/terminology-and-repo-topology.md`, `docs/omnigent-constitution.md`, `docs/contract-versioning-policy.md`, `docs/xfactory-domain-factory-model.md` (five hits) and `README.md` (two hits). ADD `contracts/policies/repository-identity.yaml` plus its `contracts/manifest.yaml` entry and `contracts/CHANGELOG.md` release note. NO change to any schema, field name, `$id`, `contract_id`, `contract_schema_version`, digest-identity rule, validator behaviour, check family, or check-family numeral; no file is renamed or moved; no domain repository's `stack.yaml` is touched, openxFactory not pinning domain repos in either direction; and NOT ONE BYTE of the ten occurrences across eight files listed under § What this deliberately does not change.)
-target_release: next additive contract bundle (allocated at realization per docs/contract-versioning-policy.md; NO minor is reserved here, the policy forbidding a proposal to reserve one before merge order is known). A BUNDLE IS OWED AND THE REASON IS MEASURED, not assumed: six of the fifteen edited files are members of the declared `contract-v2.0` digest inventory — the regression inventory fixture, its three negative fixtures, `contracts/hermes-runtime/README.md` and `docs/contract-versioning-policy.md` — and none is in `scripts/doc_health/release_inventory.py`'s three-path `EDITORIAL` set, so each moved blob is an `ERROR`-severity `release-inventory-drift` finding and a red `verify-commit` on a non-editorial member until the cut re-baselines the inventory. The change class is ADDITIVE (minor): a repository's OWNER segment moves, no shape moves, and every pinned consumer of `contract-v2.0` keeps resolving byte-identically because a published bundle is never rewritten.
+code_surface: openxFactory (At realization, classify both former identities at the integration revision. Rename live references only. At `7ed23382f` the 20 live `opensoft/MedxFactory` references across 15 files are listed below. Reorder the regression fixture and `PINNED_TABLE` together. Preserve frozen paths and bytes, including the README transfer record and policy preamble. Append only missing confirmed mappings to `contracts/policies/repository-identity.yaml`, update its single `contracts/manifest.yaml` digest only if policy bytes change and record actual additions and retentions in `contracts/CHANGELOG.md`.)
+target_release: next additive contract bundle (allocated at realization per docs/contract-versioning-policy.md, no minor reserved). Eight live rename targets are non-editorial members of both `contract-v2.0` and `contract-v4.9`. Measure the actual intersection again at integration. Verify the policy digest separately. Published bundles remain byte-identical.
 Status: draft
 Proposed: 2026-08-27
 Origin: The GitHub transfer of `opensoft/MedxFactory` and `opensoft/MedxEHR` to the `MedxSoft` organization on 2026-08-26, and the per-surface disposition set relayed with it. Operational rewiring (git remotes, aggregation `.gitmodules`, `medx-roottruth-install` deploy manifests and pins) landed the same day outside OpenSpec; this packet exists for the part that did not — repository identity inside governed contract content.
@@ -16,17 +16,18 @@ still names it at its old address.** On 2026-08-26 `opensoft/MedxFactory` and
 rewired the same day and is not in question here.
 
 The half that remains is not operational. `opensoft/MedxFactory` is a
-**normative value** in openxFactory:
+**normative value** in openxFactory. The following locations are from
+`7ed23382f`.
 
 | where | what it is |
 | --- | --- |
-| `contracts/hermes-runtime/fixtures/domain-regression-inventory.yaml:21` | the canonical repository key of one of the five entries in the supported-domain regression DENOMINATOR that gates every bundle publication |
-| `fixtures/regression/{digest-mismatch,duplicate-repository,missing-exclusion-reason}.yaml` | the same key inside three negative fixtures that prove the denominator's failure modes |
+| `contracts/hermes-runtime/fixtures/domain-regression-inventory.yaml:29` | the canonical repository key of one of the five entries in the supported-domain regression DENOMINATOR that gates every bundle publication |
+| `contracts/hermes-runtime/fixtures/regression/{digest-mismatch,duplicate-repository,missing-exclusion-reason}.yaml` | the same key inside three negative fixtures that prove the denominator's failure modes |
 | `contracts/hermes-runtime/README.md:126` | the prose enumeration of that denominator |
 | `contracts/omnigent/examples/fixtures/negative/manifest-dual-domain-overlay.yaml:18` | the `repository:` of a domain overlay in a negative omnigent manifest fixture |
 | `examples/installation/domain-overlay-examples.yaml:8` | `domain_factory_repo:` in the canonical installation example |
-| `tests/hermes_runtime_contracts/test_domain_regression.py:67` | `PINNED_TABLE`, which pins the fixture row-for-row |
-| seven live governance documents | the repository named as the medical domain's canonical home |
+| `tests/hermes_runtime_contracts/test_domain_regression.py:73` | `PINNED_TABLE`, which pins the fixture row-for-row |
+| seven governance documents (two live README mentions, five in the domain factory model and one in each of the other five documents) | the repository named as the medical domain's canonical home |
 
 **The redirect is a grace period, not an identity.** GitHub redirects the old
 owner today and stops the moment `opensoft` reuses either name — a real
@@ -34,14 +35,9 @@ possibility for a name that organization used for months. Governed content that
 resolves only through a redirect is content whose correctness depends on nobody
 creating a repository, which is not a property a contract may rest on.
 
-**And ten of the thirty occurrences MUST NOT be touched.** Archived change
-packets, a dated decision record, and three point-in-time verification tables
-carrying commit SHAs and stack digests all name the repository as it was named
-when they were written. Rewriting them would falsify recorded verification.
-That is the same shape `adopt-subject-tenant-domain-vocabulary` faced on
-2026-07-23 and answered the same way: rename the live surfaces, freeze the
-recorded spellings, and publish a small machine-readable mapping so the frozen
-strings stay interpretable rather than merely stale.
+The same file can carry different obligations. In `README.md` two statements
+identify the current repository and a dated entry records the transfer from
+its former owner. Change the two live references and preserve the record.
 
 ## The precedent this follows, cited
 
@@ -65,91 +61,84 @@ This change is the repository-identity instance of that pattern:
 
 ## What Changes
 
-- **Add the `repository-identity` capability** (four ADDED requirements, no
+- **Extend the existing `repository-identity` capability** (four ADDED requirements, no
   MODIFIED block anywhere): what canonical repository identity is and where the
   current spelling is owed; the obligation to publish a transfer mapping
   machine-readably; the freeze on immutable and dated records; and the change
   class a transfer takes when it moves a release-surface member.
-- **Add `contracts/policies/repository-identity.yaml`** (`schema_version: 1`,
-  `kind: repository_identity`, sibling of `layer-vocabulary.yaml`), recording
-  BOTH 2026-08-26 transfers — `opensoft/MedxFactory -> MedxSoft/MedxFactory` and
-  `opensoft/MedxEHR -> MedxSoft/MedxEHR` — with the transfer date and the
-  redirect's status. Registered in `contracts/manifest.yaml` with a per-file
-  `sha256` and a `consumption_rule`, exactly as `layer-vocabulary` is.
-- **Rename the twenty live occurrences across fifteen files** listed in
-  `code_surface`, at realization and not in this proposal.
-- **Re-cut the contract bundle**, because six edited files are members of the
-  declared `contract-v2.0` digest inventory. Allocated late per the versioning
-  policy's realization order.
-- **Leave `opensoft/MedxEHR` with no live openxFactory surface to rename**,
-  measured rather than assumed: `MedxEHR` occurs in this repository only as a
-  BARE member name (`--aggregate-members MedxFactory,openChart,MedxEHR,HealthLinc`
-  in the doc-health workflow, the `medx-clinical` dashboard grouping, and their
-  tests), never owner-qualified. **A transfer moves the OWNER segment only**, so
-  bare-name enumerations are correct before and after and are not edited. The
-  mapping still records the transfer, because the point of the mapping is that a
-  frozen string encountered anywhere resolves.
+- **Resolve both 2026-08-26 transfers** in `contracts/policies/repository-identity.yaml`.
+  They map `opensoft/MedxFactory` to `MedxSoft/MedxFactory` and `opensoft/MedxEHR`
+  to `MedxSoft/MedxEHR`. Check confirmation evidence. Retain exact completed
+  rows, append only missing rows and stop on conflicts or duplicates. Verify
+  the existing manifest digest before and after. Update it only when the
+  policy bytes change.
+- **Rename live references at realization** according to the integration scan.
+  At `7ed23382f` only MedxFactory needs live edits. MedxEHR still needs its
+  mapping. Leave canonical addresses and bare member names alone.
+- **Re-cut the bundle** for the changed release members. Allocate the additive
+  minor at integration per the versioning policy.
 
 ## What this deliberately does not change
 
-Ten occurrences across eight files keep their recorded spelling and are read
-through the mapping:
+The 2026-08-27 count in `.openspec.yaml` and the README describes `86b7ca3f4`,
+the parent of proposal commit `6c2002aaa`. It had 30 former MedxFactory
+references across 23 files, with 20 live in 15 and 10 protected in eight.
+It had no former owner-qualified MedxEHR references. Six of those ten
+protected occurrences survive. The four examples of an unrelated `GH_REPO`
+value were in `scripts/ideation_dashboard/session_pr.py` and
+`tests/ideation-dashboard/test_session_confinement.py`, both now absent.
 
-- **`openspec/changes/archive/**` and any active change's `evidence/`.** Two
-  occurrences today, both in
-  `2026-08-27-add-hermes-customer-subject-runtime-contract/evidence/`. An
-  archived packet is immutable; this is the rule `supersede-lost-pin-baseline`
-  refused to break for a pin nobody could resolve, and it is not broken here for
-  a name that still resolves.
-- **`docs/decisions/0002-xfactory-aggregation-repo.md:86`.** A dated decision
-  record stating the clone URL as it was decided.
-- **The three `specs/005-customer-subject-runtime/` tables** —
-  `research.md:217`, `contracts/release-and-consumer-pin.md:64`, and
-  `us4-provider-handoff/shared-interface-contract.md:111`. Dated point-in-time
-  VERIFICATION tables carrying commit SHAs and stack digests. Rewriting the
-  repository column would state that a verification ran against an address that
-  did not exist when it ran, which falsifies the record rather than updating it.
-- **`scripts/ideation_dashboard/session_pr.py:209` and
-  `tests/ideation-dashboard/test_session_confinement.py` (three occurrences).**
-  The string there is an arbitrary example `GH_REPO` value inside prose and a
-  fixture about recorded confinement behaviour — it is not repository identity,
-  and changing it would edit a recorded incident narrative for no gain.
+The following counts use committed blobs at `7ed23382f`, excluding this packet
+only. They agree with the review at `31550b3e4`. Repeat the classification at
+integration. Counts alone cannot prove preservation.
 
-Also unchanged: no schema, no field name, no `$id` or `contract_id`, no
-`contract_schema_version`, no digest-identity rule, no validator, no check
-family and no family numeral. No file is renamed or moved. No domain
-repository's `stack.yaml` is touched.
+| Former identity | Live | Frozen history | Existing lookup keys | Other exclusions | Total occurrences / distinct files |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `opensoft/MedxFactory` | 20 | 16 | 0 | 0 | 36 / 30 |
+| `opensoft/MedxEHR` | 0 | 5 | 0 | 0 | 5 / 5 |
+
+The 30 MedxFactory paths split into 14 live-only files, 15 history-only
+files and one mixed file (`README.md`). All five MedxEHR paths carry only
+history for that identity and also occur in the MedxFactory set. No match
+belongs to another active change at this revision.
+
+- Keep all archived packets and dated evidence intact. The archive accounts
+  for nine MedxFactory occurrences and three MedxEHR occurrences, including
+  the two original Hermes evidence files and later archives.
+- Preserve the MedxFactory entry in `docs/decisions/0002-xfactory-aggregation-repo.md`,
+  three tables under `specs/005-customer-subject-runtime/` and the dated
+  inventory in `specs/030-realize-codexfactory-identity/research.md`.
+- Preserve both names in the README OpenSpec transfer record and
+  the policy authorship preamble (lines 31–32). These are historical text.
+  Actual `transfers[].former` fields are lookup keys accounted for separately.
+
+No schema, field name, `$id`, `contract_id`, `contract_schema_version`,
+digest-identity rule, validator, check family or family numeral changes.
+No file moves or changes name. No domain repository's `stack.yaml` changes.
 
 ## Capabilities
 
-### New Capabilities
+### Modified Capabilities
 
 - `repository-identity`: canonical `<owner>/<repo>` identity for governed
   repositories, the published transfer mapping, the freeze on immutable and
   dated records, and the change class a transfer takes.
 
-## Why a new capability rather than an existing one
+## Updated dependency, 2026-12-29
 
-Measured against the fifty-two promoted capabilities. Only two name a repository
-in `owner/repo` form at all — `repo-boundary-governance` (three occurrences) and
-`shared-contract-ownership` (two) — and both use the spelling to say WHICH
-repository owns WHAT, never how a repository is identified or what happens when
-its address moves. `repo-boundary-governance`'s own requirements are
-authority-and-scope requirements ("Canonical workflow authority", "Install
-repository scope"); adding an identity rule there would put a naming obligation
-inside an ownership boundary and make every later transfer look like a boundary
-change. Nothing in `openspec/specs/` mentions repository transfer or an owner
-redirect. The gap is real and it is the same gap `adopt-subject-tenant-domain-vocabulary`
-found for layer names, so it takes the same answer: a small new capability that
-owns naming, cited by the surfaces that use it.
+The earlier plan assumed this change would create the mapping. The ratified
+`adopt-codexfactory-repository-identity` amendment created and registered it
+first. The promoted `repository-identity` capability already owns transfers.
+Keep its four existing requirements and add only the four distinct rules here.
+Preserve the historical attribution in the promoted record for separate review.
 
 ## Impact
 
-- **Affected specs:** `repository-identity` (NEW; ADDED requirements only). No
+- **Affected specs:** `repository-identity` (existing capability with ADDED requirements only). No
   MODIFIED block against any promoted capability, and
   `release-surface-integrity` is CITED rather than restated or widened.
-- **Affected contracts:** `contracts/policies/repository-identity.yaml` (new,
-  additive), `contracts/manifest.yaml`, `contracts/CHANGELOG.md`, and a new
+- **Affected contracts:** `contracts/policies/repository-identity.yaml` (zero to
+  two additions), `contracts/manifest.yaml`, `contracts/CHANGELOG.md` and a new
   `contracts/releases/<bundle-tag>.digests.yaml` at the cut.
 - **Affected fixtures and tests:** the regression inventory fixture, its three
   negative fixtures, the omnigent negative manifest fixture, the installation
@@ -157,11 +146,14 @@ owns naming, cited by the surfaces that use it.
 - **Affected docs:** `docs/architecture.md`, `docs/workflow-contract.md`,
   `docs/terminology-and-repo-topology.md`, `docs/omnigent-constitution.md`,
   `docs/contract-versioning-policy.md`, `docs/xfactory-domain-factory-model.md`,
-  `README.md` (prose plus the OpenSpec Records entry and doc index).
-- **Predicted check movement:** `release-inventory-drift` gains six
-  `ERROR`-severity findings the moment the renames land and returns to zero at
-  the cut; that transient is the reason the cut is sequenced inside this change
-  rather than deferred.
+  `README.md` (live prose only, preserving the dated OpenSpec record).
+- **Release evidence.** The original estimate of six omitted
+  `docs/terminology-and-repo-topology.md` and `docs/xfactory-domain-factory-model.md`.
+  The corrected intersection is eight non-editorial members for each of
+  `contract-v2.0` and `contract-v4.9`. Neither inventory directly lists the
+  policy. Verify its separate manifest registration and require zero drift
+  after the cut (design § 5).
+
 - **Operational rewiring: ALREADY DONE, OUTSIDE THIS CHANGE.** Git remotes, the
   aggregation `.gitmodules`, and `medx-roottruth-install`'s deploy manifests and
   pins (commit `d028336`) were rewired 2026-08-26. This proposal neither repeats

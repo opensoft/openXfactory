@@ -3,15 +3,13 @@
 ## ADDED Requirements
 
 ### Requirement: Canonical repository identity
-A governed repository SHALL be named on live normative surfaces by its CURRENT canonical `<owner>/<repo>` identity, and a host-provided redirect from a former identity MUST NOT be treated as that identity.
-A live normative surface is any surface a reader or a validator resolves as
-current: contract files and their fixtures, examples, tests that pin those
-fixtures, and governance documents whose `Status:` is `draft`, `staged`,
-`ratified`, `standard`, or `record`-in-force. The owner segment is part of the
-identity: a repository whose owner changes has a new canonical identity even
-though its name, its history, its commits and its blob digests are unchanged.
-A redirect published by the hosting provider is a grace period, because it
-lapses when the former owner reuses the name.
+Live normative surfaces SHALL use a governed repository's current canonical
+`<owner>/<repo>` identity. A redirect MUST NOT count as identity. Live
+surfaces include all those read or validated as current, including
+contracts, fixtures, examples, fixture-pinning tests and governance documents
+with `Status:` `draft`, `staged`, `ratified`, `standard` or `record` in force.
+A new owner changes identity even with unchanged history.
+A redirect lapses when the former owner reuses the name.
 
 #### Scenario: A governed repository is transferred to another organization
 - **WHEN** a governed repository moves to a different owning organization
@@ -24,13 +22,12 @@ lapses when the former owner reuses the name.
 - **AND** recorded commits, paths, and blob digests remain valid, the repository content being unchanged by the transfer
 
 ### Requirement: Published repository transfer mapping
-openxFactory SHALL publish every governed repository transfer machine-readably in `contracts/policies/repository-identity.yaml`, recording the former identity, the current identity, and the transfer date.
-The file carries `schema_version` and `kind` like every other contract policy,
-and is registered in `contracts/manifest.yaml` with a per-file digest and a
-consumption rule, the way `contracts/policies/layer-vocabulary.yaml` is. Its
-purpose is the same as that policy's `legacy_mapping`: a frozen former spelling
-encountered anywhere in the corpus resolves to a current identity by lookup
-rather than by a reader's memory.
+openxFactory SHALL publish every governed transfer in machine-readable
+`contracts/policies/repository-identity.yaml` with former and current identities
+and the transfer date. The file carries `schema_version` and `kind` and is
+registered in `contracts/manifest.yaml` with a per-file digest and consumption
+rule. Like `legacy_mapping` in `contracts/policies/layer-vocabulary.yaml`, it
+resolves frozen names anywhere in the corpus by lookup.
 
 #### Scenario: A reader encounters a former identity
 - **WHEN** a tool or a reviewer encounters a repository identity that names a former owner
@@ -41,13 +38,12 @@ rather than by a reader's memory.
 - **THEN** the transfer MUST still be recorded in the mapping, the mapping being the resolver for identities carried by any repository rather than an index of this one's edits
 
 ### Requirement: Immutable and dated records keep their recorded identity
-An archived change packet, a dated decision record, and a point-in-time verification table MUST NOT be rewritten to carry a repository's new identity, and MUST be interpreted through the published transfer mapping instead.
-This extends no new immutability to those records; it states the consequence of
-the immutability they already have. A verification table recording that a named
-repository was validated at a named commit with a named digest asserts what was
-read at a stated moment. Editing the repository column would make it assert that
-a verification ran against an address that did not exist when it ran, which
-destroys the evidence rather than updating it.
+Archived change packets, dated decision records and point-in-time verification
+tables MUST NOT be rewritten to reflect a repository transfer. Readers MUST
+resolve their recorded identities through the published transfer mapping.
+This preserves the existing scope of immutability. Changing a verification
+table's repository would falsely attribute the check to an address that did
+not exist when the check ran.
 
 #### Scenario: An archived packet names a former identity
 - **WHEN** an archived change packet or its `evidence/` records a repository under its former identity
@@ -60,14 +56,12 @@ destroys the evidence rather than updating it.
 - **AND** a later reader resolves it through the mapping rather than by trusting the table to be current
 
 ### Requirement: A transfer is an additive content change
-A repository transfer SHALL be realized as an ADDITIVE content change and MUST NOT change any schema, field name, identifier, or digest-identity rule.
-Only values move. Where a transfer edits a member of the declared release
-bundle's digest inventory, the bundle is re-cut through the versioning policy's
-realization order, which allocates the version late; a proposal MUST NOT reserve
-a minor. Published bundles are never rewritten, so a consumer pinned to a bundle
-cut before the transfer continues to resolve byte-identically, and
-`release-surface-integrity`'s obligation that the declared bundle describes the
-release surface is discharged by the cut rather than restated here.
+A repository transfer SHALL be an additive content change. Only values move.
+It MUST NOT change any schema, field name, identifier or digest-identity rule.
+A proposal MUST NOT reserve a minor. If a digest inventory member changes,
+re-cut the bundle in policy order, allocating the version at realization.
+That cut satisfies `release-surface-integrity` by matching the declared bundle
+to the release surface. Published bundles are never rewritten.
 
 #### Scenario: A transfer edits a release-surface member
 - **WHEN** the rename changes the bytes of a file listed in the declared bundle's digest inventory
