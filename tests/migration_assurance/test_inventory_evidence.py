@@ -414,6 +414,10 @@ def _isolate_git(monkeypatch):
             monkeypatch.delenv(name)
     monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
     monkeypatch.setenv("GIT_CONFIG_GLOBAL", os.devnull)
+    # Missing objects must fail locally, even with older partial-clone clients.
+    monkeypatch.setenv("GIT_NO_LAZY_FETCH", "1")
+    monkeypatch.setenv("GIT_TERMINAL_PROMPT", "0")
+    monkeypatch.setenv("GIT_ALLOW_PROTOCOL", "")
 
 
 def _init_git(monkeypatch, repo):
@@ -447,6 +451,9 @@ def test_lease_fixtures_leave_inherited_repository_untouched(tmp_path, monkeypat
 
     repo = tmp_path / "fixture"
     _init_git(monkeypatch, repo)
+    assert os.environ["GIT_NO_LAZY_FETCH"] == "1"
+    assert os.environ["GIT_TERMINAL_PROMPT"] == "0"
+    assert os.environ["GIT_ALLOW_PROTOCOL"] == ""
     inventory.git(repo, "config", "--add", "remote.origin.url", FACTORY)
     (repo / "sample").write_bytes(b"new")
     inventory.git(repo, "add", "sample")
