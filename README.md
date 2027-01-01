@@ -664,6 +664,11 @@ Every DomainxFactory must validate against the canonical contract:
   file, a changed copy, a weaker rule or a failing case
   ([PR #1434](https://github.com/opensoft/openXfactory/pull/1434)).
 
+- [let-openplanner-own-its-formats](openspec/changes/let-openplanner-own-its-formats/proposal.md)
+  — draft, not ratified. One exception to the contract rules: openPlanner, a
+  standalone product, owns its plan format, and the factory selects a tested
+  version of it ([PR #1437](https://github.com/opensoft/openXfactory/pull/1437)).
+
 - [admit-read-only-station-preflight](openspec/changes/admit-read-only-station-preflight/proposal.md)
   — [ratified 2026-12-03](openspec/changes/admit-read-only-station-preflight/review/ratification-2026-12-03.md)
   for scoped realization. Contract review and landing are separate; this
