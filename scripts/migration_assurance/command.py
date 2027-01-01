@@ -103,6 +103,20 @@ def candidate_source(path: Path, repo: Path) -> Path:
     return source
 
 
+def _review_origin(repo, identity):
+    """Use an unambiguous fetch origin for the review-only lease comparison.
+
+    config --get returns the last value. Git fetch uses the first and can
+    expand insteadOf. Do not pass conflicting or rewritten identities on.
+    """
+    expected = identity.encode()
+    configured = git(repo, "config", "--null", "--get-all", "remote.origin.url")
+    if configured != expected + b"\0":
+        return None
+    effective = git(repo, "remote", "get-url", "--all", "origin")
+    return identity if effective == expected + b"\n" else None
+
+
 def compare_commits(args):
     repo = args.repo.resolve(strict=True)
     selected = os.environ.get(SELECTOR)
@@ -128,7 +142,7 @@ def compare_commits(args):
         b = snapshot(repo, args.after, right)
         save(out / "original.json", a)
         save(out / "revised.json", b)
-        report = compare(a, b, left, right)
+        report = compare(a, b, left, right, origin=_review_origin(repo, identity))
         report.update(schema=1, repository=slug[1], before=a["commit"], after=b["commit"])
         report["tool"] = {p.relative_to(ROOT).as_posix(): digest(p.read_bytes())
                           for p in [*Path(__file__).parent.glob("*.py"),

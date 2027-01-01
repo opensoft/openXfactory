@@ -1,8 +1,12 @@
 """Approval evidence and operation semantics must survive a CLI migration."""
 
+import json
+from pathlib import Path
+import shutil
+
 import pytest
 
-from scripts.migration_assurance import inventory
+from scripts.migration_assurance import command, inventory
 
 
 CANON = "openspec/specs/access/spec.md"
@@ -349,3 +353,208 @@ def test_shared_responsibility_cannot_move_across_a_deferred_task(tmp_path, labe
     revised = "\n\n".join([a, "- [~] First", b, "- [~] Second", "- [~] Third"])
     assert not inventory.tasks_preserved(original, revised)
     assert compare(tmp_path, {TASKS: original}, {TASKS: revised})["blocks"]
+
+
+# Immutable #1334 handoff. The candidate transition must be review-only.
+LEASE_FILE = "openspec/changes/fix-hosted-qualification-lease-budget/tasks.md"
+LEASE_PROPOSAL = LEASE_FILE.removesuffix("tasks.md") + "proposal.md"
+LEASE_OLD = '''# Governance handoff to the existing adapter feature
+
+Status: draft; no implementation authority
+
+This factory packet has no duplicate implementation checklist. The sole executable
+list is openXwallet specs/017-protected-runtime-qualification/tasks.md T012T02-T012T06.
+
+1. Owner source acceptance must name this exact proposal head before its allocation
+   is applied. The earlier #1332/#76 source acceptance covers the original cap only.
+2. T012T02 realizes trusted pre-use qualification entry and the same original Decision;
+   T012T03 retains actual proof/replay and approved claim/worker controls.
+3. T012T04 keeps pure reporting and independent same-scope cleanup without retries.
+4. T012T05 measures the actual hosted positive/boundaries, preserves every baseline
+   node/fingerprint/anchor and commits no guessed future counts.
+5. T012T06 records the as-built result and original limits, runs ordered/full/native
+   gates and externally verifies exact fixture teardown. Operational T013-T015 and
+   all later source/human/domain/consumer gates remain separate.
+
+Artifact completion or apply-ready status does not ratify the allocation, commission
+operational services or grant setup/dispatch. Feedback remains deferred and neither
+historical blocked write is replayed.
+'''
+LEASE_CHECK = "- [ ] 1.1 Verify owner source acceptance for this exact revision before applying its allocation."
+LEASE_NEW = LEASE_OLD.replace("\n1. Owner source", "\n" + LEASE_CHECK + "\n\n1. Owner source")
+FACTORY = "https://github.com/opensoft/openXfactory.git"
+
+
+@pytest.fixture
+def handoff(tmp_path):
+    # Pin the active packet. A different baseline requires retiring this
+    # transition or obtaining a fresh decision, never regenerating a hash.
+    root = Path(__file__).resolve().parents[2]
+    base = LEASE_FILE.removesuffix("tasks.md")
+    def write(side, text):
+        folder = tmp_path / side
+        files = {}
+        for path in (root / base).rglob("*"):
+            if not path.is_file():
+                continue
+            key = path.relative_to(root).as_posix()
+            data = text.encode() if key == LEASE_FILE else path.read_bytes()
+            target = folder / key
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(data)
+            files[key] = {"mode": "100644", "sha256": inventory.digest(data)}
+        assert len(files) == 6
+        return {"files": files}, folder
+    a, left = write("before", LEASE_OLD)
+    b, right = write("after", LEASE_NEW)
+    return a, b, left, right
+
+
+def blocked(handoff, origin=FACTORY):
+    result = inventory.compare(*handoff, origin=origin)
+    assert any(p == LEASE_FILE and "task identity" in reason for p, reason in result["blocks"])
+    assert not any("unchecked owner verification" in why for _, why in result["review"])
+
+
+@pytest.mark.parametrize("origin", [
+    FACTORY, "git@github.com:opensoft/openXfactory.git", "ssh://git@github.com/opensoft/openXfactory",
+])
+def test_lease_handoff_needs_explicit_review(handoff, origin):
+    result = inventory.compare(*handoff, origin=origin)
+    assert not result["blocks"]
+    assert any(p == LEASE_FILE and "unchecked owner verification" in why for p, why in result["review"])
+    assert inventory.tasks(LEASE_NEW) == [(" ", LEASE_CHECK[6:])]
+    assert not inventory.tasks_preserved(LEASE_OLD, LEASE_NEW)
+
+
+@pytest.mark.parametrize("origin", [
+    None, "", "https://github.com/opensoft/adXfactory.git", "git@github.com:fork/openXfactory",
+    "https://example.org/opensoft/openXfactory.git", "https://github.com/a/opensoft/openXfactory",
+])
+def test_no_transition_outside_canonical_repository(handoff, origin):
+    blocked(handoff, origin)
+
+
+@pytest.mark.parametrize("old,new", [
+    (LEASE_OLD + " ", LEASE_NEW),
+    (LEASE_OLD, LEASE_NEW.replace("[ ]", "[x]")),
+    (LEASE_OLD, LEASE_NEW.replace("[ ]", "[~]")),
+    (LEASE_OLD, LEASE_NEW.replace("1.1", "1.2")),
+    (LEASE_OLD, LEASE_NEW.replace("this exact revision", "a prior revision")),
+    (LEASE_OLD, LEASE_NEW.replace("approved claim", "claim")),
+    (LEASE_OLD, LEASE_NEW.replace("without retries", "with retries")),
+    (LEASE_OLD, LEASE_NEW.replace("T012T06", "T012T07")),
+    (LEASE_OLD, LEASE_NEW + LEASE_CHECK + "\n"),
+    (LEASE_OLD, LEASE_CHECK + "\n\n" + LEASE_OLD),
+    (LEASE_OLD, LEASE_NEW.replace("\n", "\r\n")),
+    (LEASE_OLD, LEASE_NEW + " "),
+    (LEASE_NEW, LEASE_OLD),
+    ("No work.\n", "No work.\n" + LEASE_CHECK + "\n"),
+])
+def test_other_handoffs_still_block(handoff, old, new):
+    for side, text in enumerate([old, new]):
+        (handoff[side + 2] / LEASE_FILE).write_bytes(text.encode())
+        handoff[side]["files"][LEASE_FILE]["sha256"] = inventory.digest(text.encode())
+    blocked(handoff)
+
+
+@pytest.mark.parametrize("side", [0, 1])
+@pytest.mark.parametrize("key", [LEASE_FILE, LEASE_PROPOSAL])
+@pytest.mark.parametrize("mutation", ["missing", "mismatch", "mode"])
+def test_lease_inventory_must_match_materialization(handoff, side, key, mutation):
+    entry = handoff[side]["files"][key]
+    if mutation == "missing":
+        del entry["sha256"]
+    elif mutation == "mode":
+        entry["mode"] = "100755"
+    else:
+        entry["sha256"] = inventory.digest(LEASE_NEW.replace("[ ]", "[x]").encode())
+    blocked(handoff)
+
+
+@pytest.mark.parametrize("side", [0, 1, None])
+@pytest.mark.parametrize("mutation", ["bytes", "omitted", "substitute", "extra", "untracked"])
+def test_lease_requires_all_and_only_original_siblings(handoff, side, mutation):
+    path = LEASE_PROPOSAL.removesuffix("proposal.md") + "evidence.md"
+    for i in ([0, 1] if side is None else [side]):
+        files, root = handoff[i]["files"], handoff[i + 2]
+        if mutation == "omitted":
+            del files[path]
+            (root / path).unlink()
+        elif mutation in ("extra", "untracked"):
+            other = path + ".new"
+            (root / other).write_bytes(b"added")
+            if mutation == "extra":
+                files[other] = {"mode": "100644", "sha256": inventory.digest(b"added")}
+        else:
+            (root / path).write_bytes(b"substituted")
+            if mutation == "substitute":
+                files[path]["sha256"] = inventory.digest(b"substituted")
+    blocked(handoff)
+
+
+def test_handoff_is_bound_to_the_path(handoff):
+    for i in (0, 1):
+        files, root = handoff[i]["files"], handoff[i + 2]
+        other = LEASE_FILE.replace("tasks.md", "nested/tasks.md")
+        (root / other).parent.mkdir()
+        (root / LEASE_FILE).rename(root / other)
+        files[other] = files.pop(LEASE_FILE)
+    assert inventory.compare(*handoff, origin=FACTORY)["blocks"]
+
+
+@pytest.mark.parametrize("proposal", ["", DRAFT, "---\nStatus: ratified\n---\n"])
+def test_unrelated_or_unverified_draft_is_ineligible(handoff, proposal):
+    for i in (0, 1):
+        (handoff[i + 2] / LEASE_PROPOSAL).write_bytes(proposal.encode())
+        handoff[i]["files"][LEASE_PROPOSAL]["sha256"] = inventory.digest(proposal.encode())
+    blocked(handoff)
+
+
+FORK = "https://github.com/example/openXfactory.git"
+
+
+@pytest.mark.parametrize("urls,rewrite,verdict", [
+    ([FACTORY], False, "REVIEW"),
+    ([FORK, FACTORY], False, "BLOCKED"),
+    ([FACTORY, FORK], False, "BLOCKED"),
+    ([FACTORY, FACTORY], False, "BLOCKED"),
+    ([FACTORY], True, "BLOCKED"),
+])
+def test_lease_command_requires_one_matching_fetch_url(
+        handoff, tmp_path, monkeypatch, urls, rewrite, verdict):
+    # Real Git origin selection, local snapshots, no installer or network.
+    monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
+    monkeypatch.setenv("GIT_CONFIG_GLOBAL", str(tmp_path / "no-global-config"))
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    inventory.git(repo, "init", "-q")
+    for url in urls:
+        inventory.git(repo, "config", "--add", "remote.origin.url", url)
+    if rewrite:
+        inventory.git(repo, "config", f"url.{FORK}.insteadOf", FACTORY)
+    if urls == [FORK, FACTORY] or rewrite:
+        assert inventory.git(repo, "remote", "get-url", "origin").decode().strip() == FORK
+
+    def snapshot(_repo, ref, dest):
+        i = ["before", "after"].index(ref)
+        shutil.copytree(handoff[i + 2], dest)
+        return {**handoff[i], "commit": ref}
+
+    def rehearse(_out, _temp, _left, _right, _candidate, _slug, report):
+        report.update(validation={}, archives=[])
+
+    monkeypatch.setattr(command, "snapshot", snapshot)
+    monkeypatch.setattr(command, "rehearse", rehearse)
+    manifest = tmp_path / "candidate.yaml"
+    manifest.write_text("fixture")
+    monkeypatch.setenv(command.SELECTOR, str(manifest))
+    out = tmp_path / "report"
+    assert command.main(["compare", "--repo", str(repo), "--before", "before",
+                         "--after", "after", "--candidate-pin", str(manifest),
+                         "--output", str(out)]) == 1
+    report = json.loads((out / "report.json").read_bytes())
+    assert report["verdict"] == verdict and not report["release_authorized"]
+    assert any(p == LEASE_FILE for p, _ in report["blocks"]) == (verdict == "BLOCKED")
+    assert any("unchecked owner verification" in why for _, why in report["review"]) == (
+        verdict == "REVIEW")

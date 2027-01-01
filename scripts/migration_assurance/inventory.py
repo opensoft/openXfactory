@@ -188,6 +188,74 @@ def tasks(text):
     return rows
 
 
+# #1334 packet tree 6dd7598581fda488b17361f86d94bdfd8f5fd845. Remove this
+# one-time comparison when the handoff is superseded. It grants no approval.
+_LEASE_DIR = "openspec/changes/fix-hosted-qualification-lease-budget/"
+_LEASE_INPUT = {
+    ".openspec.yaml":
+        "db997d460a2d6d123d14faf903215b90f63faf4e7e2dadacfdab82c07857e113",
+    "design.md":
+        "4508d622fa23cc109186e5c5d98cd0af8f7d0a63fd27c830f8f9ae6a1719e3f4",
+    "evidence.md":
+        "63f7725371d2bd418715e17789cce0e0a5d0ce2af56b58cfc4bf9b7bbca984b0",
+    "proposal.md":
+        "436a11ab141e3d24ee35b53a2b7f3b703820f6f7bfad10eae72e590ba716cafd",
+    "specs/hosted-qualification-lease-budget/spec.md":
+        "0968f99f02260c00d6af77f45c4b9d356746047a1f57feed812c38529cf59627",
+    "tasks.md":
+        "dc33a9fc9a523f36cd6577c1a55ee07508c94352a06f224d200714926f6433ee",
+}
+_LEASE_OUTPUT = "184f6cb17e9410f9d79bbbd3feec5adc8c6d19400d38c890d44a0b6fa90e4bbb"
+_FACTORY_REMOTE = re.compile(
+    r"(?:https://github\.com/|git@github\.com:|ssh://git@github\.com/)"
+    r"opensoft/openXfactory(?:\.git)?", re.ASCII | re.I,
+)
+
+
+def _lease_packet(files, root, expected):
+    """Bind both the inventory and the materialized packet to the reviewed bytes."""
+    folder = root / _LEASE_DIR
+    paths = {_LEASE_DIR + name for name in expected}
+    if paths != {p for p in files if p.startswith(_LEASE_DIR)}:
+        return False
+    if folder.is_symlink() or not folder.is_dir():
+        return False
+    actual = set()
+    for entry in folder.rglob("*"):
+        if entry.is_symlink():
+            return False
+        if not entry.is_dir():
+            actual.add(entry.relative_to(root).as_posix())
+    if actual != paths:
+        return False
+    for name, checksum in expected.items():
+        path = _LEASE_DIR + name
+        item = files[path]
+        if item.get("mode") != "100644" or item.get("sha256") != checksum:
+            return False
+        if not (root / path).is_file() or digest((root / path).read_bytes()) != checksum:
+            return False
+    return True
+
+
+def _lease_handoff_transition(path, old, new, before, after, left, right, origin):
+    """Only this factory's original handoff may gain one unchecked review task."""
+    if path != _LEASE_DIR + "tasks.md" or not _FACTORY_REMOTE.fullmatch(origin or ""):
+        return False
+    if digest(old.encode()) != _LEASE_INPUT["tasks.md"] or digest(new.encode()) != _LEASE_OUTPUT:
+        return False
+    if not _lease_packet(before, left, _LEASE_INPUT):
+        return False
+    if not _lease_packet(after, right, {**_LEASE_INPUT, "tasks.md": _LEASE_OUTPUT}):
+        return False
+    if any(before[_LEASE_DIR + key] != after[_LEASE_DIR + key]
+           for key in _LEASE_INPUT if key != "tasks.md"):
+        return False
+    check = "1.1 Verify owner source acceptance for this exact revision before applying its allocation."
+    return (not tasks(old) and tasks(new) == [(" ", check)]
+            and new.replace("- [ ] " + check + "\n\n", "", 1) == old)
+
+
 def tasks_preserved(old, new):
     original = tasks(old)
     if not original or original != tasks(new):
@@ -349,7 +417,7 @@ def metadata(path, old, new, editable, report, *, new_packet=False):
             report["blocks"].append([path, "Provenance, links or original bytes changed"])
 
 
-def compare(before, after, left: Path, right: Path):
+def compare(before, after, left: Path, right: Path, *, origin=None):
     """All tracked files participate, even outside the OpenSpec directory."""
     report = {"blocks": [], "review": [], "trace": [], "changes": [], "diff": []}
     a, b = before["files"], after["files"]
@@ -405,7 +473,13 @@ def compare(before, after, left: Path, right: Path):
                      new_packet=new_packet)
         elif packet[2] == "tasks.md":
             if path in a and not tasks_preserved(old, new):
-                report["blocks"].append([path, "Unverifiable tasks or changed task identity or state"])
+                if editable and _lease_handoff_transition(
+                        path, old, new, a, b, left, right, origin):
+                    report["review"].append([
+                        path, "Review the new unchecked owner verification. Prior source acceptance does not transfer."
+                    ])
+                else:
+                    report["blocks"].append([path, "Unverifiable tasks or changed task identity or state"])
         elif packet[2] in ("proposal.md", "design.md"):
             if path in a or not editable:
                 report["blocks"].append([path, "Existing decision or unverified new approval"])
