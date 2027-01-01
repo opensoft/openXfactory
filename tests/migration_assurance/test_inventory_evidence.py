@@ -1,6 +1,7 @@
 """Approval evidence and operation semantics must survive a CLI migration."""
 
 import json
+import os
 from pathlib import Path
 import shutil
 
@@ -405,29 +406,71 @@ def _read_lease_packet(repo, revision):
     return tuple(entries)
 
 
+def _isolate_git(monkeypatch):
+    # A hook can export an absolute Git directory or index. A change of
+    # working directory alone would still write to the caller's repository.
+    for name in tuple(os.environ):
+        if name.startswith("GIT_"):
+            monkeypatch.delenv(name)
+    monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
+    monkeypatch.setenv("GIT_CONFIG_GLOBAL", os.devnull)
+
+
+def _init_git(monkeypatch, repo):
+    _isolate_git(monkeypatch)
+    repo.mkdir()
+    inventory.git(repo, "init", "-q", "--template=")
+    git_dir = inventory.git(repo, "rev-parse", "--absolute-git-dir").decode().strip()
+    index = inventory.git(repo, "rev-parse", "--git-path", "index").decode().strip()
+    assert Path(git_dir).resolve() == repo.resolve() / ".git"
+    assert (repo / index).resolve() == repo.resolve() / ".git" / "index"
+
+
 @pytest.fixture(scope="module")
 def lease_packet():
-    return _read_lease_packet(Path(__file__).resolve().parents[2], "HEAD")
+    with pytest.MonkeyPatch.context() as env:
+        _isolate_git(env)
+        return _read_lease_packet(Path(__file__).resolve().parents[2], "HEAD")
+
+
+def test_lease_fixtures_leave_inherited_repository_untouched(tmp_path, monkeypatch):
+    caller = tmp_path / "caller"
+    _init_git(monkeypatch, caller)
+    (caller / "staged").write_bytes(b"keep")
+    inventory.git(caller, "add", "staged")
+    git_dir = caller / ".git"
+    protected = (git_dir / "index", git_dir / "config")
+    before = [path.read_bytes() for path in protected]
+    monkeypatch.setenv("GIT_DIR", str(git_dir))
+    monkeypatch.setenv("GIT_WORK_TREE", str(caller))
+    monkeypatch.setenv("GIT_INDEX_FILE", str(protected[0]))
+
+    repo = tmp_path / "fixture"
+    _init_git(monkeypatch, repo)
+    inventory.git(repo, "config", "--add", "remote.origin.url", FACTORY)
+    (repo / "sample").write_bytes(b"new")
+    inventory.git(repo, "add", "sample")
+    assert inventory.git(repo, "ls-files") == b"sample\n"
+    assert [path.read_bytes() for path in protected] == before
 
 
 @pytest.mark.parametrize("drift", ["task", "mode", "sibling"])
 def test_lease_baseline_ignores_backups_but_rejects_tree_drift(
         tmp_path, monkeypatch, lease_packet, drift):
-    monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
-    monkeypatch.setenv("GIT_CONFIG_GLOBAL", str(tmp_path / "no-global-config"))
-    inventory.git(tmp_path, "init", "-q")
+    repo = tmp_path / "repo"
+    _init_git(monkeypatch, repo)
 
     def stage(key, mode, data):
-        oid = inventory.git(tmp_path, "hash-object", "-w", "--stdin", data=data).decode().strip()
-        inventory.git(tmp_path, "update-index", "--add", "--cacheinfo", mode, oid, key)
+        oid = inventory.git(repo, "hash-object", "-w", "--stdin", data=data).decode().strip()
+        inventory.git(repo, "update-index", "--add", "--cacheinfo", mode, oid, key)
 
     for key, mode, data in lease_packet:
         stage(key, mode, data)
-    backup = tmp_path / (LEASE_FILE + ".bak")
+    backup = repo / (LEASE_FILE + ".bak")
     backup.parent.mkdir(parents=True)
     backup.write_bytes(b"editor backup")
-    original = inventory.git(tmp_path, "write-tree").decode().strip()
-    assert _read_lease_packet(tmp_path, original) == lease_packet
+    original = inventory.git(repo, "write-tree").decode().strip()
+    assert _read_lease_packet(repo, original) == lease_packet
 
     if drift == "task":
         stage(LEASE_FILE, "100644", LEASE_OLD.encode() + b"\n")
@@ -436,9 +479,9 @@ def test_lease_baseline_ignores_backups_but_rejects_tree_drift(
         stage(LEASE_PROPOSAL, "100755", proposal)
     else:
         stage(LEASE_FILE + ".bak", "100644", backup.read_bytes())
-    changed = inventory.git(tmp_path, "write-tree").decode().strip()
+    changed = inventory.git(repo, "write-tree").decode().strip()
     with pytest.raises(AssertionError, match="Active #1334 packet changed"):
-        _read_lease_packet(tmp_path, changed)
+        _read_lease_packet(repo, changed)
 
 
 @pytest.fixture
@@ -579,11 +622,8 @@ FORK = "https://github.com/example/openXfactory.git"
 def test_lease_command_requires_one_matching_fetch_url(
         handoff, tmp_path, monkeypatch, urls, rewrite, verdict):
     # Real Git origin selection, local snapshots, no installer or network.
-    monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
-    monkeypatch.setenv("GIT_CONFIG_GLOBAL", str(tmp_path / "no-global-config"))
     repo = tmp_path / "repo"
-    repo.mkdir()
-    inventory.git(repo, "init", "-q")
+    _init_git(monkeypatch, repo)
     for url in urls:
         inventory.git(repo, "config", "--add", "remote.origin.url", url)
     if rewrite:
