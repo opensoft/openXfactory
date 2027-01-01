@@ -383,30 +383,85 @@ historical blocked write is replayed.
 LEASE_CHECK = "- [ ] 1.1 Verify owner source acceptance for this exact revision before applying its allocation."
 LEASE_NEW = LEASE_OLD.replace("\n1. Owner source", "\n" + LEASE_CHECK + "\n\n1. Owner source")
 FACTORY = "https://github.com/opensoft/openXfactory.git"
+LEASE_DIR = LEASE_FILE.rsplit("/", 1)[0]
+LEASE_TREE = "6dd7598581fda488b17361f86d94bdfd8f5fd845"
+
+
+def _read_lease_packet(repo, revision):
+    # A Git tree binds names, modes and object IDs. Local files and the index
+    # must not silently replace the committed packet this diagnostic compares.
+    tree = inventory.git(repo, "rev-parse", "--verify", f"{revision}:{LEASE_DIR}").decode().strip()
+    assert tree == LEASE_TREE, "Active #1334 packet changed; retire or re-review the transition"
+    entries = []
+    for row in inventory.git(repo, "ls-tree", "-rz", LEASE_TREE).split(b"\0"):
+        if not row:
+            continue
+        meta, name = row.split(b"\t", 1)
+        mode, kind, oid = meta.decode().split()
+        assert kind == "blob" and mode == "100644"
+        data = inventory.git(repo, "cat-file", "blob", oid)
+        entries.append((f"{LEASE_DIR}/{name.decode()}", mode, data))
+    assert len(entries) == 6
+    return tuple(entries)
+
+
+@pytest.fixture(scope="module")
+def lease_packet():
+    return _read_lease_packet(Path(__file__).resolve().parents[2], "HEAD")
+
+
+@pytest.mark.parametrize("drift", ["task", "mode", "sibling"])
+def test_lease_baseline_ignores_backups_but_rejects_tree_drift(
+        tmp_path, monkeypatch, lease_packet, drift):
+    monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
+    monkeypatch.setenv("GIT_CONFIG_GLOBAL", str(tmp_path / "no-global-config"))
+    inventory.git(tmp_path, "init", "-q")
+
+    def stage(key, mode, data):
+        oid = inventory.git(tmp_path, "hash-object", "-w", "--stdin", data=data).decode().strip()
+        inventory.git(tmp_path, "update-index", "--add", "--cacheinfo", mode, oid, key)
+
+    for key, mode, data in lease_packet:
+        stage(key, mode, data)
+    backup = tmp_path / (LEASE_FILE + ".bak")
+    backup.parent.mkdir(parents=True)
+    backup.write_bytes(b"editor backup")
+    original = inventory.git(tmp_path, "write-tree").decode().strip()
+    assert _read_lease_packet(tmp_path, original) == lease_packet
+
+    if drift == "task":
+        stage(LEASE_FILE, "100644", LEASE_OLD.encode() + b"\n")
+    elif drift == "mode":
+        proposal = next(data for key, _, data in lease_packet if key == LEASE_PROPOSAL)
+        stage(LEASE_PROPOSAL, "100755", proposal)
+    else:
+        stage(LEASE_FILE + ".bak", "100644", backup.read_bytes())
+    changed = inventory.git(tmp_path, "write-tree").decode().strip()
+    with pytest.raises(AssertionError, match="Active #1334 packet changed"):
+        _read_lease_packet(tmp_path, changed)
 
 
 @pytest.fixture
-def handoff(tmp_path):
-    # Pin the active packet. A different baseline requires retiring this
-    # transition or obtaining a fresh decision, never regenerating a hash.
-    root = Path(__file__).resolve().parents[2]
-    base = LEASE_FILE.removesuffix("tasks.md")
-    def write(side, text):
+def handoff(tmp_path, lease_packet):
+    def write(side):
         folder = tmp_path / side
         files = {}
-        for path in (root / base).rglob("*"):
-            if not path.is_file():
-                continue
-            key = path.relative_to(root).as_posix()
-            data = text.encode() if key == LEASE_FILE else path.read_bytes()
+        for key, mode, data in lease_packet:
+            if key == LEASE_FILE:
+                assert data == LEASE_OLD.encode()
+                if side == "after":
+                    anchor = b"\n1. Owner source"
+                    assert data.count(anchor) == 1
+                    data = data.replace(anchor, b"\n" + LEASE_CHECK.encode() + b"\n" + anchor, 1)
+                    assert data == LEASE_NEW.encode()
             target = folder / key
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_bytes(data)
-            files[key] = {"mode": "100644", "sha256": inventory.digest(data)}
-        assert len(files) == 6
+            files[key] = {"mode": mode, "sha256": inventory.digest(data)}
         return {"files": files}, folder
-    a, left = write("before", LEASE_OLD)
-    b, right = write("after", LEASE_NEW)
+
+    a, left = write("before")
+    b, right = write("after")
     return a, b, left, right
 
 
