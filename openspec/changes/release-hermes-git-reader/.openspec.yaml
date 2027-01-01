@@ -1,0 +1,8 @@
+schema: spec-driven
+created: 2027-01-01
+x-origin:
+  kind: ad_hoc
+  id: openXfactory:adhoc:2027-01-01-release-hermes-git-reader
+  reason: Brett Heap requested a separate draft for the Hermes Git reader successor after verification identified two validator digest mismatches.
+  proposed_by: Codex
+  proposed_on: '2027-01-01'
