@@ -4,7 +4,7 @@ Status: draft
 Kind: reference
 Repository context: openXfactory
 
-Eighteen diagrams explain the whole system. Start with the full system, then open the part you
+Nineteen diagrams explain the whole system. Start with the full system, then open the part you
 need. Each part's own diagram comes first, followed by the diagrams inside it.
 
 ### The whole system
@@ -13,6 +13,7 @@ need. Each part's own diagram comes first, followed by the diagrams inside it.
 | --- | --- |
 | [The full system](full-system.md) | How xMind, xMesh and xMuscle fit together. |
 | [Which repo owns what](repo-map.md) | Where to make a change. |
+| [The parts and their proposed names](proposed-parts.md) | A proposal for naming the parts, and which ones run on outside systems. |
 
 ### xMind: decides
 
@@ -67,7 +68,8 @@ varies, as it does between factories.
 
 ## Keep them correct
 
-- Change a diagram in the same pull request as the design it shows.
+- Change a diagram in the same pull request as the design it shows. The proposed parts page has
+  two, an image and a diagram, so change both.
 - Link each box to the diagram that shows it in more detail. GitHub needs the full web
   address, and these links open the version on `main`.
 - Update a part's label when its state changes, and the date above with it.
