@@ -1,0 +1,11 @@
+schema: spec-driven
+created: 2026-12-23
+origin:
+  kind: ad_hoc
+  id: openXfactory:adhoc:2026-12-24-ring-enrollment-binding
+  reason: >-
+    OmniGate Connect T005, approved for development and testing only. Define a successor for verified people and managed devices without v1 upgrades.
+  approved_by: Brett Heap
+  approved_on: 2026-12-24
+  proposed_by: Codex at Brett Heap's request
+  proposed_on: 2026-12-24
