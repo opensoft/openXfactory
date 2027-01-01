@@ -13,7 +13,7 @@ import sys
 import tempfile
 
 from ..frontmatter_strict import StrictFrontMatterError, strict_load
-from .inventory import digest, unique
+from .inventory import digest, git_environment, unique
 from .shared_gate import completion, verifier
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -101,7 +101,7 @@ def invoke(directory, command, cwd, env):
 
 
 def install(out, temp, name, source, pin):
-    env = dict(os.environ, OPENSPEC_TELEMETRY="0", NO_COLOR="1")
+    env = dict(git_environment(), OPENSPEC_TELEMETRY="0", NO_COLOR="1")
     path = temp / f"{name}.bin"
     env["GITHUB_PATH"] = str(path)
     # Bind both selectors to the same private manifest, including the baseline.
@@ -356,6 +356,8 @@ def _validation_runs(location, tree, initial, source, identity, cli, env):
         shutil.copytree(tree / "openspec", shared / "openspec")
         gate_env = dict(env, GIT_CONFIG_COUNT="1", GIT_CONFIG_KEY_0="remote.origin.url",
                         GIT_CONFIG_VALUE_0=identity)
+        # Git gives inherited -c options precedence over GIT_CONFIG_COUNT.
+        gate_env.pop("GIT_CONFIG_PARAMETERS", None)
         gate = invoke(location / "shared", [
             sys.executable, "-I", ROOT / "scripts/migration_assurance/shared_gate.py",
             "--repo", shared, "--pin", source, "--all", "--no-cache",

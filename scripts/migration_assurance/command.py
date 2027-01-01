@@ -103,6 +103,49 @@ def candidate_source(path: Path, repo: Path) -> Path:
     return source
 
 
+def _check_checkout(repo):
+    """Bind the work tree and its Git directory before reading any evidence."""
+    def resolve(*options):
+        path = os.fsdecode(git(repo, "rev-parse", *options)).removesuffix("\n")
+        return (repo / path).resolve(strict=True)
+
+    entry = repo / ".git"
+    if entry.is_symlink() or resolve("--show-toplevel") != repo:
+        raise ValueError("Specify the top-level Git checkout")
+    admin = resolve("--absolute-git-dir")
+    if admin != resolve("--resolve-git-dir", ".git"):
+        raise ValueError("Unexpected Git directory for checkout")
+    if (admin / "commondir").is_file():
+        # A linked worktree's admin directory points back to its own gitfile.
+        pointer = (admin / "gitdir").read_text().removesuffix("\n")
+        if (admin / pointer).resolve(strict=True) != entry:
+            raise ValueError("Git directory belongs to another checkout")
+
+
+def _checkout_origin(repo):
+    """Select the checkout's own origin, including worktree and included config."""
+    values = git(repo, "config", "--null", "--show-scope", "--get-all", "remote.origin.url")
+    fields = values.removesuffix(b"\0").split(b"\0")
+    for scope, url in reversed(list(zip(fields[::2], fields[1::2], strict=True))):
+        if scope in (b"local", b"worktree"):
+            return url.decode()
+    raise ValueError("No repository or worktree origin")
+
+
+def _review_origin(repo, identity):
+    """Use an unambiguous fetch origin for the review-only lease comparison.
+
+    config --get returns the last value. Git fetch uses the first and can
+    expand insteadOf. Do not pass conflicting or rewritten identities on.
+    """
+    expected = identity.encode()
+    configured = git(repo, "config", "--null", "--get-all", "remote.origin.url")
+    if configured != expected + b"\0":
+        return None
+    effective = git(repo, "remote", "get-url", "--all", "origin")
+    return identity if effective == expected + b"\n" else None
+
+
 def compare_commits(args):
     repo = args.repo.resolve(strict=True)
     selected = os.environ.get(SELECTOR)
@@ -111,12 +154,11 @@ def compare_commits(args):
     candidate = candidate_source(Path(selected), repo)
     if candidate_source(args.candidate_pin, repo) != candidate:
         raise ValueError(f"Operator must select the same diagnostic manifest via {SELECTOR}")
-    if Path(git(repo, "rev-parse", "--show-toplevel").decode().strip()).resolve() != repo:
-        raise ValueError("Specify the top-level Git directory")
+    _check_checkout(repo)
     out = args.output.resolve()
     if any(out.is_relative_to(root) for root in (repo, ROOT, repo / ".git")):
         raise ValueError("Write evidence outside the factory and target checkouts")
-    identity = git(repo, "config", "--get", "remote.origin.url").decode().strip()
+    identity = _checkout_origin(repo)
     slug = re.search(r"[:/]([\w.-]+/[\w.-]+?)(?:\.git)?$", identity)
     if not slug:
         raise ValueError("Missing repository identity")
@@ -128,7 +170,7 @@ def compare_commits(args):
         b = snapshot(repo, args.after, right)
         save(out / "original.json", a)
         save(out / "revised.json", b)
-        report = compare(a, b, left, right)
+        report = compare(a, b, left, right, origin=_review_origin(repo, identity))
         report.update(schema=1, repository=slug[1], before=a["commit"], after=b["commit"])
         report["tool"] = {p.relative_to(ROOT).as_posix(): digest(p.read_bytes())
                           for p in [*Path(__file__).parent.glob("*.py"),
